@@ -28,7 +28,7 @@
       "type": "article",
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
-      "description": "fix(cards): Unwrap Sphinx 8+ normalized intersphinx_mapping entries (name, (uri, targets)) in CardRegistry._inventory_sources() so remote HTTPS cards.json federation works cleanly on GitHub Actions CI when sister repositories are…",
+      "description": "feat(svg-stage): Bundle Explorer’s unified SVG stage and MathJax runtime assets (geometor-svg.css, geometor-stage.js, geometor-math.js) into the Foundation theme and auto-load them from directives/elements.py for zero-script inline…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
@@ -158,6 +158,27 @@
           "collections",
           "bibliography",
           "social-banners"
+        ]
+      }
+    },
+    "log/26.333-070800/index": {
+      "id": "log/26.333-070800/index",
+      "docname": "log/26.333-070800/index",
+      "type": "log",
+      "title": "Unified Geometric SVG Stage & Folio Review Consolidation (v0.6.0)",
+      "url": "https://photon-platform.github.io/publish/log/26.333-070800/",
+      "description": "photon-platform/publish now ships the canonical GeometorStage runtime (geometor-svg.css, geometor-stage.js, geometor-math.js) inside the Foundation theme and powers both published Book Codices and the local publish folio review…",
+      "description_source": "summary",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "Unified Geometric SVG Stage & Folio Review Consolidation (v0.6.0)",
+      "facets": {
+        "author": "phi",
+        "date": "26.333-070800",
+        "tags": [
+          "svg-stage",
+          "folio-review",
+          "mathjax4",
+          "foundation-theme"
         ]
       }
     },
