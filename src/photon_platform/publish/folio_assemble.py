@@ -308,6 +308,7 @@ def assemble_unit_folios(
     out_blocks.append(f"{heading}\n{underline}")
 
     assembled_body: list[str] = []
+    pending_milestones: list[str] = []
     all_footnotes: list[str] = []
     class_emitted = False
 
@@ -322,6 +323,9 @@ def assemble_unit_folios(
         milestone = format_folio_directive(edition_slug, rec.folio_id, rec.page)
 
         if not blocks:
+            if pending_milestones:
+                assembled_body.extend(pending_milestones)
+                pending_milestones.clear()
             assembled_body.append(milestone)
             continue
 
@@ -331,16 +335,26 @@ def assemble_unit_folios(
             blocks = blocks[1:]
             merged_first = True
 
-        # Emit folio milestone cleanly after a healed cross-page paragraph (or before new blocks)
+        # If this entire folio was absorbed into an ongoing paragraph (no fresh blocks left),
+        # hold its milestone until the paragraph finishes (so 3+ folio paragraphs still merge!).
+        if merged_first and not blocks:
+            pending_milestones.append(milestone)
+            continue
+
+        # Flush any queued milestones from absorbed middle folios plus this folio's milestone
+        if pending_milestones:
+            assembled_body.extend(pending_milestones)
+            pending_milestones.clear()
         assembled_body.append(milestone)
         if not class_emitted and rst_class:
             assembled_body.append(f".. rst-class:: {rst_class}")
             class_emitted = True
-        elif merged_first and blocks:
-            # Milestone sits cleanly between the completed paragraph and the first fresh block on this folio
-            pass
 
         assembled_body.extend(blocks)
+
+    if pending_milestones:
+        assembled_body.extend(pending_milestones)
+        pending_milestones.clear()
 
     out_blocks.extend(assembled_body)
 

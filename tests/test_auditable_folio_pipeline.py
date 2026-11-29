@@ -182,6 +182,27 @@ def test_folio_assemble_heals_hyphens_and_emits_clean_milestones(tmp_path: Path)
     assert "resources/strena/folios/0025.notes.rst" in prov
 
 
+def test_assemble_three_folio_spanning_paragraph(tmp_path: Path) -> None:
+    """A single paragraph spanning 3+ folios heals every boundary before flushing milestones."""
+    fdir = tmp_path / "resources" / "book" / "folios"
+    fdir.mkdir(parents=True)
+    (fdir / "0001.rst").write_text(
+        ":folio: 0001\n:page: 1\n\nIncipit sententia nec\n", encoding="utf-8"
+    )
+    (fdir / "0002.rst").write_text(
+        ":folio: 0002\n:page: 2\n\nunquam media pagina de-\n", encoding="utf-8"
+    )
+    (fdir / "0003.rst").write_text(
+        ":folio: 0003\n:page: 3\n\nmonstravit.\n\nSecundus paragraphus.\n", encoding="utf-8"
+    )
+    recs = [parse_folio_rst(fdir / f"{i:04d}.rst") for i in (1, 2, 3)]
+    compiled = assemble_unit_folios(recs, edition_slug="book", heading="Caput I")
+    assert "nec unquam media pagina demonstravit." in compiled
+    assert compiled.index("demonstravit.") < compiled.index(".. folio:: book:0002")
+    assert compiled.index(".. folio:: book:0002") < compiled.index(".. folio:: book:0003")
+    assert compiled.index(".. folio:: book:0003") < compiled.index("Secundus paragraphus.")
+
+
 def test_audit_edition_structure_and_book_audit_checks(tmp_path: Path) -> None:
     """`audit_repo_books` flags split folio words, EN/LA parity drift, iframe embeds, missing summaries, and folio gaps."""
     docsrc = tmp_path / "docsrc" / "treatise"
