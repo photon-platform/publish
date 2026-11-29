@@ -211,9 +211,10 @@ def folio_ingest_cmd(repo, pdf, edition, dpi, preserve_color, vector_svg, first_
 
 @cli.command("audit-book")
 @click.option("--repo", default=".", help="Path to target repository root (default: current directory).")
+@click.option("--strict", is_flag=True, help="Exit non-zero if any structural issue or advisory gap is found.")
 @click.option("--json", "as_json", is_flag=True, help="Emit structured JSON compliance report.")
-def audit_book_cmd(repo, as_json):
-    """Audits Book Codex hierarchy, English-first tracks, collections, and apparatus placement."""
+def audit_book_cmd(repo, strict, as_json):
+    """Audits Book Codex hierarchy, English-first tracks, collections, purity, and folio traceability."""
     import json
     from pathlib import Path
 
@@ -222,16 +223,24 @@ def audit_book_cmd(repo, as_json):
     report = audit_repo_books(Path(repo).resolve())
     if as_json:
         click.echo(json.dumps(report.to_dict(), indent=2))
+        if strict and (report.issue_count > 0 or report.advisory_count > 0):
+            raise SystemExit(1)
         return
 
     click.echo(
         f"[{report.repo}] books={len(report.book_roots)} | issues={report.issue_count} | "
+        f"advisories={report.advisory_count} | "
         f"non_en_first={len(report.non_english_first_tracks)} | "
         f"legacy_filenames={len(report.legacy_track_filenames)} | "
         f"nested_book_titles={len(report.nested_book_titles)} | "
         f"dup_coll_toc={len(report.duplicate_collection_toctree)} | "
         f"dup_apparatus={len(report.duplicated_apparatus)} | "
-        f"body_track_lists={len(report.redundant_track_lists_in_body)}"
+        f"body_track_lists={len(report.redundant_track_lists_in_body)} | "
+        f"split_folio_words={len(report.split_words_across_folios)} | "
+        f"folio_parity={len(report.track_folio_parity_mismatches)} | "
+        f"non_book_embeds={len(report.non_book_embeds_in_tracks)} | "
+        f"missing_summaries={len(report.missing_summaries)} | "
+        f"folio_layer_gaps={len(report.folio_layer_gaps)}"
     )
     for item in report.non_english_first_tracks[:5]:
         click.echo(f"  ! non-English-first track -> {item['doc']}: {item['tracks']}")
@@ -243,5 +252,21 @@ def audit_book_cmd(repo, as_json):
         click.echo(f"  ! collection+toctree dup  -> {doc}")
     for doc in report.redundant_track_lists_in_body[:5]:
         click.echo(f"  ! body track list         -> {doc}")
+    for doc in report.split_words_across_folios[:5]:
+        click.echo(f"  ! split word at folio     -> {doc}")
+    for item in report.track_folio_parity_mismatches[:5]:
+        click.echo(f"  ! EN/{item['track']} folio mismatch -> {item['unit']}")
+    for doc in report.non_book_embeds_in_tracks[:5]:
+        click.echo(f"  ! non-book iframe embed   -> {doc}")
+    for node in report.missing_summaries[:5]:
+        click.echo(f"  ~ missing summary.rst     -> {node}")
+    for gap in report.folio_layer_gaps[:5]:
+        click.echo(
+            f"  ~ folio layer gap [{gap['edition']}] -> "
+            f"structure_map={gap['has_structure_map']} unmapped={gap['unmapped_scans']} "
+            f"missing_rst={gap['missing_rst']} missing_notes={gap['missing_notes']}"
+        )
+    if strict and (report.issue_count > 0 or report.advisory_count > 0):
+        raise SystemExit(1)
 
 

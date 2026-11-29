@@ -216,7 +216,9 @@ def discover_edition_root(root_path: Optional[Path] = None) -> Path:
             ],
             key=lambda p: p.name,
         )
-        if book_candidates:
+        if len(book_candidates) > 1:
+            return resources_dir
+        if len(book_candidates) == 1:
             return book_candidates[0]
 
     # Case 3: `base` itself is a book directory (not repo root or `resources`) with folio PNGs
@@ -250,6 +252,8 @@ def discover_edition_root(root_path: Optional[Path] = None) -> Path:
             ],
             key=lambda p: p.name,
         )
+        if base.name == "resources" and len(book_candidates) > 1:
+            return base
         if book_candidates:
             return book_candidates[0]
 
@@ -358,6 +362,17 @@ class FolioScanner:
             vol_dir = self._get_volume_dir(vol_name)
             if not vol_dir.exists():
                 continue
+
+            # Load optional structure_map.json for deterministic page/section/kind classification
+            struct_folios: Dict[str, Dict[str, Any]] = {}
+            smap_path = vol_dir / "structure_map.json"
+            if smap_path.is_file():
+                try:
+                    raw_smap = json.loads(smap_path.read_text(encoding="utf-8"))
+                    if isinstance(raw_smap, dict) and isinstance(raw_smap.get("folios"), dict):
+                        struct_folios = raw_smap["folios"]
+                except Exception:
+                    struct_folios = {}
 
             # Find all 4-digit PNG scan files in this volume (including symlinked volume dirs)
             png_files = sorted(vol_dir.rglob("[0-9][0-9][0-9][0-9].png"))
@@ -472,31 +487,48 @@ class FolioScanner:
                     except Exception:
                         pass
 
+                smap_entry = struct_folios.get(folio_num, {})
+                folio_kind = str(
+                    frontmatter.get("kind") or smap_entry.get("kind") or "body"
+                ).strip()
+                is_non_content = folio_kind in {"blank", "archive_boilerplate", "bound_with"}
+
                 if title == f"Folio {folio_num}" and json_meta.get("title"):
                     title = str(json_meta["title"])
+                if title == f"Folio {folio_num}" and smap_entry.get("title"):
+                    title = str(smap_entry["title"])
                 if not page:
                     page = str(
                         json_meta.get(
                             "original_folio",
                             json_meta.get("page_num", json_meta.get("page", "")),
                         )
+                        or smap_entry.get("page", "")
                     )
                 if not book_val:
-                    book_val = str(json_meta.get("section", ""))
+                    book_val = str(
+                        json_meta.get("section", "") or smap_entry.get("book", "")
+                    )
+                if not section_val and smap_entry.get("section"):
+                    section_val = str(smap_entry["section"])
 
                 # Determine logical section_path for grouping & display
-                if rel_dir:
+                if section_val:
+                    section_path = section_val
+                elif is_non_content:
+                    section_path = folio_kind
+                elif rel_dir and rel_dir != "folios":
                     section_path = rel_dir
                 else:
                     section_path = (
-                        section_val
-                        or str(json_meta.get("section_id", ""))
+                        str(json_meta.get("section_id", ""))
                         or str(json_meta.get("section", ""))
                         or book_val
+                        or rel_dir
                         or "general"
                     )
 
-                parts = rel_dir.split("/") if rel_dir else [section_path]
+                parts = section_path.split("/") if section_path else ["general"]
                 top_section = book_val or parts[0]
                 sub_section = "/".join(parts[1:]) if len(parts) > 1 else ""
 
@@ -508,6 +540,10 @@ class FolioScanner:
                     "volume_label": vol_label,
                     "folio": folio_num,
                     "folio_int": int(folio_num),
+                    "folio_kind": folio_kind,
+                    "is_non_content": is_non_content,
+                    "structure_note": str(smap_entry.get("note") or ""),
+                    "unit": str(frontmatter.get("unit") or smap_entry.get("unit") or ""),
                     "rel_dir": rel_dir,
                     "media_dir": media_dir,
                     "section_path": section_path,
@@ -536,7 +572,7 @@ class FolioScanner:
                 folios.append(item)
                 by_key[item["key"]] = item
 
-        folios.sort(key=lambda x: (ROMAN_ORDER.get(x["volume"], 99), x["folio_int"]))
+        folios.sort(key=lambda x: (ROMAN_ORDER.get(x["volume"], 99), x["volume"], x["folio_int"]))
         self._cache = folios
         self._by_key = by_key
         return folios
@@ -776,6 +812,56 @@ class FolioScanner:
                     "occurrences": [{"volume": res["volume"], "folio": folio, "page": page_label}],
                 }
 
+        # Build explicit list of sibling files bound to this folio on disk
+        related_files: List[Dict[str, Any]] = []
+        media_dir = res["media_dir"]
+        scan_file = full_parent / f"{folio}.png"
+        if scan_file.is_file():
+            related_files.append(
+                {
+                    "name": scan_file.name,
+                    "kind": "scan",
+                    "tab": None,
+                    "url": f"/media/{media_dir}/{scan_file.name}",
+                    "size_kb": round(scan_file.stat().st_size / 1024, 1),
+                }
+            )
+        for p, kind, tab in (
+            (rst_path, "transcription", "transcription"),
+            (md_path, "transcription", "transcription"),
+            (notes_rst_path, "notes", "notes"),
+            (notes_md_path, "notes", "notes"),
+            (json_path, "manifest", "graphics"),
+        ):
+            if p.is_file():
+                related_files.append(
+                    {
+                        "name": p.name,
+                        "kind": kind,
+                        "tab": tab,
+                        "url": None,
+                        "size_kb": round(p.stat().st_size / 1024, 1),
+                    }
+                )
+        for g in res.get("graphics", []):
+            for fname, exists, kind in (
+                (g.get("file", ""), g.get("file_exists"), "crop"),
+                (g.get("svg_file", ""), g.get("svg_exists"), "svg"),
+                (g.get("py_file", ""), g.get("py_exists"), "py"),
+            ):
+                if fname and exists:
+                    gp = full_parent / fname
+                    related_files.append(
+                        {
+                            "name": fname,
+                            "kind": kind,
+                            "tab": "graphics",
+                            "url": f"/media/{media_dir}/{fname}" if kind in ("crop", "svg") else None,
+                            "size_kb": round(gp.stat().st_size / 1024, 1) if gp.is_file() else 0.0,
+                        }
+                    )
+
+        res["related_files"] = related_files
         res["pygments_css"] = PYGMENTS_CSS
         res["md_content"] = md_content
         res["md_body"] = md_body
@@ -826,31 +912,53 @@ class FolioScanner:
         self._apparatus_cache = {"citations": citations, "glossary": glossary, "persons": persons}
         return self._apparatus_cache
 
-    def get_neighbors(self, volume: str, folio: str) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
-        """Return (prev_folio, next_folio) in the ordered sequence."""
+    def get_neighbors(
+        self,
+        volume: str,
+        folio: str,
+        *,
+        content_only: bool = False,
+    ) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
+        """Return ``(prev_folio, next_folio)`` strictly within the same volume/book."""
         folios = self.scan()
         if folio.isdigit():
             folio = f"{int(folio):04d}"
-        key = f"{volume}:{folio}"
-        fallback_key = f"{self.volumes[0]['name']}:{folio}" if len(self.volumes) == 1 else key
-        for idx, item in enumerate(folios):
-            if item["key"] in (key, fallback_key):
-                prev_item = folios[idx - 1] if idx > 0 else None
-                next_item = folios[idx + 1] if idx < len(folios) - 1 else None
+
+        target_vol = volume
+        if f"{volume}:{folio}" not in self._by_key and len(self.volumes) == 1:
+            target_vol = self.volumes[0]["name"]
+
+        vol_folios = [item for item in folios if item["volume"] == target_vol]
+        if content_only:
+            filtered = [
+                item
+                for item in vol_folios
+                if not item.get("is_non_content", False) or item["folio"] == folio
+            ]
+            if len(filtered) >= 1:
+                vol_folios = filtered
+
+        for idx, item in enumerate(vol_folios):
+            if item["folio"] == folio:
+                prev_item = vol_folios[idx - 1] if idx > 0 else None
+                next_item = vol_folios[idx + 1] if idx < len(vol_folios) - 1 else None
                 return prev_item, next_item
         return None, None
 
-    def get_summary_stats(self) -> Dict[str, Any]:
-        """Compute aggregate statistics per volume and across the entire edition."""
+    def get_summary_stats(self, volume: Optional[str] = None) -> Dict[str, Any]:
+        """Compute aggregate statistics per volume and across the edition (or a single book)."""
         folios = self.scan()
+        target_vols = [v for v in self.volumes if not volume or v["name"] == volume]
         vol_stats: Dict[str, Dict[str, Any]] = {}
 
-        for v in self.volumes:
+        for v in target_vols:
             vname = v["name"]
             vol_stats[vname] = {
                 "name": vname,
                 "label": v["label"],
                 "total_folios": 0,
+                "content_folios": 0,
+                "non_content_folios": 0,
                 "first_folio": None,
                 "transcribed_count": 0,
                 "notes_count": 0,
@@ -862,6 +970,8 @@ class FolioScanner:
             }
 
         total_folios = 0
+        total_content_folios = 0
+        total_non_content_folios = 0
         total_transcribed = 0
         total_notes = 0
         total_graphics = 0
@@ -871,11 +981,15 @@ class FolioScanner:
 
         for f in folios:
             vname = f["volume"]
+            if volume and vname != volume:
+                continue
             if vname not in vol_stats:
                 vol_stats[vname] = {
                     "name": vname,
                     "label": f["volume_label"],
                     "total_folios": 0,
+                    "content_folios": 0,
+                    "non_content_folios": 0,
                     "first_folio": None,
                     "transcribed_count": 0,
                     "notes_count": 0,
@@ -886,10 +1000,18 @@ class FolioScanner:
                     "sections": set(),
                 }
             vs = vol_stats[vname]
-            if vs["first_folio"] is None:
+            is_non_content = bool(f.get("is_non_content", False))
+            if vs["first_folio"] is None or (not is_non_content and vs.get("_first_is_non_content")):
                 vs["first_folio"] = f["folio"]
+                vs["_first_is_non_content"] = is_non_content
             vs["total_folios"] += 1
             total_folios += 1
+            if is_non_content:
+                vs["non_content_folios"] += 1
+                total_non_content_folios += 1
+            else:
+                vs["content_folios"] += 1
+                total_content_folios += 1
 
             if f["has_md"]:
                 vs["transcribed_count"] += 1
@@ -909,21 +1031,30 @@ class FolioScanner:
                 vs["svg_count"] += f["svg_count"]
                 total_svgs += f["svg_count"]
 
-            vs["sections"].add(f["section_path"])
+            if not is_non_content:
+                vs["sections"].add(f["section_path"])
 
         for vname, vs in vol_stats.items():
+            vs.pop("_first_is_non_content", None)
             vs["sections"] = sorted(list(vs["sections"]))
+            vdenom = vs["content_folios"] if vs["content_folios"] > 0 else vs["total_folios"]
+            vs["transcribed_pct"] = round((vs["transcribed_count"] / vdenom * 100), 1) if vdenom else 0.0
+            vs["notes_pct"] = round((vs["notes_count"] / vdenom * 100), 1) if vdenom else 0.0
+            vs["svg_pct"] = round((vs["svg_count"] / vs["graphics_count"] * 100), 1) if vs["graphics_count"] else 0.0
 
+        denom = total_content_folios if total_content_folios > 0 else total_folios
         return {
             "total_folios": total_folios,
+            "content_folios": total_content_folios,
+            "non_content_folios": total_non_content_folios,
             "total_transcribed": total_transcribed,
             "total_notes": total_notes,
             "total_graphics": total_graphics,
             "total_folios_with_graphics": total_folios_with_graphics,
             "total_missing_crops": total_missing_crops,
             "total_svgs": total_svgs,
-            "transcribed_pct": round((total_transcribed / total_folios * 100), 1) if total_folios else 0,
-            "notes_pct": round((total_notes / total_folios * 100), 1) if total_folios else 0,
+            "transcribed_pct": round((total_transcribed / denom * 100), 1) if denom else 0,
+            "notes_pct": round((total_notes / denom * 100), 1) if denom else 0,
             "svg_pct": round((total_svgs / total_graphics * 100), 1) if total_graphics else 0,
             "volumes": vol_stats,
         }

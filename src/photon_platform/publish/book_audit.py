@@ -1,11 +1,11 @@
-"""Book Codex hierarchy, track, collection, and apparatus compliance linter."""
+"""Book Codex hierarchy, track, collection, apparatus, and folio-traceability compliance linter."""
 
 from __future__ import annotations
 
 import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any
 
 _INFRA_DIRS = {
     ".git",
@@ -18,6 +18,7 @@ _INFRA_DIRS = {
     "people",
     "usage",
     "demos",
+    "studies",
     "sources",
     "todos",
     "refs",
@@ -30,10 +31,13 @@ _LEGACY_STEM_TRACK_RE = re.compile(
     r"^(.+)[-_](en|el|grc|la|de|fr|it|da|summary|notes|commentary)$"
 )
 _TRANSLATION_NOTES_RE = re.compile(r"^translation-notes-(.+)$")
+_SPLIT_WORD_FOLIO_RE = re.compile(r"[A-Za-z\u00C0-\u024F\u0370-\u03FF]-\s*\n+\s*\.\.\s+folio::")
+_DIRECTIVE_FOLIO_RE = re.compile(r"^\s*\.\.\s+folio::\s*(?:[\w.-]+:)?(\d{4})\b", re.MULTILINE)
+_LANG_TRACK_FILES = ("la.rst", "el.rst", "grc.rst", "de.rst", "fr.rst", "it.rst", "da.rst")
 
 
-def _peek_meta(text: str) -> Dict[str, str]:
-    meta: Dict[str, str] = {}
+def _peek_meta(text: str) -> dict[str, str]:
+    meta: dict[str, str] = {}
     for line in text.splitlines()[:35]:
         s = line.strip()
         if not s:
@@ -49,13 +53,18 @@ def _peek_meta(text: str) -> Dict[str, str]:
 @dataclass
 class BookAuditReport:
     repo: str
-    book_roots: List[str] = field(default_factory=list)
-    non_english_first_tracks: List[Dict[str, str]] = field(default_factory=list)
-    legacy_track_filenames: List[str] = field(default_factory=list)
-    nested_book_titles: List[str] = field(default_factory=list)
-    duplicate_collection_toctree: List[str] = field(default_factory=list)
-    duplicated_apparatus: List[str] = field(default_factory=list)
-    redundant_track_lists_in_body: List[str] = field(default_factory=list)
+    book_roots: list[str] = field(default_factory=list)
+    non_english_first_tracks: list[dict[str, str]] = field(default_factory=list)
+    legacy_track_filenames: list[str] = field(default_factory=list)
+    nested_book_titles: list[str] = field(default_factory=list)
+    duplicate_collection_toctree: list[str] = field(default_factory=list)
+    duplicated_apparatus: list[str] = field(default_factory=list)
+    redundant_track_lists_in_body: list[str] = field(default_factory=list)
+    split_words_across_folios: list[str] = field(default_factory=list)
+    track_folio_parity_mismatches: list[dict[str, Any]] = field(default_factory=list)
+    non_book_embeds_in_tracks: list[str] = field(default_factory=list)
+    missing_summaries: list[str] = field(default_factory=list)
+    folio_layer_gaps: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def issue_count(self) -> int:
@@ -66,16 +75,24 @@ class BookAuditReport:
             + len(self.duplicate_collection_toctree)
             + len(self.duplicated_apparatus)
             + len(self.redundant_track_lists_in_body)
+            + len(self.split_words_across_folios)
+            + len(self.track_folio_parity_mismatches)
+            + len(self.non_book_embeds_in_tracks)
         )
 
-    def to_dict(self) -> Dict[str, Any]:
+    @property
+    def advisory_count(self) -> int:
+        return len(self.missing_summaries) + len(self.folio_layer_gaps)
+
+    def to_dict(self) -> dict[str, Any]:
         payload = asdict(self)
         payload["issue_count"] = self.issue_count
+        payload["advisory_count"] = self.advisory_count
         return payload
 
 
 def audit_repo_books(repo_root: Path) -> BookAuditReport:
-    """Audit a repository's docsrc/ against the canonical GEOMETOR Book Codex standard."""
+    """Audit a repository's docsrc/ and resources/ against the canonical GEOMETOR Book Codex standard."""
     repo_root = Path(repo_root).resolve()
     report = BookAuditReport(repo=repo_root.name)
     docsrc = repo_root / "docsrc"
@@ -91,8 +108,8 @@ def audit_repo_books(repo_root: Path) -> BookAuditReport:
             if (sub / f).is_file() and f in root_app:
                 report.duplicated_apparatus.append(f"{sub.name}/{f} (also at docsrc/{f})")
 
-    # 2. Discover :book_title: roots and detect nested overrides
-    all_book_title_docs: List[str] = []
+    # 2. Discover :book_title: roots and inspect every RST file
+    all_book_title_docs: list[str] = []
     rst_files = sorted(
         p
         for p in docsrc.rglob("*.rst")
@@ -128,8 +145,6 @@ def audit_repo_books(repo_root: Path) -> BookAuditReport:
 
         # Redundant .. collection:: + .. toctree:: listing same local subdirs
         if ".. collection::" in text and ".. toctree::" in text:
-            # Check if the toctree lists direct child index docs that collection already auto-discovers
-            # (ignoring apparatus subdirs like people/index)
             toc_matches = [
                 m
                 for m in re.findall(r"^\s+([\w.-]+/index)\s*$", text, re.MULTILINE)
@@ -139,21 +154,99 @@ def audit_repo_books(repo_root: Path) -> BookAuditReport:
                 report.duplicate_collection_toctree.append(rel_no_ext)
 
         # Manual "Parallel Reading Tracks" heading duplicating header track switcher
-        if re.search(r"^Parallel Reading Tracks\s*$", text, re.M):
+        if re.search(r"^Parallel Reading Tracks\s*$", text, re.MULTILINE):
             report.redundant_track_lists_in_body.append(rel_no_ext)
 
-    # Determine top-level vs nested :book_title: declarations
+        # Hyphenated word broken across `.. folio::` milestone
+        if _SPLIT_WORD_FOLIO_RE.search(text):
+            report.split_words_across_folios.append(rel_no_ext)
+
+        # Embedded `<iframe` studio widgets inside primary book tracks (`index`, `la`, `el`, etc.)
+        if (
+            stem in ("index", "la", "el", "grc", "de", "fr", "it", "da")
+            and (meta.get("layout") == "book" or "book_title" in meta)
+            and "<iframe" in text.lower()
+        ):
+            report.non_book_embeds_in_tracks.append(rel_no_ext)
+
+    # 3. Determine top-level vs nested :book_title: declarations
     all_book_title_docs.sort(key=lambda d: (d.count("/"), d))
-    top_prefixes: List[str] = []
+    top_prefixes: list[str] = []
     for doc in all_book_title_docs:
-        doc_dir = doc[:-6] if doc.endswith("/index") else doc
-        is_nested = any(
-            doc_dir.startswith(pref + "/") for pref in top_prefixes if pref
-        )
+        doc_dir = doc.removesuffix("/index")
+        is_nested = any(doc_dir.startswith(pref + "/") for pref in top_prefixes if pref)
         if is_nested:
             report.nested_book_titles.append(doc)
         else:
             report.book_roots.append(doc)
             top_prefixes.append(doc_dir)
+
+    # 4. Walk every folder inside discovered book subtrees for universal summary.rst & EN/original folio parity
+    for book_root in report.book_roots:
+        bdir = docsrc / (book_root.removesuffix("/index"))
+        if not bdir.is_dir():
+            continue
+        all_dirs = [bdir] + sorted(
+            d
+            for d in bdir.rglob("*")
+            if d.is_dir()
+            and not any(part.startswith(".") or part in _INFRA_DIRS for part in d.relative_to(docsrc).parts)
+        )
+        for node_dir in all_dirs:
+            idx_path = node_dir / "index.rst"
+            if not idx_path.is_file():
+                continue
+            node_rel = node_dir.relative_to(docsrc).as_posix()
+            if not (node_dir / "summary.rst").is_file():
+                report.missing_summaries.append(node_rel)
+
+            # Check EN vs. original-language folio milestone parity on leaf folders
+            idx_text = idx_path.read_text(encoding="utf-8", errors="ignore")
+            en_folios = set(_DIRECTIVE_FOLIO_RE.findall(idx_text))
+            for lang_fn in _LANG_TRACK_FILES:
+                lang_path = node_dir / lang_fn
+                if not lang_path.is_file():
+                    continue
+                lang_text = lang_path.read_text(encoding="utf-8", errors="ignore")
+                orig_folios = set(_DIRECTIVE_FOLIO_RE.findall(lang_text))
+                if (en_folios or orig_folios) and en_folios != orig_folios:
+                    report.track_folio_parity_mismatches.append(
+                        {
+                            "unit": node_rel,
+                            "track": lang_fn[:-4],
+                            "en_folios": sorted(en_folios),
+                            "orig_folios": sorted(orig_folios),
+                        }
+                    )
+
+    # 5. Audit folio-layer traceability under resources/ for editions with 4-digit scans
+    res_dir = repo_root / "resources"
+    if res_dir.is_dir():
+        from .folio_assemble import audit_edition_structure
+
+        for ed_dir in sorted(res_dir.iterdir()):
+            if not ed_dir.is_dir() or ed_dir.name.startswith(".") or ed_dir.name in ("pdfs", "sources"):
+                continue
+            has_scans = any(
+                re.match(r"^\d{4}\.png$", p.name)
+                for p in ed_dir.rglob("[0-9][0-9][0-9][0-9].png")
+            )
+            if not has_scans:
+                continue
+            st = audit_edition_structure(ed_dir)
+            if not st["ok"]:
+                report.folio_layer_gaps.append(
+                    {
+                        "edition": ed_dir.name,
+                        "has_structure_map": st["has_structure_map"],
+                        "total_scans": st["total_scans"],
+                        "content_folios": st["content_folios"],
+                        "unmapped_scans": len(st["unmapped_scans"]),
+                        "missing_rst": len(st["missing_rst"]),
+                        "missing_notes": len(st["missing_notes"]),
+                        "missing_crops": len(st["missing_crops"]),
+                        "missing_svgs": len(st["missing_svgs"]),
+                    }
+                )
 
     return report

@@ -1,20 +1,86 @@
 {% extends "base.html" %}
 
-{% block title %}Folio Dashboard{% endblock %}
+{% block title %}{{ active_volume.label if active_volume else 'Folio Dashboard' }}{% endblock %}
+
+{% block nav_breadcrumbs %}
+{% if is_multi_book and active_volume %}
+<div class="hidden sm:flex items-center space-x-1.5 text-xs text-zinc-400">
+  <span>/</span>
+  <a href="/" class="hover:text-zinc-600 dark:hover:text-zinc-200">Books</a>
+  <span>/</span>
+  <span class="font-semibold text-zinc-900 dark:text-zinc-100">{{ active_volume.label }}</span>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block header_actions %}
+{% if is_multi_book and all_volumes %}
+<div class="hidden md:flex items-center bg-zinc-100 dark:bg-zinc-800 rounded-lg p-0.5 border border-zinc-200 dark:border-zinc-700 text-xs">
+  <a href="/" class="px-2.5 py-1 rounded-md text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white transition-colors">
+    All Books
+  </a>
+  {% for vol in all_volumes %}
+    <a href="/book/{{ vol.name }}" class="px-2.5 py-1 rounded-md font-medium transition-colors {% if active_volume and vol.name == active_volume.name %}bg-white dark:bg-zinc-900 text-emerald-700 dark:text-emerald-300 shadow-sm{% else %}text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white{% endif %}">
+      {{ vol.label }}
+    </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
 
 {% block content %}
+{% set denom = stats.content_folios if stats.content_folios > 0 else stats.total_folios %}
+{% set vstat = stats.volumes[active_volume.name] if (active_volume and active_volume.name in stats.volumes) else None %}
 <div class="flex-1 overflow-y-auto p-6 max-w-7xl w-full mx-auto space-y-6">
 
-  <!-- Overview Stats Header -->
+  <!-- Book Title Header & Quick Start -->
+  {% if active_volume and vstat %}
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2.5">
+        <h1 class="text-xl font-bold tracking-tight text-zinc-900 dark:text-white">{{ active_volume.label }}</h1>
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+          {{ active_volume.name }}
+        </span>
+      </div>
+      {% if vstat.sections %}
+        <div class="mt-2 flex flex-wrap items-center gap-1.5">
+          <button onclick="filterBySection('')" data-sec-pill="" class="sec-pill text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-medium transition-colors">
+            All Sections ({{ denom }})
+          </button>
+          {% for sec in vstat.sections %}
+            <button onclick="filterBySection('{{ sec }}')" data-sec-pill="{{ sec }}" class="sec-pill text-[11px] px-2.5 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 text-zinc-600 dark:text-zinc-300 transition-colors">
+              {{ sec.replace('_', ' ') }}
+            </button>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a href="/folio/{{ active_volume.name }}/{{ vstat.first_folio or '0001' }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors">
+        Start Reviewing (Folio {{ vstat.first_folio or '0001' }}) <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+      </a>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Scoped Per-Book KPI Cards -->
   <div class="grid grid-cols-2 md:grid-cols-6 gap-4">
-    <!-- Total Folios -->
+    <!-- Content Folios -->
     <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-sm">
       <div class="flex items-center justify-between text-zinc-500 dark:text-zinc-400 text-xs font-medium uppercase tracking-wider">
-        <span>Folio Scans</span>
+        <span>Content Folios</span>
         <i data-lucide="book-open" class="w-4 h-4 text-emerald-500"></i>
       </div>
-      <div class="mt-2 text-2xl font-bold font-mono">{{ stats.total_folios }}</div>
-      <div class="mt-1 text-xs text-zinc-500">Across {{ volumes|length }} Volume{{ 's' if volumes|length != 1 else '' }}</div>
+      <div class="mt-2 text-2xl font-bold font-mono">{{ denom }}</div>
+      <div class="mt-1 text-xs text-zinc-500">
+        {% if stats.non_content_folios > 0 %}
+          +{{ stats.non_content_folios }} blank/binding ({{ stats.total_folios }} scans)
+        {% else %}
+          {{ stats.total_folios }} total scans
+        {% endif %}
+      </div>
     </div>
 
     <!-- Transcriptions -->
@@ -51,7 +117,7 @@
       <div class="mt-1 text-xs text-zinc-500">
         {{ stats.total_folios_with_graphics }} folios with figures
         {% if stats.total_missing_crops > 0 %}
-          <span class="text-amber-500 font-medium">({{ stats.total_missing_crops }} crops unextracted)</span>
+          <span class="text-amber-500 font-medium">({{ stats.total_missing_crops }} unextracted)</span>
         {% endif %}
       </div>
     </div>
@@ -74,7 +140,7 @@
         <span>Vetting Progress</span>
         <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
       </div>
-      <div class="mt-2 text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400">{{ rev_stats.verified }} <span class="text-sm font-normal text-zinc-500">/ {{ stats.total_folios }}</span></div>
+      <div class="mt-2 text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400">{{ rev_stats.verified }} <span class="text-sm font-normal text-zinc-500">/ {{ denom }}</span></div>
       <div class="mt-1 text-xs flex gap-2">
         {% if rev_stats.needs_fix > 0 %}
           <span class="text-amber-600 dark:text-amber-400 font-medium">{{ rev_stats.needs_fix }} needs fix</span>
@@ -83,76 +149,13 @@
           <span class="text-rose-600 dark:text-rose-400 font-medium">{{ rev_stats.flagged }} flagged</span>
         {% endif %}
         {% if rev_stats.needs_fix == 0 and rev_stats.flagged == 0 %}
-          <span class="text-zinc-500">{{ rev_stats.unreviewed }} unreviewed</span>
+          <span class="text-zinc-500">{{ [0, denom - rev_stats.verified]|max }} remaining</span>
         {% endif %}
       </div>
     </div>
   </div>
 
-  <!-- Volume Cards Grid -->
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-    {% for vol in volumes %}
-      {% set vstat = stats.volumes[vol.name] %}
-      <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 shadow-sm flex flex-col justify-between hover:border-emerald-500/50 transition-colors">
-        <div>
-          <div class="flex items-center justify-between">
-            <h2 class="text-lg font-bold">{{ vol.label }}</h2>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
-              {{ vstat.total_folios }} Folios
-            </span>
-          </div>
-
-          <!-- Progress Bars -->
-          <div class="mt-4 space-y-2.5">
-            <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="text-zinc-500">Transcriptions</span>
-                <span class="font-mono font-medium">{{ vstat.transcribed_count }} / {{ vstat.total_folios }}</span>
-              </div>
-              <div class="w-full bg-zinc-100 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden">
-                <div class="bg-blue-500 h-1.5 rounded-full" style="width: {{ (vstat.transcribed_count / vstat.total_folios * 100) if vstat.total_folios else 0 }}%"></div>
-              </div>
-            </div>
-
-            <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="text-zinc-500">Notes</span>
-                <span class="font-mono font-medium">{{ vstat.notes_count }} / {{ vstat.total_folios }}</span>
-              </div>
-              <div class="w-full bg-zinc-100 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden">
-                <div class="bg-violet-500 h-1.5 rounded-full" style="width: {{ (vstat.notes_count / vstat.total_folios * 100) if vstat.total_folios else 0 }}%"></div>
-              </div>
-            </div>
-
-            <div class="flex justify-between text-xs pt-1 text-zinc-500">
-              <span>Graphics Defined</span>
-              <span class="font-mono font-medium text-zinc-700 dark:text-zinc-300">{{ vstat.graphics_count }} figures ({{ vstat.folios_with_graphics }} folios)</span>
-            </div>
-          </div>
-
-          <!-- Sections Pills -->
-          <div class="mt-4 flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
-            {% for sec in vstat.sections %}
-              <button onclick="filterBySection('{{ vol.name }}', '{{ sec }}')" class="text-[11px] px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800/80 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 hover:text-emerald-700 dark:hover:text-emerald-300 text-zinc-600 dark:text-zinc-400 transition-colors">
-                {{ sec.replace('_', ' ') }}
-              </button>
-            {% endfor %}
-          </div>
-        </div>
-
-        <div class="mt-5 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between">
-          <a href="/folio/{{ vol.name }}/{{ vstat.first_folio or '0001' }}" class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300">
-            Start Reviewing <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-          </a>
-          <button onclick="filterByVolume('{{ vol.name }}')" class="text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200">
-            View in Explorer ↓
-          </button>
-        </div>
-      </div>
-    {% endfor %}
-  </div>
-
-  <!-- Interactive Folio Explorer -->
+  <!-- Interactive Folio Explorer (Scoped strictly to this Book) -->
   <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-sm overflow-hidden" id="explorerSection">
     
     <!-- Controls Header -->
@@ -170,32 +173,24 @@
       <!-- Filters & Search -->
       <div class="flex flex-wrap items-center gap-2.5">
         <!-- Search Input -->
-        <div class="relative w-56">
-          <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-3 text-zinc-400 pointer-events-none"></i>
+        <div class="relative w-52">
+          <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-zinc-400 pointer-events-none"></i>
           <input type="text" id="searchInput" placeholder="Search folio, page, title..." oninput="debounceFetchFolios()" class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400">
         </div>
 
-        <!-- Volume Filter -->
-        <select id="volumeFilter" onchange="onVolumeFilterChange()" class="text-xs py-1.5 px-2.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-emerald-500">
-          <option value="">All Volumes</option>
-          {% for vol in volumes %}
-            <option value="{{ vol.name }}">{{ vol.label }}</option>
-          {% endfor %}
-        </select>
-
         <!-- Section Filter -->
-        <select id="sectionFilter" onchange="fetchFolios()" class="text-xs py-1.5 px-2.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-emerald-500">
+        <select id="sectionFilter" onchange="onSectionSelectChange()" class="text-xs py-1.5 px-2.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-emerald-500">
           <option value="">All Sections</option>
-          {% for vol in volumes %}
-            {% for sec in stats.volumes[vol.name].sections %}
-              <option value="{{ sec }}" data-volume="{{ vol.name }}">{{ vol.name }}: {{ sec.replace('_', ' ') }}</option>
+          {% if vstat %}
+            {% for sec in vstat.sections %}
+              <option value="{{ sec }}">{{ sec.replace('_', ' ') }}</option>
             {% endfor %}
-          {% endfor %}
+          {% endif %}
         </select>
 
         <!-- Status Filter -->
         <select id="statusFilter" onchange="fetchFolios()" class="text-xs py-1.5 px-2.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-emerald-500">
-          <option value="">All Content</option>
+          <option value="">All Assets</option>
           <option value="transcribed">Has Transcription</option>
           <option value="missing_transcription">Missing Transcription</option>
           <option value="has_notes">Has Notes</option>
@@ -215,6 +210,14 @@
           <option value="flagged">Flagged</option>
         </select>
 
+        {% if stats.non_content_folios > 0 %}
+        <!-- Show Non-Content Toggle (Blank/Binding Scans) -->
+        <label class="inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-300 cursor-pointer select-none px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800">
+          <input type="checkbox" id="includeNonContentToggle" onchange="fetchFolios()" class="rounded border-zinc-300 text-emerald-600 focus:ring-emerald-500">
+          <span>Show non-content ({{ stats.non_content_folios }})</span>
+        </label>
+        {% endif %}
+
         <!-- Refresh Button -->
         <button onclick="fetchFolios(true)" title="Refresh data from disk" class="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
           <i data-lucide="refresh-cw" class="w-4 h-4"></i>
@@ -223,16 +226,15 @@
     </div>
 
     <!-- Table Container -->
-    <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
+    <div class="overflow-x-auto max-h-[640px] overflow-y-auto">
       <table class="w-full text-left text-xs border-collapse">
         <thead class="sticky top-0 bg-zinc-50 dark:bg-zinc-800/90 backdrop-blur-sm z-10 border-b border-zinc-200 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400 font-medium">
           <tr>
             <th class="py-2.5 px-4">Folio</th>
-            <th class="py-2.5 px-3">Volume</th>
             <th class="py-2.5 px-3">Page</th>
             <th class="py-2.5 px-4">Section / Title</th>
             <th class="py-2.5 px-3 text-center">Scan</th>
-            <th class="py-2.5 px-3 text-center">Text</th>
+            <th class="py-2.5 px-3 text-center">Text (.rst)</th>
             <th class="py-2.5 px-3 text-center">Notes</th>
             <th class="py-2.5 px-3 text-center">Graphics</th>
             <th class="py-2.5 px-3 text-center">Review</th>
@@ -241,7 +243,7 @@
         </thead>
         <tbody id="folioTableBody" class="divide-y divide-zinc-100 dark:divide-zinc-800/60">
           <tr>
-            <td colspan="10" class="py-12 text-center text-zinc-400">Loading folios...</td>
+            <td colspan="9" class="py-12 text-center text-zinc-400">Loading folios...</td>
           </tr>
         </tbody>
       </table>
@@ -254,75 +256,55 @@
 
 {% block scripts %}
 <script>
+  const ACTIVE_VOLUME = {{ (active_volume.name if active_volume else '')|tojson }};
   let debounceTimeout = null;
+
   function debounceFetchFolios() {
     clearTimeout(debounceTimeout);
-    debounceTimeout = setTimeout(() => fetchFolios(), 250);
+    debounceTimeout = setTimeout(() => fetchFolios(), 200);
   }
 
-  function syncSectionFilterOptions(volName) {
-    const secSelect = document.getElementById('sectionFilter');
-    if (!secSelect) return;
-    Array.from(secSelect.options).forEach(opt => {
-      if (!opt.value) return;
-      const optVol = opt.getAttribute('data-volume');
-      opt.hidden = Boolean(volName && optVol && optVol !== volName);
+  function highlightSectionPill(secPath) {
+    document.querySelectorAll('.sec-pill').forEach(btn => {
+      const val = btn.getAttribute('data-sec-pill') || '';
+      if (val === secPath) {
+        btn.classList.add('bg-emerald-100', 'dark:bg-emerald-950/70', 'text-emerald-800', 'dark:text-emerald-300', 'font-medium');
+        btn.classList.remove('bg-zinc-100', 'dark:bg-zinc-800', 'text-zinc-600', 'dark:text-zinc-300');
+      } else {
+        btn.classList.remove('bg-emerald-100', 'dark:bg-emerald-950/70', 'text-emerald-800', 'dark:text-emerald-300', 'font-medium');
+        btn.classList.add('bg-zinc-100', 'dark:bg-zinc-800', 'text-zinc-600', 'dark:text-zinc-300');
+      }
     });
   }
 
-  function onVolumeFilterChange() {
-    const volName = document.getElementById('volumeFilter').value;
+  function filterBySection(secPath) {
     const secSelect = document.getElementById('sectionFilter');
-    if (secSelect) {
-      secSelect.value = '';
-      syncSectionFilterOptions(volName);
-    }
+    if (secSelect) secSelect.value = secPath;
+    highlightSectionPill(secPath);
     fetchFolios();
   }
 
-  function filterByVolume(volName) {
-    document.getElementById('volumeFilter').value = volName;
+  function onSectionSelectChange() {
     const secSelect = document.getElementById('sectionFilter');
-    if (secSelect) {
-      secSelect.value = '';
-      syncSectionFilterOptions(volName);
-    }
+    highlightSectionPill(secSelect ? secSelect.value : '');
     fetchFolios();
-    document.getElementById('explorerSection').scrollIntoView({ behavior: 'smooth' });
-  }
-
-  function filterBySection(volName, secPath) {
-    document.getElementById('volumeFilter').value = volName;
-    const secSelect = document.getElementById('sectionFilter');
-    if (secSelect) {
-      syncSectionFilterOptions(volName);
-      const matchOpt = Array.from(secSelect.options).find(
-        opt => opt.value === secPath && (!opt.getAttribute('data-volume') || opt.getAttribute('data-volume') === volName)
-      );
-      if (matchOpt) {
-        matchOpt.selected = true;
-      } else {
-        secSelect.value = secPath;
-      }
-    }
-    document.getElementById('searchInput').value = '';
-    fetchFolios();
-    document.getElementById('explorerSection').scrollIntoView({ behavior: 'smooth' });
   }
 
   async function fetchFolios(showNotification = false) {
-    const vol = document.getElementById('volumeFilter').value;
     const sec = document.getElementById('sectionFilter') ? document.getElementById('sectionFilter').value : '';
     const status = document.getElementById('statusFilter').value;
     const revStatus = document.getElementById('reviewStatusFilter').value;
     const q = document.getElementById('searchInput').value;
+    const toggle = document.getElementById('includeNonContentToggle');
+    const includeNonContent = toggle ? (toggle.checked ? '1' : '0') : '0';
 
     const params = new URLSearchParams();
-    if (vol) params.append('volume', vol);
+    if (ACTIVE_VOLUME) params.append('volume', ACTIVE_VOLUME);
     if (sec) params.append('section', sec);
     if (status) params.append('status', status);
     if (revStatus) params.append('review_status', revStatus);
     if (q) params.append('q', q);
+    params.append('include_non_content', includeNonContent);
 
     try {
       const res = await fetch(`/api/folios?${params.toString()}`);
@@ -338,17 +320,23 @@
   function renderFolios(folios) {
     const tbody = document.getElementById('folioTableBody');
     const badge = document.getElementById('folioCountBadge');
-    badge.innerText = `${folios.length} Folios`;
+    badge.innerText = `${folios.length} Folio${folios.length === 1 ? '' : 's'}`;
 
     if (!folios || folios.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="10" class="py-12 text-center text-zinc-400">No folios matched your filter criteria.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" class="py-12 text-center text-zinc-400">No folios matched your filter criteria.</td></tr>`;
       return;
     }
 
+    const includeNonContent = document.getElementById('includeNonContentToggle')?.checked;
+    const folioLinkSuffix = includeNonContent ? '?all=1' : '';
+
     const rows = folios.map(f => {
-      // Review badge
+      const isNonContent = Boolean(f.is_non_content);
+
       let reviewBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">Unreviewed</span>';
-      if (f.review_status === 'verified') {
+      if (isNonContent) {
+        reviewBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">${f.folio_kind}</span>`;
+      } else if (f.review_status === 'verified') {
         reviewBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Verified</span>';
       } else if (f.review_status === 'needs_fix') {
         reviewBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Needs Fix</span>';
@@ -356,7 +344,6 @@
         reviewBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">Flagged</span>';
       }
 
-      // Graphics badge
       let graphicsBadge = '<span class="text-zinc-400">-</span>';
       if (f.graphics_count > 0) {
         if (f.has_svg) {
@@ -368,32 +355,30 @@
         }
       }
 
-      const scanBadge = f.has_scan 
-        ? '<span class="text-emerald-600 dark:text-emerald-400 font-bold">✓</span>' 
+      const scanBadge = f.has_scan
+        ? '<span class="text-emerald-600 dark:text-emerald-400 font-bold">✓</span>'
         : '<span class="text-zinc-400">✗</span>';
+      const mdBadge = f.has_md
+        ? '<span class="text-blue-600 dark:text-blue-400 font-bold">✓</span>'
+        : (isNonContent ? '<span class="text-zinc-300 dark:text-zinc-700">—</span>' : '<span class="text-zinc-400">✗</span>');
+      const notesBadge = f.has_notes
+        ? '<span class="text-violet-600 dark:text-violet-400 font-bold">✓</span>'
+        : (isNonContent ? '<span class="text-zinc-300 dark:text-zinc-700">—</span>' : '<span class="text-zinc-400">✗</span>');
 
-      const mdBadge = f.has_md 
-        ? '<span class="text-blue-600 dark:text-blue-400 font-bold">✓</span>' 
-        : '<span class="text-zinc-400">✗</span>';
-
-      const notesBadge = f.has_notes 
-        ? '<span class="text-violet-600 dark:text-violet-400 font-bold">✓</span>' 
-        : '<span class="text-zinc-400">✗</span>';
+      const subtitle = isNonContent && f.structure_note ? f.structure_note : f.section_path;
+      const rowTone = isNonContent ? 'opacity-65' : '';
 
       return `
-        <tr class="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 transition-colors">
+        <tr class="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 transition-colors ${rowTone}">
           <td class="py-2.5 px-4 font-mono font-bold text-zinc-900 dark:text-zinc-100">
-            ${f.folio}
-          </td>
-          <td class="py-2.5 px-3 text-zinc-600 dark:text-zinc-400">
-            ${f.volume.startsWith('volume_') ? f.volume.replace('volume_', 'Vol ') : (f.volume_label || f.volume)}
+            <a href="/folio/${f.volume}/${f.folio}${folioLinkSuffix}" class="hover:text-emerald-600 dark:hover:text-emerald-400">${f.folio}</a>
           </td>
           <td class="py-2.5 px-3 font-mono text-zinc-600 dark:text-zinc-400">
             ${f.page || '-'}
           </td>
-          <td class="py-2.5 px-4 max-w-xs truncate" title="${f.title}">
+          <td class="py-2.5 px-4 max-w-md truncate" title="${f.title}">
             <div class="font-medium text-zinc-900 dark:text-zinc-100 truncate">${f.title}</div>
-            <div class="text-[11px] text-zinc-400 font-mono truncate">${f.section_path}</div>
+            <div class="text-[11px] text-zinc-400 font-mono truncate">${subtitle}</div>
           </td>
           <td class="py-2.5 px-3 text-center">${scanBadge}</td>
           <td class="py-2.5 px-3 text-center">${mdBadge}</td>
@@ -401,7 +386,7 @@
           <td class="py-2.5 px-3 text-center">${graphicsBadge}</td>
           <td class="py-2.5 px-3 text-center">${reviewBadge}</td>
           <td class="py-2.5 px-4 text-right">
-            <a href="/folio/${f.volume}/${f.folio}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 font-medium hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors">
+            <a href="/folio/${f.volume}/${f.folio}${folioLinkSuffix}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 font-medium hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors">
               Review <i data-lucide="arrow-right" class="w-3 h-3"></i>
             </a>
           </td>
@@ -411,12 +396,11 @@
 
     tbody.innerHTML = rows;
     lucide.createIcons();
+    selectedRowIndex = 0;
     updateRowSelection();
   }
 
-  // Dashboard hjkl navigation
   let selectedRowIndex = 0;
-  let currentFoliosList = [];
 
   function updateRowSelection() {
     const rows = document.querySelectorAll('#folioTableBody tr');
@@ -431,9 +415,7 @@
 
   window.addEventListener('keydown', (e) => {
     if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
-      if (e.key === 'Escape') {
-        document.activeElement.blur();
-      }
+      if (e.key === 'Escape') document.activeElement.blur();
       return;
     }
 
@@ -463,6 +445,13 @@
   });
 
   document.addEventListener('DOMContentLoaded', () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialSec = urlParams.get('section') || '';
+    if (initialSec) {
+      const secSelect = document.getElementById('sectionFilter');
+      if (secSelect) secSelect.value = initialSec;
+      highlightSectionPill(initialSec);
+    }
     fetchFolios();
   });
 </script>

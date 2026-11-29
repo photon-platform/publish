@@ -111,8 +111,8 @@ class ReviewManager:
         self._load()
         return dict(self._reviews)
 
-    def get_review_stats(self) -> Dict[str, int]:
-        """Return count breakdown of review statuses."""
+    def get_review_stats(self, volume: Optional[str] = None) -> Dict[str, int]:
+        """Return count breakdown of review statuses, optionally scoped to a single volume/book."""
         self._load()
         stats = {
             "unreviewed": 0,
@@ -121,7 +121,10 @@ class ReviewManager:
             "flagged": 0,
             "total_reviewed": 0,
         }
-        for rec in self._reviews.values():
+        prefix = f"{volume}:" if volume else None
+        for key, rec in self._reviews.items():
+            if prefix and not key.startswith(prefix):
+                continue
             st = rec.get("status", "unreviewed")
             if st in stats:
                 stats[st] += 1

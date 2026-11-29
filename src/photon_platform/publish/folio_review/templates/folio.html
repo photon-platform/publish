@@ -183,21 +183,28 @@
 
 {% block nav_breadcrumbs %}
 <div class="hidden sm:flex items-center space-x-1.5 text-xs text-zinc-400">
+  {% if is_multi_book %}
+    <span>/</span>
+    <a href="/" class="hover:text-zinc-600 dark:hover:text-zinc-200">Books</a>
+  {% endif %}
   <span>/</span>
-  <a href="/?volume={{ folio.volume }}" class="hover:text-zinc-600 dark:hover:text-zinc-200">{{ folio.volume.replace('volume_', 'Vol ') if folio.volume.startswith('volume_') else folio.volume_label }}</a>
+  <a href="/book/{{ folio.volume }}" class="hover:text-zinc-600 dark:hover:text-zinc-200 font-medium text-zinc-600 dark:text-zinc-300">{{ folio.volume.replace('volume_', 'Vol ') if folio.volume.startswith('volume_') else folio.volume_label }}</a>
   <span>/</span>
   <span class="text-zinc-500 font-mono">{{ folio.section_path }}</span>
   <span>/</span>
   <span class="font-mono font-bold text-zinc-900 dark:text-zinc-100">Folio {{ folio.folio }}</span>
-  <span class="text-zinc-400 font-mono">(p. {{ folio.page }})</span>
+  {% if folio.page %}
+    <span class="text-zinc-400 font-mono">(p. {{ folio.page }})</span>
+  {% endif %}
 </div>
 {% endblock %}
 
 {% block header_actions %}
-<!-- Navigation Buttons -->
+{% set nav_suffix = '?all=1' if include_all else '' %}
+<!-- Navigation Buttons (Strictly scoped to current book) -->
 <div class="flex items-center bg-zinc-100 dark:bg-zinc-800 rounded-lg p-0.5 border border-zinc-200 dark:border-zinc-700">
   {% if prev_folio %}
-    <a href="/folio/{{ prev_folio.volume }}/{{ prev_folio.folio }}" id="prevFolioLink" title="Previous Folio (h, k, [ or Left Arrow)" class="px-2.5 py-1 text-xs font-medium rounded-md hover:bg-white dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 transition-colors flex items-center gap-1">
+    <a href="/folio/{{ prev_folio.volume }}/{{ prev_folio.folio }}{{ nav_suffix }}" id="prevFolioLink" title="Previous Folio in {{ folio.volume_label }} (h, k, [ or Left Arrow)" class="px-2.5 py-1 text-xs font-medium rounded-md hover:bg-white dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 transition-colors flex items-center gap-1">
       <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
       <span class="font-mono">{{ prev_folio.folio }}</span>
     </a>
@@ -213,7 +220,7 @@
   </div>
 
   {% if next_folio %}
-    <a href="/folio/{{ next_folio.volume }}/{{ next_folio.folio }}" id="nextFolioLink" title="Next Folio (l, j, ] or Right Arrow)" class="px-2.5 py-1 text-xs font-medium rounded-md hover:bg-white dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 transition-colors flex items-center gap-1">
+    <a href="/folio/{{ next_folio.volume }}/{{ next_folio.folio }}{{ nav_suffix }}" id="nextFolioLink" title="Next Folio in {{ folio.volume_label }} (l, j, ] or Right Arrow)" class="px-2.5 py-1 text-xs font-medium rounded-md hover:bg-white dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 transition-colors flex items-center gap-1">
       <span class="font-mono">{{ next_folio.folio }}</span>
       <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
     </a>
@@ -386,6 +393,24 @@
       </div>
     </div>
 
+    <!-- Bound Sibling Files Strip -->
+    {% if folio.related_files %}
+    <div class="px-4 py-1.5 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/90 flex flex-wrap items-center gap-1.5 text-[11px] shrink-0">
+      <span class="text-zinc-400 font-medium mr-1">Folio Files:</span>
+      {% for rf in folio.related_files %}
+        {% if rf.tab %}
+          <button type="button" onclick="switchTab('{{ rf.tab }}')" title="{{ rf.kind }} ({{ rf.size_kb }} KB)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono bg-zinc-100 hover:bg-emerald-100 dark:bg-zinc-800 dark:hover:bg-emerald-950/60 text-zinc-700 dark:text-zinc-300 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors">
+            <span>{{ rf.name }}</span>
+          </button>
+        {% elif rf.url %}
+          <a href="{{ rf.url }}" target="_blank" title="{{ rf.kind }} ({{ rf.size_kb }} KB)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-400 transition-colors">
+            <span>{{ rf.name }}</span>
+          </a>
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+
     <!-- Tab Content Panes -->
     <div class="flex-1 overflow-y-auto p-5 space-y-4">
 
@@ -457,6 +482,24 @@
                 <i data-lucide="save" class="w-3.5 h-3.5"></i>
                 Save {{ 'RST' if folio.transcription_format == 'rst' else 'Markdown' }} to Disk
               </button>
+            </div>
+          </div>
+        {% elif folio.is_non_content %}
+          <div class="bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 rounded-xl p-8 text-center text-zinc-600 dark:text-zinc-300 space-y-2.5">
+            <i data-lucide="file-minus" class="w-8 h-8 mx-auto text-zinc-400"></i>
+            <div class="font-bold text-sm">Non-Content Folio (<code class="font-mono">{{ folio.folio_kind }}</code>)</div>
+            <div class="text-xs text-zinc-500 dark:text-zinc-400">
+              {{ folio.structure_note or 'Classified as non-content in structure_map.json — no transcription file required.' }}
+            </div>
+            <div class="pt-2 flex items-center justify-center gap-2">
+              <a href="/book/{{ folio.volume }}" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-200/80 hover:bg-zinc-200 dark:bg-zinc-700 dark:hover:bg-zinc-600 text-zinc-800 dark:text-zinc-100 transition-colors">
+                Back to {{ folio.volume_label }} Dashboard
+              </a>
+              {% if next_folio %}
+                <a href="/folio/{{ next_folio.volume }}/{{ next_folio.folio }}" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white transition-colors">
+                  Next Folio ({{ next_folio.folio }}) →
+                </a>
+              {% endif %}
             </div>
           </div>
         {% else %}

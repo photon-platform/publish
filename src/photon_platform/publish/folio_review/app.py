@@ -14,11 +14,12 @@ import re
 from typing import Any, Dict, Optional
 
 try:
-    from flask import Flask, abort, jsonify, render_template, request, send_from_directory
+    from flask import Flask, abort, jsonify, redirect, render_template, request, send_from_directory
 except ImportError:
     Flask = None  # type: ignore[assignment,misc]
     abort = None  # type: ignore[assignment]
     jsonify = None  # type: ignore[assignment]
+    redirect = None  # type: ignore[assignment]
     render_template = None  # type: ignore[assignment]
     request = None  # type: ignore[assignment]
     send_from_directory = None  # type: ignore[assignment]
@@ -94,7 +95,14 @@ def create_app(
     )
 
     scanner = FolioScanner(root_dir=edition_root)
-    reviews = ReviewManager(storage_path=scanner.root_dir / "folio_reviews.json")
+    reviews_path = scanner.root_dir / "folio_reviews.json"
+    if (
+        not reviews_path.is_file()
+        and scanner.root_dir.parent.name == "resources"
+        and (scanner.root_dir.parent / "folio_reviews.json").is_file()
+    ):
+        reviews_path = scanner.root_dir.parent / "folio_reviews.json"
+    reviews = ReviewManager(storage_path=reviews_path)
 
     app.config["SCANNER"] = scanner
     app.config["REVIEWS"] = reviews
@@ -134,14 +142,56 @@ def create_app(
 
     @app.route("/")
     def dashboard() -> str:
-        """Render the main Folio Review Dashboard."""
-        stats = scanner.get_summary_stats()
-        rev_stats = reviews.get_review_stats()
+        """Render the Books Hub (for multi-book repos) or single-book Folio Dashboard."""
+        requested_vol = request.args.get("volume", "").strip()
+        all_vols = scanner.volumes
+        if requested_vol and any(v["name"] == requested_vol for v in all_vols):
+            return redirect(f"/book/{requested_vol}")
+
+        if len(all_vols) > 1:
+            stats = scanner.get_summary_stats()
+            rev_stats = reviews.get_review_stats()
+            vol_rev_stats = {v["name"]: reviews.get_review_stats(volume=v["name"]) for v in all_vols}
+            return render_template(
+                "books_hub.html",
+                stats=stats,
+                rev_stats=rev_stats,
+                vol_rev_stats=vol_rev_stats,
+                volumes=all_vols,
+            )
+
+        active_vol = all_vols[0] if all_vols else None
+        vol_name = active_vol["name"] if active_vol else None
+        stats = scanner.get_summary_stats(volume=vol_name)
+        rev_stats = reviews.get_review_stats(volume=vol_name)
         return render_template(
             "dashboard.html",
             stats=stats,
             rev_stats=rev_stats,
-            volumes=scanner.volumes,
+            volumes=all_vols,
+            active_volume=active_vol,
+            all_volumes=all_vols,
+            is_multi_book=False,
+        )
+
+    @app.route("/book/<volume>")
+    def book_dashboard(volume: str) -> str:
+        """Render a dedicated Folio Review Dashboard scoped to a single book/volume."""
+        all_vols = scanner.volumes
+        active_vol = next((v for v in all_vols if v["name"] == volume), None)
+        if not active_vol:
+            abort(404, description=f"Book/volume '{volume}' not found.")
+
+        stats = scanner.get_summary_stats(volume=volume)
+        rev_stats = reviews.get_review_stats(volume=volume)
+        return render_template(
+            "dashboard.html",
+            stats=stats,
+            rev_stats=rev_stats,
+            volumes=[active_vol],
+            active_volume=active_vol,
+            all_volumes=all_vols,
+            is_multi_book=len(all_vols) > 1,
         )
 
     @app.route("/folio/<volume>/<folio>")
@@ -155,7 +205,10 @@ def create_app(
             abort(404, description=f"Folio {folio} in {volume} not found.")
 
         review_record = reviews.get_review(volume, folio)
-        prev_folio, next_folio = scanner.get_neighbors(volume, folio)
+        include_all = request.args.get("all") == "1"
+        content_only = not include_all and not detail.get("is_non_content", False)
+        prev_folio, next_folio = scanner.get_neighbors(volume, folio, content_only=content_only)
+        all_vols = scanner.volumes
 
         return render_template(
             "folio.html",
@@ -163,6 +216,9 @@ def create_app(
             review=review_record,
             prev_folio=prev_folio,
             next_folio=next_folio,
+            all_volumes=all_vols,
+            is_multi_book=len(all_vols) > 1,
+            include_all=include_all,
         )
 
     @app.route("/media/<path:rel_path>")
@@ -185,12 +241,19 @@ def create_app(
         status_filter = request.args.get("status", "").strip()
         review_filter = request.args.get("review_status", "").strip()
         search_q = request.args.get("q", "").strip().lower()
+        include_non_content = request.args.get("include_non_content", "1").strip().lower() not in (
+            "0",
+            "false",
+            "no",
+        )
 
         all_folios = scanner.scan()
         all_reviews = reviews.get_all_reviews()
 
         results = []
         for f in all_folios:
+            if not include_non_content and f.get("is_non_content", False):
+                continue
             key = f["key"]
             rev = all_reviews.get(key, {"status": "unreviewed", "notes": ""})
             rev_status = rev.get("status", "unreviewed")

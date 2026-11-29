@@ -194,12 +194,32 @@ def detect_companion_tracks(env: Any, pagename: str) -> List[Dict[str, Any]]:
     )
 
     is_unit_dir = not doc_dir or stem == os.path.basename(doc_dir)
+    index_meta = _get_doc_metadata(env, _qual("index")) if _qual("index") in found_docs else {}
+    index_type = str(index_meta.get("type", "")).strip().lower()
+    has_child_subdirs = bool(
+        doc_dir
+        and any(
+            d.startswith(f"{doc_dir}/") and "/" in d[len(doc_dir) + 1 :]
+            for d in found_docs
+        )
+    )
+    is_container_index = (
+        index_type in _CONTAINER_TYPES
+        or "book_title" in index_meta
+        or has_child_subdirs
+    )
+
+    is_book_title_dir = (
+        index_type in ("book", "book_title")
+        or "book_title" in index_meta
+    )
     is_book_title_page = (
         page_meta.get("type") in ("book", "book_title")
         or "book_title" in page_meta
         or basename.startswith("title-")
+        or (is_book_title_dir and basename in ("index", "summary", "notes", "commentary"))
     )
-    # Book Title Page auto-detection: `index` + `title-<lang>` -> English | <Language>
+    # Book Title Page auto-detection: `index` + `title-<lang>` (+ optional `summary`, `notes`)
     if is_book_title_page and has_title_lang_siblings and _qual("index") in found_docs:
         title_tracks: List[Dict[str, Any]] = [
             {
@@ -228,14 +248,25 @@ def detect_companion_tracks(env: Any, pagename: str) -> List[Dict[str, Any]]:
                         "active": cand == pagename,
                     }
                 )
+        for aux_key, aux_label in (
+            ("commentary", "Commentary"),
+            ("summary", "Summary"),
+            ("notes", "Notes"),
+        ):
+            cand = _qual(aux_key)
+            if cand in found_docs:
+                title_tracks.append(
+                    {
+                        "key": aux_key,
+                        "label": aux_label,
+                        "docname": cand,
+                        "active": cand == pagename,
+                    }
+                )
         if len(title_tracks) > 1:
             return title_tracks
 
     # Determine canonical key & label for `index` in a folder-per-unit directory
-    index_meta = _get_doc_metadata(env, _qual("index")) if _qual("index") in found_docs else {}
-    index_type = str(index_meta.get("type", "")).strip().lower()
-    is_container_index = index_type in _CONTAINER_TYPES or "book_title" in index_meta
-
     if has_elements_siblings:
         index_key, index_label = "proposition", "Pseudocode"
     elif has_proposition_siblings:
