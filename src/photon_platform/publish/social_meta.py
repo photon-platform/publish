@@ -846,6 +846,13 @@ def generate_repo_social_banners(repo_root: str | Path, force: bool = False) -> 
                 cname_domain = raw_c.splitlines()[0].strip()
                 break
 
+    default_site_domain = (
+        f"{org_slug}.github.io"
+        if repo_slug == f"{org_slug}.github.io"
+        else f"{org_slug}.github.io/{repo_slug}"
+    )
+    resolved_site_domain = cname_domain or default_site_domain
+
     social_dir = docsrc / "_static" / "social"
     created: list[str] = []
     skipped: list[str] = []
@@ -860,7 +867,7 @@ def generate_repo_social_banners(repo_root: str | Path, force: bool = False) -> 
         overline=overline,
         subtitle=subtitle,
         emblem_path=root_emblem,
-        site_domain=cname_domain,
+        site_domain=resolved_site_domain,
         force=force,
     ):
         created.append(str(main_banner.relative_to(root)))
@@ -930,7 +937,7 @@ def generate_repo_social_banners(repo_root: str | Path, force: bool = False) -> 
             overline=bauthor if bauthor.lower() != btitle.lower() else "",
             subtitle=bsub,
             emblem_path=bemblem,
-            site_domain=cname_domain,
+            site_domain=resolved_site_domain,
             force=force,
         ):
             created.append(str(book_banner.relative_to(root)))

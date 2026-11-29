@@ -490,7 +490,11 @@ def prepare_inline_svg(svg_path: Path | str, as_thumbnail: bool = False) -> str 
             return raw_svg.strip()
 
         # Extract embedded <style> blocks before stripping them from raw body
-        style_chunks = re.findall(r'<style[^>]*>(.*?)</style>', raw_svg, flags=re.DOTALL)
+        style_chunks = [
+            chunk
+            for chunk in re.findall(r'<style[^>]*>(.*?)</style>', raw_svg, flags=re.DOTALL)
+            if 'GEOMETOR Canonical Geometric SVG Stylesheet' not in chunk
+        ]
         raw_svg = re.sub(r'\s*<style[^>]*>.*?</style>', '', raw_svg, flags=re.DOTALL)
 
         # Strip full-bleed background rects
@@ -528,7 +532,13 @@ def prepare_inline_svg(svg_path: Path | str, as_thumbnail: bool = False) -> str 
 
         if as_thumbnail:
             svg_body = re.sub(
-                r'\s*(?:<!--[^>]*Highlight[^>]*-->\s*)?<g\s+id="highlights"[^>]*>.*?</g>',
+                r'\s*(?:<!--[^>]*Highlight[^>]*-->\s*)?<g\s+(?:[^>]*\s)?(?:id|data-layer)="highlights"[^>]*>.*?</g>',
+                '',
+                svg_body,
+                flags=re.DOTALL,
+            )
+            svg_body = re.sub(
+                r'\s*<script\s+type="application/json"[^>]*>.*?</script>',
                 '',
                 svg_body,
                 flags=re.DOTALL,

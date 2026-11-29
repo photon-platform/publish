@@ -125,6 +125,13 @@ def create_app(
         directory, fname = _resolve_brand_asset(scanner.root_dir, "logo.png", static_dir)
         return send_from_directory(str(directory), fname)
 
+    theme_static_dir = base_dir.parent / "themes" / "foundation" / "static"
+
+    @app.route("/theme-static/<path:filename>")
+    def theme_static(filename: str):
+        """Serve canonical foundation theme CSS/JS assets (GeometorStage, MathJax, SVG CSS)."""
+        return send_from_directory(str(theme_static_dir), filename)
+
     @app.route("/")
     def dashboard() -> str:
         """Render the main Folio Review Dashboard."""

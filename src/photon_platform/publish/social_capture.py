@@ -179,6 +179,7 @@ def capture_social_card_png(
             "--disable-crash-reporter",
             "--force-dark-mode",
             "--hide-scrollbars",
+            "--virtual-time-budget=1500",
             f"--user-data-dir={profile_dir}",
             f"--crash-dumps-dir={crash_dir}",
             f"--window-size={width},{capture_h}",

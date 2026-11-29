@@ -2,6 +2,17 @@ changelog
 =========
 
 
+0.6.0
+=====
+*2026-11-29*
+
+- feat(svg-stage): Bundle Explorer's unified SVG stage and MathJax runtime assets (``geometor-svg.css``, ``geometor-stage.js``, ``geometor-math.js``) into the Foundation theme and auto-load them from ``directives/elements.py`` for zero-script inline ``.geometor-svg`` and ``.euclid-graphic`` adoption.
+- refactor(folio-review): Expose ``/theme-static/<path>`` in ``folio_review/app.py`` and migrate ``folio_review/templates/{base,folio}.html`` + ``geometor_interactive.js`` onto ``GeometorStage`` (removing ~700 lines of duplicated ad-hoc SVG pan/zoom/highlight logic).
+- fix(images): Preserve canonical ``geometor-svg.css`` styling while stripping duplicated embedded stylesheet blocks, ``data-layer="highlights"`` groups, and JSON model payloads in ``prepare_inline_svg(..., as_thumbnail=True)``.
+- fix(social): Use ``loading="eager" decoding="sync"`` + headless Chrome ``--virtual-time-budget=1500`` on social card captures to prevent blank raster image races, and resolve default GitHub Pages footer URLs from ``org_slug`` (``photon-platform.github.io/<repo>``) rather than the short brand label.
+- docs(scriptorium-codex): Update ``SKILL.md`` for the unified ``.geometor-svg.euclid-graphic`` 5-layer ``data-layer`` contract, zero inline ``<script>`` policy, and inherited MathJax v4 click-to-zoom standard.
+
+
 0.5.4
 =====
 *2026-11-28*

@@ -1426,6 +1426,8 @@ def setup(app: Any) -> Dict[str, Any]:
     for name, directive_cls in _DIRECTIVES.items():
         app.add_directive(name, directive_cls, override=True)
 
+    app.add_css_file("css/geometor-svg.css")
+    app.add_js_file("js/geometor-stage.js")
     app.add_js_file("js/geometor_interactive.js")
     return {
         "version": "0.1",

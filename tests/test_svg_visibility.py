@@ -156,3 +156,78 @@ def test_sass_compiles_geometor_svg_selectors() -> None:
     assert ".geom-point-rose" in css
     assert ".geom-label-hyper" in css
     assert ".geom-label-rose" in css
+
+
+def test_explorer_canonical_assets_byte_parity() -> None:
+    """Ensure Publish's bundled GeometorStage/CSS/MathJax assets match Explorer byte-for-byte."""
+    publish_static = (
+        Path(__file__).resolve().parents[1]
+        / "src"
+        / "photon_platform"
+        / "publish"
+        / "themes"
+        / "foundation"
+        / "static"
+    )
+    explorer_static = Path("/home/phi/PROJECTS/geometor/explorer/src/geometor/explorer/static")
+    pairs = [
+        ("css/geometor-svg.css", "css/geometor-svg.css"),
+        ("js/geometor-stage.js", "js/geometor-stage.js"),
+        ("js/geometor-math.js", "js/geometor-math.js"),
+    ]
+    for pub_rel, exp_rel in pairs:
+        pub_file = publish_static / pub_rel
+        assert pub_file.is_file(), f"Missing canonical Publish asset: {pub_file}"
+        exp_file = explorer_static / exp_rel
+        if exp_file.is_file():
+            assert pub_file.read_bytes() == exp_file.read_bytes(), (
+                f"Asset drift detected between {pub_file} and {exp_file}"
+            )
+
+
+def test_canonical_geometor_svg_strips_duplicate_stylesheet_and_thumbnail_json(tmp_path: Path) -> None:
+    svg_file = tmp_path / "vesica.svg"
+    svg_file.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" class="geometor-svg euclid-graphic" '
+        'viewBox="-2 -2 4 4" data-coord-space="math">\n'
+        "  <style>\n"
+        "    /* GEOMETOR Canonical Geometric SVG Stylesheet (geometor-svg.css) */\n"
+        "    .geometor-svg { background-color: var(--geom-canvas-bg); }\n"
+        "  </style>\n"
+        '  <g data-layer="graphics" id="graphics"></g>\n'
+        '  <g data-layer="highlights" id="highlights"><circle class="highlight-point" cx="0" cy="0" r="0.1"/></g>\n'
+        '  <g data-layer="elements" id="elements"><line data-line-p0="0,0" data-line-dir="1,0" x1="-2" y1="0" x2="2" y2="0"/></g>\n'
+        '  <script type="application/json" class="geometor-model-data">{"name":"vesica"}</script>\n'
+        "</svg>\n",
+        encoding="utf-8",
+    )
+
+    full = prepare_inline_svg(svg_file, as_thumbnail=False)
+    assert full is not None
+    assert "<style>" not in full
+    assert 'data-coord-space="math"' in full
+    assert 'data-line-p0="0,0"' in full
+    assert "geometor-model-data" in full
+
+    thumb = prepare_inline_svg(svg_file, as_thumbnail=True)
+    assert thumb is not None
+    assert "highlight-point" not in thumb
+    assert "geometor-model-data" not in thumb
+
+
+def test_folio_review_serves_canonical_theme_assets(tmp_path: Path) -> None:
+    from photon_platform.publish.folio_review.app import create_app
+
+    (tmp_path / "vol1").mkdir()
+    app = create_app(root_dir=tmp_path)
+    app.config["TESTING"] = True
+    with app.test_client() as client:
+        for asset in (
+            "/theme-static/css/geometor-svg.css",
+            "/theme-static/js/geometor-stage.js",
+            "/theme-static/js/geometor-math.js",
+            "/theme-static/js/geometor_interactive.js",
+        ):
+            resp = client.get(asset)
+            assert resp.status_code == 200, f"Failed to serve {asset}"
+            assert len(resp.data) > 100

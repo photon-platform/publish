@@ -42,6 +42,9 @@ Functions
    photon_platform.publish.bibliography.format_bibtex
    photon_platform.publish.bibliography.format_all_citations
    photon_platform.publish.bibliography.render_citation_formats_html
+   photon_platform.publish.bibliography.record_doc_apparatus_occurrences
+   photon_platform.publish.bibliography.purge_doc_apparatus_occurrences
+   photon_platform.publish.bibliography.merge_doc_apparatus_occurrences
    photon_platform.publish.bibliography.collect_apparatus_occurrences
    photon_platform.publish.bibliography.render_backlinks_html
    photon_platform.publish.bibliography.process_bibliography_nodes
@@ -125,9 +128,24 @@ Module Contents
 
 .. py:data:: BARE_TRACK_STEMS
 
+.. py:function:: record_doc_apparatus_occurrences(app: Any, doctree: docutils.nodes.document) -> None
+
+   Record role occurrences during `doctree-read` while the doctree is already in memory.
+
+
+.. py:function:: purge_doc_apparatus_occurrences(app: Any, env: Any, docname: str) -> None
+
+   Remove cached role occurrences when a document is re-read or deleted.
+
+
+.. py:function:: merge_doc_apparatus_occurrences(app: Any, env: Any, docnames: list[str], other: Any) -> None
+
+   Merge per-document role occurrences from parallel read workers.
+
+
 .. py:function:: collect_apparatus_occurrences(app: Any, env: Any) -> None
 
-   Scan all doctrees on `env-updated` to build the automated bidirectional backlink index.
+   Aggregate recorded role occurrences on `env-updated` with zero doctree unpickling.
 
 
 .. py:function:: render_backlinks_html(builder: Any, fromdocname: str, occurrences: list[RoleOccurrence], *, title: str = 'Occurrences in This Work', extra_class: str = '') -> str

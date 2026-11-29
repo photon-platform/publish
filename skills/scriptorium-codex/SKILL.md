@@ -96,11 +96,18 @@ When vectorizing historical diagrams into interactive `<NNNN>.g<k>.svg` plates:
 1. **Step 1 — Scan Crop & Ink Centroid Extraction**:
    - Crop `[x, y, w, h]` from `<NNNN>.png` and threshold paper background (`white_point`) to isolate historical ink pixels.
    - Locate exact pixel coordinates of printed line intersections, circle centers/radii, and letter labels directly in scan coordinates.
-2. **Step 2 — `<svg class="euclid-graphic">` Contract & `<defs>` Tick Infrastructure**:
-   - Root attributes: `class="euclid-graphic"`, `data-graphic-id="<NNNN>.g<k>"`, `data-folio="<NNNN>"`, `data-graphic="g<k>"`, tight `viewBox` + matching `width`/`height`.
-   - Embed theme-adaptive CSS variables (`--geom-fg`, `--geom-bg`, `--geom-accent`, `--geom-assert` with `@media (prefers-color-scheme: dark)`).
+2. **Step 2 — `<svg class="geometor-svg euclid-graphic">` Contract & `<defs>` Tick Infrastructure**:
+   - Root attributes: `class="geometor-svg euclid-graphic"`, `data-coord-space="pixel"` (calibrated archival print graphics; live SymPy/`geometor.explorer.render` constructions use `data-coord-space="math"`), `data-graphic-id="<NNNN>.g<k>"`, `data-folio="<NNNN>"`, `data-graphic="g<k>"`, tight `viewBox` + matching `width`/`height`.
+   - Use unified `--geom-*` tokens (`--geom-fg`, `--geom-bg`, `--geom-accent`, `--geom-assert`, `--geom-coincide` via `geometor-svg.css`, with `@media (prefers-color-scheme: dark)` when standalone).
+   - **Zero Inline `<script>`**: Never embed executable `<script>` blocks inside `.svg` files (`GeometorStage` + `geometor_interactive.js` adopt all diagrams externally; only optional `<script type="application/json" class="geometor-model-data">` payloads are permitted).
    - Include `<defs>` with midpoint equality markers `#geom-tick-1`, `#geom-tick-2`, and `#geom-tick-3` (`viewBox="-6 -6 12 12"`, `orient="auto"`, `markerUnits="userSpaceOnUse"`).
-   - Organize elements into ordered groups: `<g id="elements">`, `<g id="graphics">`, `<g id="highlights" style="pointer-events: none;">`, `<g id="points">`, `<g id="labels">`.
+   - Organize elements in the **canonical Explorer 5-layer paint order (bottom → top)** using `data-layer` attributes (with legacy `#id` mirrors):
+     1. `<g data-layer="graphics" id="graphics">` (polygons, wedges, segments)
+     2. `<g data-layer="highlights" id="highlights" style="pointer-events: none;">` (`.geom-overlay`, `.geom-ang-arc`)
+     3. `<g data-layer="elements" id="elements">` (lines, circles, arcs)
+     4. `<g data-layer="points" id="points">` (vertex dots)
+     5. `<g data-layer="labels" id="labels">` (letter labels)
+   - **MathJax v4 Click-to-Zoom Standard**: Inherit `mathjax4_config` from `photon_platform.publish.global_conf` (`zoom: 'Click'`, `zscale: '200%'`, collapsible complexity). Never redefine `mathjax3_config` in repository `docsrc/conf.py` files and never load KaTeX.
 3. **Step 3 — 3-Vertex Midpoint `<path>` & Canonical `data-ref` Attributes**:
    - **3-Vertex Straight Paths**: Write every segment and `#highlights` `.geom-overlay` segment as `d="M x1 y1 L mx my L x2 y2"` where `(mx, my) = ((x1+x2)/2, (y1+y2)/2)` — never 2-point `<line>` — so CSS `marker-mid: url(#geom-tick-1..3)` places equality ticks at the exact midpoint.
    - **3-Vertex Angle Arcs**: Pair every angle `.wedge` with a `.geom-ang-arc.geom-overlay` open 2-arc `<path d="M x1 y1 A r r 0 0 sf mx my A r r 0 0 sf x2 y2">` split at the exact angular midpoint.

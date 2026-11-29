@@ -39,34 +39,9 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
-  <!-- MathJax v4 for Math Rendering (Unified with Sphinx Codices) -->
-  <script>
-    window.MathJax = {
-      tex: {
-        inlineMath: [['\\(', '\\)'], ['$', '$']],
-        displayMath: [['\\[', '\\]'], ['$$', '$$']],
-      },
-      options: {
-        enableComplexity: true,
-        makeCollapsible: true,
-        menuOptions: {
-          settings: {
-            zoom: 'Click',
-            zscale: '200%',
-            collapsible: true,
-            enrich: true,
-            speech: false,
-            braille: false,
-            assistiveMml: false,
-          }
-        }
-      },
-      output: {
-        displayOverflow: 'linebreak',
-        linebreaks: { inline: true }
-      }
-    };
-  </script>
+  <!-- Canonical GEOMETOR SVG Stylesheet & MathJax v4 Config (Unified with Explorer & Sphinx Codices) -->
+  <link rel="stylesheet" href="{{ url_for('theme_static', filename='css/geometor-svg.css') }}">
+  <script src="{{ url_for('theme_static', filename='js/geometor-math.js') }}"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
 
   <!-- Google Fonts: EB Garamond -->

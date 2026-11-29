@@ -39,7 +39,7 @@
 {%-   if hero_svg %}
         {{ hero_svg | safe }}
 {%-   else %}
-        <img src="{{ pathto(hero_src, 1) }}" alt="{{ (article.excerpt_figure_alt or article.title) | e }}" loading="lazy" decoding="async" />
+        <img src="{{ pathto(hero_src, 1) }}" alt="{{ (article.excerpt_figure_alt or article.title) | e }}" {% if is_soc %}loading="eager" decoding="sync"{% else %}loading="lazy" decoding="async"{% endif %} />
 {%-   endif %}
       </a>
     </figure>
@@ -51,7 +51,7 @@
 {%-   if emblem_svg %}
           {{ emblem_svg | safe }}
 {%-   else %}
-          <img src="{{ pathto(emblem_src, 1) }}" alt="" loading="lazy" decoding="async" />
+          <img src="{{ pathto(emblem_src, 1) }}" alt="" {% if is_soc %}loading="eager" decoding="sync"{% else %}loading="lazy" decoding="async"{% endif %} />
 {%-   endif %}
         </span>
 {%- endif %}
