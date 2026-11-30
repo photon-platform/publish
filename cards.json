@@ -28,7 +28,7 @@
       "type": "article",
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
-      "description": "feat(cli,mcp,folio-assemble): Promote folio_assemble to first-class publish assemble CLI command and publish_assemble MCP tool (folio_assemble.assemble_repo), supporting multi-edition (EDITIONS), single-edition (EDITION_SLUG), repository…",
+      "description": "feat(agents,skills): Consolidate agents/scriptorium.md and agents/folio-curator.md into unified 2-mode agents/publish.md (enable_mcp_tools: true, Single-Repository Fence, explicit Docs/Deterministic vs. Scriptorium Vision modes).",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
@@ -221,6 +221,28 @@
           "mcp",
           "sphinx",
           "book-audit"
+        ]
+      }
+    },
+    "log/26.334-074500/index": {
+      "id": "log/26.334-074500/index",
+      "docname": "log/26.334-074500/index",
+      "type": "log",
+      "title": "Unified Publish Agent, Modular Scriptorium References & Hero Card Docs (v0.8.1)",
+      "url": "https://photon-platform.github.io/publish/log/26.334-074500/",
+      "description": "Consolidated scriptorium.md and folio-curator.md into the unified two-mode agents/publish.md subagent (with publish MCP enabled), added skills/publish/SKILL.md documenting the unified .. card:: :layout: hero homepage standard and all 9…",
+      "description_source": "summary",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "Unified Publish Agent, Modular Scriptorium References & Hero Card Docs (v0.8.1)",
+      "facets": {
+        "author": "phi",
+        "date": "26.334-074500",
+        "tags": [
+          "agents",
+          "skills",
+          "publish",
+          "scriptorium-codex",
+          "hero-cards"
         ]
       }
     },
