@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import html as html_lib
 import json
-from pathlib import Path
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from pathlib import Path
+from typing import Any
 
 try:
     import markdown as _markdown
@@ -24,7 +24,8 @@ except ImportError:
 try:
     from pygments import highlight as _pygments_highlight
     from pygments.formatters import HtmlFormatter as _HtmlFormatter
-    from pygments.lexers import PythonLexer as _PythonLexer, XmlLexer as _XmlLexer
+    from pygments.lexers import PythonLexer as _PythonLexer
+    from pygments.lexers import XmlLexer as _XmlLexer
     from pygments.styles import get_style_by_name as _get_style_by_name
 
     try:
@@ -44,7 +45,6 @@ except ImportError:
     PYGMENTS_CSS = ""
 
 from .rst_utils import parse_rst_frontmatter, render_rst_to_html
-
 
 ROMAN_ORDER = {
     "volume_I": 1,
@@ -71,7 +71,7 @@ def highlight_code_html(code: str, lang: str = "python") -> str:
     return f'<div class="highlight"><pre><code>{escaped}</code></pre></div>'
 
 
-def parse_frontmatter(md_text: str) -> Tuple[Dict[str, Any], str]:
+def parse_frontmatter(md_text: str) -> tuple[dict[str, Any], str]:
     """Extract YAML frontmatter and body from markdown content."""
     if md_text.startswith("---"):
         parts = md_text.split("---", 2)
@@ -83,7 +83,7 @@ def parse_frontmatter(md_text: str) -> Tuple[Dict[str, Any], str]:
                 except Exception:
                     pass
             # Simple fallback key: value parser if PyYAML is unavailable
-            fm: Dict[str, Any] = {}
+            fm: dict[str, Any] = {}
             for line in parts[1].splitlines():
                 if ":" in line:
                     k, v = line.split(":", 1)
@@ -92,9 +92,9 @@ def parse_frontmatter(md_text: str) -> Tuple[Dict[str, Any], str]:
     return {}, md_text.strip()
 
 
-def protect_math_for_markdown(text: str) -> Tuple[str, Dict[str, str]]:
+def protect_math_for_markdown(text: str) -> tuple[str, dict[str, str]]:
     """Replace LaTeX math spans with placeholders so Markdown doesn't mangle underscores or asterisks."""
-    placeholders: Dict[str, str] = {}
+    placeholders: dict[str, str] = {}
     counter = 0
 
     def replace_match(match: re.Match) -> str:
@@ -109,7 +109,7 @@ def protect_math_for_markdown(text: str) -> Tuple[str, Dict[str, str]]:
     return text, placeholders
 
 
-def restore_math_placeholders(html_str: str, placeholders: Dict[str, str]) -> str:
+def restore_math_placeholders(html_str: str, placeholders: dict[str, str]) -> str:
     """Restore LaTeX math spans into rendered HTML."""
     for key, val in placeholders.items():
         html_str = html_str.replace(key, val)
@@ -181,7 +181,7 @@ def _has_folio_pngs(directory: Path) -> bool:
         return False
 
 
-def discover_edition_root(root_path: Optional[Path] = None) -> Path:
+def discover_edition_root(root_path: Path | None = None) -> Path:
     """Locate the edition or book root directory inside `resources/`.
 
     Never inspects `docsrc/`. Supports both multi-volume editions (`volume_*`)
@@ -263,9 +263,9 @@ def discover_edition_root(root_path: Optional[Path] = None) -> Path:
 
 def infer_project_and_edition(
     edition_root: Path,
-    project_title: Optional[str] = None,
-    edition_label: Optional[str] = None,
-) -> Tuple[str, str]:
+    project_title: str | None = None,
+    edition_label: str | None = None,
+) -> tuple[str, str]:
     """Infer `(project_title, edition_label)` from the `resources/` path without reading `docsrc/`."""
     resolved = Path(edition_root).resolve()
 
@@ -297,10 +297,10 @@ def infer_project_and_edition(
 class FolioScanner:
     """Scans `volume_*` or book directories under an edition root and indexes all folio assets."""
 
-    def __init__(self, root_dir: Optional[Path] = None):
+    def __init__(self, root_dir: Path | None = None):
         self.root_dir = discover_edition_root(root_dir)
-        self._cache: Optional[List[Dict[str, Any]]] = None
-        self._by_key: Dict[str, Dict[str, Any]] = {}
+        self._cache: list[dict[str, Any]] | None = None
+        self._by_key: dict[str, dict[str, Any]] = {}
 
     def _get_volume_dir(self, vol_name: str) -> Path:
         """Resolve the filesystem directory for a volume or single-book identifier."""
@@ -312,11 +312,11 @@ class FolioScanner:
         return candidate
 
     @property
-    def volumes(self) -> List[Dict[str, str]]:
+    def volumes(self) -> list[dict[str, str]]:
         """Discover `volume_*` directories dynamically, or treat the book directory itself as the unit."""
         if not self.root_dir.exists():
             return []
-        found: List[Path] = []
+        found: list[Path] = []
         for child in self.root_dir.iterdir():
             if (child.is_dir() or child.is_symlink()) and child.name.startswith("volume_"):
                 found.append(child)
@@ -348,13 +348,13 @@ class FolioScanner:
             ]
         return []
 
-    def scan(self, force: bool = False) -> List[Dict[str, Any]]:
+    def scan(self, force: bool = False) -> list[dict[str, Any]]:
         """Scan all volumes/books and return sorted list of folio metadata dicts."""
         if self._cache is not None and not force:
             return self._cache
 
-        folios: List[Dict[str, Any]] = []
-        by_key: Dict[str, Dict[str, Any]] = {}
+        folios: list[dict[str, Any]] = []
+        by_key: dict[str, dict[str, Any]] = {}
 
         for vol_info in self.volumes:
             vol_name = vol_info["name"]
@@ -364,7 +364,7 @@ class FolioScanner:
                 continue
 
             # Load optional structure_map.json for deterministic page/section/kind classification
-            struct_folios: Dict[str, Dict[str, Any]] = {}
+            struct_folios: dict[str, dict[str, Any]] = {}
             smap_path = vol_dir / "structure_map.json"
             if smap_path.is_file():
                 try:
@@ -404,7 +404,7 @@ class FolioScanner:
 
                 has_json = json_path.exists()
 
-                frontmatter: Dict[str, Any] = {}
+                frontmatter: dict[str, Any] = {}
                 title = f"Folio {folio_num}"
                 page = ""
                 book_val = ""
@@ -447,10 +447,10 @@ class FolioScanner:
                     except Exception:
                         pass
 
-                graphics: List[Dict[str, Any]] = []
+                graphics: list[dict[str, Any]] = []
                 svg_count = 0
                 py_count = 0
-                json_meta: Dict[str, Any] = {}
+                json_meta: dict[str, Any] = {}
                 if has_json:
                     try:
                         json_meta = json.loads(json_path.read_text(encoding="utf-8"))
@@ -577,7 +577,7 @@ class FolioScanner:
         self._by_key = by_key
         return folios
 
-    def get_folio_detail(self, volume: str, folio: str) -> Optional[Dict[str, Any]]:
+    def get_folio_detail(self, volume: str, folio: str) -> dict[str, Any] | None:
         """Get full details for a single folio, including rendered RST/Markdown and Notes."""
         self.scan()
         if folio.isdigit():
@@ -661,7 +661,7 @@ class FolioScanner:
             res["notes_file_name"] = f"{folio}.notes.rst"
 
         json_content = ""
-        json_data: Dict[str, Any] = {}
+        json_data: dict[str, Any] = {}
         if json_path.exists():
             try:
                 json_content = json_path.read_text(encoding="utf-8")
@@ -745,9 +745,9 @@ class FolioScanner:
         terms_reg = apparatus.get("glossary", {})
         persons_reg = apparatus.get("persons", {})
 
-        folio_citations: Dict[str, Any] = {}
-        folio_terms: Dict[str, Any] = {}
-        folio_persons: Dict[str, Any] = {}
+        folio_citations: dict[str, Any] = {}
+        folio_terms: dict[str, Any] = {}
+        folio_persons: dict[str, Any] = {}
         combined_html = md_html + "\n" + notes_html
         combined_raw = md_content + "\n" + notes_content
         page_label = str(res["frontmatter"].get("page", folio))
@@ -813,7 +813,7 @@ class FolioScanner:
                 }
 
         # Build explicit list of sibling files bound to this folio on disk
-        related_files: List[Dict[str, Any]] = []
+        related_files: list[dict[str, Any]] = []
         media_dir = res["media_dir"]
         scan_file = full_parent / f"{folio}.png"
         if scan_file.is_file():
@@ -879,14 +879,14 @@ class FolioScanner:
 
     get_folio = get_folio_detail
 
-    def get_apparatus(self, force: bool = False) -> Dict[str, Dict[str, Any]]:
+    def get_apparatus(self, force: bool = False) -> dict[str, dict[str, Any]]:
         """Load or build the edition's citations, glossary, and persons registries."""
         if not force and getattr(self, "_apparatus_cache", None) is not None:
             return self._apparatus_cache  # type: ignore[return-value]
 
-        citations: Dict[str, Any] = {}
-        glossary: Dict[str, Any] = {}
-        persons: Dict[str, Any] = {}
+        citations: dict[str, Any] = {}
+        glossary: dict[str, Any] = {}
+        persons: dict[str, Any] = {}
 
         cites_path = self.root_dir / "citations.json"
         if cites_path.exists():
@@ -918,7 +918,7 @@ class FolioScanner:
         folio: str,
         *,
         content_only: bool = False,
-    ) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
+    ) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
         """Return ``(prev_folio, next_folio)`` strictly within the same volume/book."""
         folios = self.scan()
         if folio.isdigit():
@@ -945,11 +945,11 @@ class FolioScanner:
                 return prev_item, next_item
         return None, None
 
-    def get_summary_stats(self, volume: Optional[str] = None) -> Dict[str, Any]:
+    def get_summary_stats(self, volume: str | None = None) -> dict[str, Any]:
         """Compute aggregate statistics per volume and across the edition (or a single book)."""
         folios = self.scan()
         target_vols = [v for v in self.volumes if not volume or v["name"] == volume]
-        vol_stats: Dict[str, Dict[str, Any]] = {}
+        vol_stats: dict[str, dict[str, Any]] = {}
 
         for v in target_vols:
             vname = v["name"]

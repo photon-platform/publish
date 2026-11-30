@@ -6,13 +6,12 @@ import re
 from pathlib import Path
 
 import pytest
-from sphinx.application import Sphinx
-
 from photon_platform.publish.directives.collection import (
     chronological_sort_key,
     format_year_display,
     parse_year_sort_value,
 )
+from sphinx.application import Sphinx
 
 
 @pytest.mark.parametrize(

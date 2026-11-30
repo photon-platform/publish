@@ -10,7 +10,6 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 from click.testing import CliRunner
-
 from photon_platform.publish import publish as pub_mod
 from photon_platform.publish.app import cli
 

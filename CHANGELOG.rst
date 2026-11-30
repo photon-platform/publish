@@ -2,6 +2,16 @@ changelog
 =========
 
 
+0.10.4
+======
+*2026-11-30*
+
+- chore(lint): Apply 501 safe ``ruff`` Python 3.13 fixes across ``src/`` and ``tests/`` (PEP 585/604 annotations, import sorting, and dead-code cleanup).
+- fix(bibliography): Preserve ``#occ-*`` jump anchors in ``_resolve_default_english_doc`` when ``.. backlinks::`` resolves a standalone citing page (e.g., root ``index.rst``) whose docname matches ``base_group``.
+- fix(docs,deprecations): Escape ``about-*`` in ``book.resolve_epub_missing_reference`` docstring to eliminate Sphinx AutoAPI inline-emphasis warnings; migrate deprecated ``doctree.traverse(...)`` calls to ``doctree.findall(...)`` and ``publish_parts(writer_name=...)`` to ``writer=...``.
+- docs(skills,todos): Sync ``skills/publish/SKILL.md`` with ``v0.8.2``–``v0.10.3`` features (``card_site_meta`` facets, ``:media_style: dark-plate``, footer-only ``:folios:``, English-default ``.. backlinks::``) and retire 6 shipped Dec 2025 todos from ``docsrc/todos/``.
+
+
 0.10.3
 ======
 *2026-11-30*

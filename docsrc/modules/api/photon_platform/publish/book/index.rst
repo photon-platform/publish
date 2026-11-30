@@ -53,12 +53,12 @@ Module Contents
    :value: None
 
 
-.. py:function:: peek_metadata(filepath: str) -> Dict[str, str]
+.. py:function:: peek_metadata(filepath: str) -> dict[str, str]
 
    Peek at the beginning of an RST file to extract top field-list metadata.
 
 
-.. py:function:: detect_companion_tracks(env: Any, pagename: str) -> List[Dict[str, Any]]
+.. py:function:: detect_companion_tracks(env: Any, pagename: str) -> list[dict[str, Any]]
 
    Detect companion tracks for ``pagename`` in ``env.found_docs``.
 
@@ -73,12 +73,12 @@ Module Contents
    - Hoenen tracks: ``<stem>`` (Latin), ``<stem>-en``, ``<stem>-summary``, ``translation-notes-<stem>``
 
 
-.. py:function:: resolve_book_context(env: Any, pagename: str, doctree: Optional[docutils.nodes.document] = None) -> Dict[str, Any]
+.. py:function:: resolve_book_context(env: Any, pagename: str, doctree: docutils.nodes.document | None = None) -> dict[str, Any]
 
    Resolve book subtree inheritance and companion tracks for `pagename`.
 
 
-.. py:function:: filter_epub_book_sources(app: Any, docname: str, source: List[str]) -> None
+.. py:function:: filter_epub_book_sources(app: Any, docname: str, source: list[str]) -> None
 
    Clean up non-book editorial references in source RST when building an EPUB.
 
@@ -88,17 +88,17 @@ Module Contents
    Consolidate footnote targets and apply EPUB 3 doctree transformations.
 
 
-.. py:function:: resolve_epub_missing_reference(app: Any, env: Any, node: Any, contnode: Any) -> Optional[Any]
+.. py:function:: resolve_epub_missing_reference(app: Any, env: Any, node: Any, contnode: Any) -> Any | None
 
-   Gracefully degrade excluded website references (e.g. about-*) to plain text in EPUB builds.
+   Gracefully degrade excluded website references (e.g. ``about-*``) to plain text in EPUB builds.
 
 
-.. py:function:: resolve_page_breadcrumbs(app: Any, env: Any, pagename: str, context: Dict[str, Any]) -> Dict[str, Any]
+.. py:function:: resolve_page_breadcrumbs(app: Any, env: Any, pagename: str, context: dict[str, Any]) -> dict[str, Any]
 
    Build unified section/book-anchored `page_breadcrumbs` and separate `provenance_badges` across all page types.
 
 
-.. py:function:: inject_companion_tracks_toctree(app: Any, docname: str, source: List[str]) -> None
+.. py:function:: inject_companion_tracks_toctree(app: Any, docname: str, source: list[str]) -> None
 
    Automatically register bare sibling companion tracks into a hidden toctree on book `index.rst` files.
 
@@ -107,12 +107,12 @@ Module Contents
    and `title-<lang>.rst` files inside `:layout: book` directories.
 
 
-.. py:function:: discover_book_roots(env: Any) -> List[str]
+.. py:function:: discover_book_roots(env: Any) -> list[str]
 
    Return sorted outermost Book Root docnames in `env.found_docs`.
 
 
-.. py:function:: build_book_outline_tree(env: Any, book_root: str) -> List[Dict[str, Any]]
+.. py:function:: build_book_outline_tree(env: Any, book_root: str) -> list[dict[str, Any]]
 
    Build a recursive structural outline tree starting from `book_root` via Sphinx toctree_includes.
 
@@ -145,7 +145,7 @@ Module Contents
       Mapping of option names to validator functions.
 
 
-   .. py:method:: run() -> List[Any]
+   .. py:method:: run() -> list[Any]
 
 
 .. py:function:: generate_book_outline_pages(app: Any) -> Any
@@ -153,12 +153,12 @@ Module Contents
    Dynamically generate `<book>/outline.html` and `<book>/outline-data.js` for every Book Codex.
 
 
-.. py:function:: setup_book_page_context(app: Any, pagename: str, templatename: str, context: Dict[str, Any], doctree: Optional[docutils.nodes.document]) -> Optional[str]
+.. py:function:: setup_book_page_context(app: Any, pagename: str, templatename: str, context: dict[str, Any], doctree: docutils.nodes.document | None) -> str | None
 
    Sphinx `html-page-context` hook to inject Book Codex, breadcrumbs, and social `<head>` context.
 
 
-.. py:function:: setup(app: Any) -> Dict[str, Any]
+.. py:function:: setup(app: Any) -> dict[str, Any]
 
    Register the book subtree inheritance, full-book outline, and EPUB 3 hooks with Sphinx.
 

@@ -347,7 +347,6 @@ def test_assemble_separates_blockquote_following_folio_directive(tmp_path: Path)
 def test_assemble_repo_single_multi_edition_and_cli(tmp_path: Path) -> None:
     """`assemble_repo` and `publish assemble` CLI handle single-edition and multi-edition assemblers."""
     from click.testing import CliRunner
-
     from photon_platform.publish.app import cli
     from photon_platform.publish.folio_assemble import assemble_repo
 
@@ -408,14 +407,13 @@ def test_assemble_repo_single_multi_edition_and_cli(tmp_path: Path) -> None:
 
 def test_inverted_art_plates_superseded_diagram_stripping_and_portrait_matte(tmp_path: Path) -> None:
     """`sync_unit_graphics` inverts curated artworks, mattes portraits, and prunes superseded diagram PNGs."""
-    from PIL import Image
-
     from photon_platform.publish.folio_assemble import (
         invert_archival_plate,
         matte_dark_portrait,
         strip_superseded_png_pictures,
         sync_unit_graphics,
     )
+    from PIL import Image
 
     fdir = tmp_path / "resources" / "ed" / "folios"
     fdir.mkdir(parents=True)
@@ -544,10 +542,11 @@ def test_list_structure_map_guard_and_disjoint_multiwitness_parity(tmp_path: Pat
 def test_footer_folio_links_migration_and_auditing(tmp_path: Path) -> None:
     """Inline folios migrate cleanly to `:folios:` with hyphen healing, render in footer nav, and pass audits."""
     from docutils import nodes
-
     from photon_platform.publish.book import resolve_book_context
     from photon_platform.publish.directives.elements import folio_node
-    from photon_platform.publish.folio_assemble import migrate_inline_folios_to_frontmatter
+    from photon_platform.publish.folio_assemble import (
+        migrate_inline_folios_to_frontmatter,
+    )
     from photon_platform.publish.folio_links import audit_repo_folio_links
 
     # 1. Migration removes inline .. folio:: directives, heals split hyphenations & paragraphs, records :folios:

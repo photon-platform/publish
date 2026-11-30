@@ -6,13 +6,12 @@ import html
 import json
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 from docutils import nodes, utils
 from docutils.parsers.rst import roles
 from docutils.writers._html_base import HTMLTranslator as BaseHTMLTranslator
 from docutils.writers.html5_polyglot import HTMLTranslator as HTML5Translator
-
 from photon_platform.publish.directives.elements import (
     _get_current_book,
     _resolve_justification_href,
@@ -33,7 +32,7 @@ def escape_data_ref_attr(value: str) -> str:
     )
 
 
-def parse_geom_role_text(raw_content: str) -> Tuple[str, str]:
+def parse_geom_role_text(raw_content: str) -> tuple[str, str]:
     """Parse :g: role content ``display <target>`` or bare ``target`` into ``(display, target)``.
 
     Handles targets that themselves contain angle brackets, such as:
@@ -121,7 +120,6 @@ def visit_geom_ref_node(self: Any, node: nodes.Element) -> None:
 
 def depart_geom_ref_node(self: Any, node: nodes.Element) -> None:
     """HTML departure visitor for geom_ref_node."""
-    pass
 
 
 def visit_just_ref_node(self: Any, node: nodes.Element) -> None:
@@ -134,7 +132,6 @@ def visit_just_ref_node(self: Any, node: nodes.Element) -> None:
 
 def depart_just_ref_node(self: Any, node: nodes.Element) -> None:
     """HTML departure visitor for just_ref_node."""
-    pass
 
 
 def visit_line_num_node(self: Any, node: nodes.Element) -> None:
@@ -146,7 +143,6 @@ def visit_line_num_node(self: Any, node: nodes.Element) -> None:
 
 def depart_line_num_node(self: Any, node: nodes.Element) -> None:
     """HTML departure visitor for line_num_node."""
-    pass
 
 
 def g_role(
@@ -155,9 +151,9 @@ def g_role(
     text: str,
     lineno: int,
     inliner: Any,
-    options: Optional[Dict[str, Any]] = None,
-    content: Optional[List[str]] = None,
-) -> Tuple[List[nodes.Node], List[nodes.system_message]]:
+    options: dict[str, Any] | None = None,
+    content: list[str] | None = None,
+) -> tuple[list[nodes.Node], list[nodes.system_message]]:
     """Role `:g:` for interactive geometric references."""
     restored = utils.unescape(text, restore_backslashes=True)
     display, target = parse_geom_role_text(restored)
@@ -173,9 +169,9 @@ def just_role(
     text: str,
     lineno: int,
     inliner: Any,
-    options: Optional[Dict[str, Any]] = None,
-    content: Optional[List[str]] = None,
-) -> Tuple[List[nodes.Node], List[nodes.system_message]]:
+    options: dict[str, Any] | None = None,
+    content: list[str] | None = None,
+) -> tuple[list[nodes.Node], list[nodes.system_message]]:
     """Role `:just:` for proposition step justifications and dependency recording."""
     restored = utils.unescape(text, restore_backslashes=True)
     env = getattr(inliner.document.settings, "env", None)
@@ -195,7 +191,7 @@ def just_role(
 def format_inline_emphasis_html(text: str) -> str:
     """Escape HTML and convert ``**bold**`` and ``*italic*`` spans into ``<strong>`` and ``<em>``."""
     parts = re.split(r"(\*\*[^*\n]+\*\*|\*[^*\n]+\*)", text)
-    out: List[str] = []
+    out: list[str] = []
     for part in parts:
         if len(part) >= 4 and part.startswith("**") and part.endswith("**"):
             out.append(f"<strong>{html.escape(part[2:-2], quote=False)}</strong>")
@@ -206,7 +202,7 @@ def format_inline_emphasis_html(text: str) -> str:
     return "".join(out)
 
 
-def parse_display_target(raw_content: str) -> Tuple[str, str]:
+def parse_display_target(raw_content: str) -> tuple[str, str]:
     """Parse ``display <target>`` or bare ``display`` into ``(display, target)``."""
     text = (raw_content or "").strip()
     match = re.match(r"^(.+?)\s+<([^>]+)>$", text)
@@ -233,7 +229,7 @@ def _apparatus_slug(key: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", (key or "").lower()).strip("-")
 
 
-def _load_book_apparatus(env: Any, book_slug: str) -> Dict[str, Dict[str, Any]]:
+def _load_book_apparatus(env: Any, book_slug: str) -> dict[str, dict[str, Any]]:
     """Load and cache citations.json, persons.json, and glossary.json for a book if available."""
     cache_attr = "_photon_apparatus_cache"
     cache = getattr(env, cache_attr, None)
@@ -243,7 +239,7 @@ def _load_book_apparatus(env: Any, book_slug: str) -> Dict[str, Dict[str, Any]]:
     if book_slug in cache:
         return cache[book_slug]
 
-    registries: Dict[str, Dict[str, Any]] = {"cite": {}, "person": {}, "term": {}}
+    registries: dict[str, dict[str, Any]] = {"cite": {}, "person": {}, "term": {}}
     srcdir = Path(getattr(env, "srcdir", "."))
     candidates = [
         srcdir.parent / "resources" / book_slug,
@@ -268,7 +264,7 @@ def _load_book_apparatus(env: Any, book_slug: str) -> Dict[str, Dict[str, Any]]:
 
 def _resolve_apparatus_link(
     translator: Any, role_type: str, target: str
-) -> Tuple[Optional[str], Optional[str], str]:
+) -> tuple[str | None, str | None, str]:
     """Return (href, occ_id, title_text) for :cite:, :person:, or :term: nodes."""
     slug = _apparatus_slug(target)
     default_labels = {"cite": "Citation", "person": "Person", "term": "Term"}
@@ -288,7 +284,7 @@ def _resolve_apparatus_link(
     base_doc = doc_targets.get(role_type, "bibliography")
     anchor_prefix = anchor_prefixes.get(role_type, role_type)
 
-    if role_type == "term" and re.match(r"^(?:G\.\d+|[IVX]+\.def\.\d+)$", target, re.I):
+    if role_type == "term" and re.match(r"^(?:G\.\d+|[IVX]+\.def\.\d+)$", target, re.IGNORECASE):
         href = _resolve_justification_href(translator, target)
         j_tip = _resolve_justification_tooltip(translator, target)
         if j_tip:
@@ -297,7 +293,7 @@ def _resolve_apparatus_link(
         if occ_doc != current_docname:
             translator._apparatus_occ_doc = current_docname
             translator._apparatus_occ_counts = {}
-        counts: Dict[Tuple[str, str], int] = getattr(translator, "_apparatus_occ_counts", {})
+        counts: dict[tuple[str, str], int] = getattr(translator, "_apparatus_occ_counts", {})
         key_pair = (role_type, target)
         counts[key_pair] = counts.get(key_pair, 0) + 1
         occ_id = f"occ-{role_type}-{slug}-{counts[key_pair]}"
@@ -412,7 +408,6 @@ def visit_cite_ref_node(self: Any, node: nodes.Element) -> None:
 
 def depart_cite_ref_node(self: Any, node: nodes.Element) -> None:
     """HTML departure visitor for cite_ref_node."""
-    pass
 
 
 def visit_term_ref_node(self: Any, node: nodes.Element) -> None:
@@ -437,7 +432,6 @@ def visit_term_ref_node(self: Any, node: nodes.Element) -> None:
 
 def depart_term_ref_node(self: Any, node: nodes.Element) -> None:
     """HTML departure visitor for term_ref_node."""
-    pass
 
 
 def visit_person_ref_node(self: Any, node: nodes.Element) -> None:
@@ -462,7 +456,6 @@ def visit_person_ref_node(self: Any, node: nodes.Element) -> None:
 
 def depart_person_ref_node(self: Any, node: nodes.Element) -> None:
     """HTML departure visitor for person_ref_node."""
-    pass
 
 
 def cite_role(
@@ -471,9 +464,9 @@ def cite_role(
     text: str,
     lineno: int,
     inliner: Any,
-    options: Optional[Dict[str, Any]] = None,
-    content: Optional[List[str]] = None,
-) -> Tuple[List[nodes.Node], List[nodes.system_message]]:
+    options: dict[str, Any] | None = None,
+    content: list[str] | None = None,
+) -> tuple[list[nodes.Node], list[nodes.system_message]]:
     """Role `:cite:` for bibliographic and locus citations."""
     restored = utils.unescape(text, restore_backslashes=True).strip()
     display, target = parse_display_target(restored)
@@ -497,9 +490,9 @@ def term_role(
     text: str,
     lineno: int,
     inliner: Any,
-    options: Optional[Dict[str, Any]] = None,
-    content: Optional[List[str]] = None,
-) -> Tuple[List[nodes.Node], List[nodes.system_message]]:
+    options: dict[str, Any] | None = None,
+    content: list[str] | None = None,
+) -> tuple[list[nodes.Node], list[nodes.system_message]]:
     """Role `:term:` for glossary and foreign philosophical/mathematical terms."""
     restored = utils.unescape(text, restore_backslashes=True).strip()
     display, target = parse_display_target(restored)
@@ -523,9 +516,9 @@ def person_role(
     text: str,
     lineno: int,
     inliner: Any,
-    options: Optional[Dict[str, Any]] = None,
-    content: Optional[List[str]] = None,
-) -> Tuple[List[nodes.Node], List[nodes.system_message]]:
+    options: dict[str, Any] | None = None,
+    content: list[str] | None = None,
+) -> tuple[list[nodes.Node], list[nodes.system_message]]:
     """Role `:person:` for historical mathematicians, philosophers, and commentators."""
     restored = utils.unescape(text, restore_backslashes=True).strip()
     display, target = parse_display_target(restored)
@@ -549,9 +542,9 @@ def line_role(
     text: str,
     lineno: int,
     inliner: Any,
-    options: Optional[Dict[str, Any]] = None,
-    content: Optional[List[str]] = None,
-) -> Tuple[List[nodes.Node], List[nodes.system_message]]:
+    options: dict[str, Any] | None = None,
+    content: list[str] | None = None,
+) -> tuple[list[nodes.Node], list[nodes.system_message]]:
     """Role `:line:` for diplomatic line numbers."""
     line_num = utils.unescape(text, restore_backslashes=True).strip()
     node = line_num_node(rawtext, line_num)
@@ -559,7 +552,7 @@ def line_role(
     return [node], []
 
 
-def parse_eq_role_text(raw_content: str) -> Tuple[str, str]:
+def parse_eq_role_text(raw_content: str) -> tuple[str, str]:
     """Parse :eq: role content ``display <spec>`` into ``(display, spec)``.
 
     Handles specs that themselves contain angle brackets (such as ``< A B C >``), e.g.:
@@ -604,7 +597,6 @@ def visit_eq_ref_node(self: Any, node: nodes.Element) -> None:
 
 def depart_eq_ref_node(self: Any, node: nodes.Element) -> None:
     """HTML departure visitor for eq_ref_node."""
-    pass
 
 
 def eq_role(
@@ -613,9 +605,9 @@ def eq_role(
     text: str,
     lineno: int,
     inliner: Any,
-    options: Optional[Dict[str, Any]] = None,
-    content: Optional[List[str]] = None,
-) -> Tuple[List[nodes.Node], List[nodes.system_message]]:
+    options: dict[str, Any] | None = None,
+    content: list[str] | None = None,
+) -> tuple[list[nodes.Node], list[nodes.system_message]]:
     """Role `:eq:` for interactive equality references wrapping 'equal' (or 'equilateral', etc.)."""
     restored = utils.unescape(text, restore_backslashes=True).strip()
     display, spec = parse_eq_role_text(restored)
@@ -650,7 +642,6 @@ def visit_coincide_ref_node(self: Any, node: nodes.Element) -> None:
 
 def depart_coincide_ref_node(self: Any, node: nodes.Element) -> None:
     """HTML departure visitor for coincide_ref_node."""
-    pass
 
 
 def coincide_role(
@@ -659,9 +650,9 @@ def coincide_role(
     text: str,
     lineno: int,
     inliner: Any,
-    options: Optional[Dict[str, Any]] = None,
-    content: Optional[List[str]] = None,
-) -> Tuple[List[nodes.Node], List[nodes.system_message]]:
+    options: dict[str, Any] | None = None,
+    content: list[str] | None = None,
+) -> tuple[list[nodes.Node], list[nodes.system_message]]:
     """Role `:coincide:` for interactive coincidence/superposition references."""
     restored = utils.unescape(text, restore_backslashes=True).strip()
     display, spec = parse_eq_role_text(restored)
@@ -700,7 +691,6 @@ def visit_fn_ref_node(self: Any, node: nodes.Element) -> None:
 
 def depart_fn_ref_node(self: Any, node: nodes.Element) -> None:
     """HTML departure visitor for fn_ref_node."""
-    pass
 
 
 def fn_role(
@@ -709,9 +699,9 @@ def fn_role(
     text: str,
     lineno: int,
     inliner: Any,
-    options: Optional[Dict[str, Any]] = None,
-    content: Optional[List[str]] = None,
-) -> Tuple[List[nodes.Node], List[nodes.system_message]]:
+    options: dict[str, Any] | None = None,
+    content: list[str] | None = None,
+) -> tuple[list[nodes.Node], list[nodes.system_message]]:
     """Role `:fn:` for composable construction/rule function calls linking to G-nodes."""
     restored = utils.unescape(text, restore_backslashes=True).strip()
     display, target = parse_display_target(restored)
@@ -766,7 +756,7 @@ def register_standalone_roles() -> None:
             setattr(translator_cls, f"depart_{node_cls.__name__}", depart_fn)
 
 
-def setup(app: Any) -> Dict[str, Any]:
+def setup(app: Any) -> dict[str, Any]:
     """Register geometry and scholarly roles and nodes with Sphinx."""
     register_standalone_roles()
     for node_cls, visit_fn, depart_fn in _ROLE_NODE_VISITORS:

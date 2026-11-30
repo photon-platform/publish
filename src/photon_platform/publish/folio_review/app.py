@@ -9,12 +9,20 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import re
-from typing import Any, Dict, Optional
+from pathlib import Path
+from typing import Any
 
 try:
-    from flask import Flask, abort, jsonify, redirect, render_template, request, send_from_directory
+    from flask import (
+        Flask,
+        abort,
+        jsonify,
+        redirect,
+        render_template,
+        request,
+        send_from_directory,
+    )
 except ImportError:
     Flask = None  # type: ignore[assignment,misc]
     abort = None  # type: ignore[assignment]
@@ -73,9 +81,9 @@ def _resolve_brand_asset(edition_root: Path, filename: str, static_dir: Path) ->
 
 
 def create_app(
-    root_dir: Optional[Path] = None,
-    project_title: Optional[str] = None,
-    edition_label: Optional[str] = None,
+    root_dir: Path | None = None,
+    project_title: str | None = None,
+    edition_label: str | None = None,
 ) -> Flask:
     """Create and configure the Flask review application."""
     base_dir = Path(__file__).parent
@@ -111,7 +119,7 @@ def create_app(
     app.config["TEMPLATES_AUTO_RELOAD"] = True
 
     @app.context_processor
-    def inject_branding() -> Dict[str, str]:
+    def inject_branding() -> dict[str, str]:
         return {
             "project_title": app.config["PROJECT_TITLE"],
             "edition_label": app.config["EDITION_LABEL"],
@@ -311,7 +319,7 @@ def create_app(
         if request.method == "GET":
             return jsonify(reviews.get_review(volume, folio))
 
-        data: Dict[str, Any] = request.get_json(force=True) or {}
+        data: dict[str, Any] = request.get_json(force=True) or {}
         status = data.get("status", "unreviewed")
         checklist = data.get("checklist")
         notes = data.get("notes", "")
@@ -337,7 +345,7 @@ def create_app(
         if not detail:
             return jsonify({"success": False, "error": "Folio not found"}), 404
 
-        data: Dict[str, Any] = request.get_json(force=True) or {}
+        data: dict[str, Any] = request.get_json(force=True) or {}
         target = data.get("target")  # "md" or "notes"
         content = data.get("content", "")
 
@@ -398,7 +406,7 @@ def create_app(
         if not detail:
             return jsonify({"success": False, "error": "Folio not found"}), 404
 
-        data: Dict[str, Any] = request.get_json(force=True) or {}
+        data: dict[str, Any] = request.get_json(force=True) or {}
         graphic_id = data.get("id")
         bbox = data.get("bbox")  # [x, y, w, h]
         re_extract = data.get("extract", True)
@@ -444,7 +452,7 @@ def create_app(
         if not detail:
             return jsonify({"success": False, "error": "Folio not found"}), 404
 
-        data: Dict[str, Any] = request.get_json(force=True) or {}
+        data: dict[str, Any] = request.get_json(force=True) or {}
         graphic_id = data.get("id", "g1")
         target_format = data.get("format", "svg")  # "svg" or "png"
         if target_format not in ("svg", "png"):
@@ -510,7 +518,7 @@ def create_app(
         if not detail:
             return jsonify({"success": False, "error": "Folio not found"}), 404
 
-        data: Dict[str, Any] = request.get_json(force=True) or {}
+        data: dict[str, Any] = request.get_json(force=True) or {}
         svg_code = data.get("svg", "").strip()
         if not svg_code or "<svg" not in svg_code:
             return jsonify({"success": False, "error": "Invalid SVG content"}), 400
@@ -538,7 +546,7 @@ def create_app(
         if not detail:
             return jsonify({"success": False, "error": "Folio not found"}), 404
 
-        data: Dict[str, Any] = request.get_json(force=True) or {}
+        data: dict[str, Any] = request.get_json(force=True) or {}
         py_code = data.get("py", "").rstrip()
         if not py_code:
             return jsonify({"success": False, "error": "Empty Python script content"}), 400

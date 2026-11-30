@@ -56,8 +56,9 @@ Author and codex repository homepages (`docsrc/index.rst`) follow a unified 5-pa
      ```
 3. **Self-Describing Book Root Frontmatter (`docsrc/<book>/index.rst`)**:
    - Required identity: `:type: book`, `:layout: book`, `:book_title:`, `:book_subtitle:`, `:author:`, `:year:` (signed integer original composition year), `:year_label:` (optional, e.g. `ca. 300 BCE`), `:edition_year:` (modern critical edition year).
-   - Card presentation: `:kicker:` (compact metadata ribbon), `:description:` / `:excerpt:`, `:card_image:` (preferred over legacy `:featured_image:`; `.euclid-graphic` SVGs auto-inline with dark-mode `--geom-fg`), `:media_style:` (`vector` | `inverted-plate` | `matted-plate`).
-   - Highlight bubbling: mark key descendant pages `:featured: true` (or integer priority `:featured: 1`) so they auto-attach to their parent Book Card.
+   - Card presentation: `:kicker:` (compact hero metadata ribbon; note federated `card.kicker` stays strictly `ORG • repo`, distinct from `:kicker:` / `hero_kicker`), `:description:` / `:excerpt:`, `:card_image:` (preferred over legacy `:featured_image:`; `.euclid-graphic` SVGs auto-inline with dark-mode `--geom-fg`), `:media_style:` (`vector` | `dark-plate` for assembly-inverted white-on-black PNG plates | `inverted-plate` for legacy un-inverted PNGs | `matted-plate` for oval portraits).
+   - Highlight bubbling & portal facets (`v0.8.2+`): mark key descendant pages `:featured: true` (or integer priority `:featured: 1`) to auto-attach highlights to their parent Book Card; use `card_site_meta` in portal `conf.py` to supply multi-facet `kinds`, `topics`, and normalized `languages` filters (`Kind:`, `Topic:`, `Language:` rows) and optional `description_override` on `social-banner`.
+   - Footer-only folios & English-default backlinks (`v0.10.0–v0.10.3`): source-folio links live exclusively in frontmatter `:folios:` → bottom nav bar (`nav.book-footer-folios`, never top header badges or inline prose breaks), and `.. backlinks::` deduplicates by citing section linking directly to the English default page.
 4. **Feature Grid & 2-Column Reference**: `.. container:: home-feature-grid` (`home-feature-card`) + `.. container:: home-columns` (`home-col` for *Scholarly Apparatus* and *About This Project*).
 5. **Single Hidden Toctree**: `.. toctree:: :hidden: :maxdepth: 2`.
 

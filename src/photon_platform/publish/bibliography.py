@@ -546,7 +546,9 @@ def _resolve_default_english_doc(
     if isinstance(found_docs, set) and base_group:
         for cand in (f"{base_group}/index", f"{base_group}-en", base_group):
             if cand in found_docs:
-                return cand, "", _title_for(cand, occs[0].doc_title)
+                match = next((o for o in occs if o.docname == cand), None)
+                anchor = match.occ_id if match is not None else ""
+                return cand, anchor, _title_for(cand, occs[0].doc_title)
 
     # 3. Standalone page with no companion tracks
     primary = occs[0]

@@ -37,7 +37,7 @@ Module Contents
    :value: None
 
 
-.. py:function:: create_app(root_dir: Optional[pathlib.Path] = None, project_title: Optional[str] = None, edition_label: Optional[str] = None) -> flask.Flask
+.. py:function:: create_app(root_dir: pathlib.Path | None = None, project_title: str | None = None, edition_label: str | None = None) -> flask.Flask
 
    Create and configure the Flask review application.
 

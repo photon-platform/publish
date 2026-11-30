@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import html
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 try:
     from docutils import nodes, utils
     from docutils.core import publish_parts
     from docutils.parsers.rst import roles
-    from photon_platform.publish.directives.elements import register_standalone_directives
+    from photon_platform.publish.directives.elements import (
+        register_standalone_directives,
+    )
     from photon_platform.publish.images.directive import register_standalone_picture
     from photon_platform.publish.roles.geometry import register_standalone_roles
 
@@ -44,9 +46,9 @@ def _standalone_ref_role(
     text: str,
     lineno: int,
     inliner: Any,
-    options: Optional[Dict[str, Any]] = None,
-    content: Optional[List[str]] = None,
-) -> Tuple[List[Any], List[Any]]:
+    options: dict[str, Any] | None = None,
+    content: list[str] | None = None,
+) -> tuple[list[Any], list[Any]]:
     """Fallback :ref: and :term: role for standalone Docutils preview."""
     restored = utils.unescape(text, restore_backslashes=True).strip()
     match = re.match(r"^(.+?)\s+<([^>]+)>$", restored)
@@ -67,9 +69,9 @@ def _standalone_fnref_role(
     text: str,
     lineno: int,
     inliner: Any,
-    options: Optional[Dict[str, Any]] = None,
-    content: Optional[List[str]] = None,
-) -> Tuple[List[Any], List[Any]]:
+    options: dict[str, Any] | None = None,
+    content: list[str] | None = None,
+) -> tuple[list[Any], list[Any]]:
     """Standalone footnote reference role for multi-folio propositions where the footnote body is on the next folio."""
     num = utils.unescape(text, restore_backslashes=True).strip()
     esc = html.escape(num, quote=True)
@@ -100,7 +102,7 @@ def ensure_standalone_extensions() -> None:
             "class": directives.class_option,
         }
 
-        def run(self) -> List[Any]:
+        def run(self) -> list[Any]:
             dot_code = "\n".join(self.content)
             return [
                 nodes.raw(
@@ -119,7 +121,7 @@ def ensure_standalone_extensions() -> None:
     _REGISTERED = True
 
 
-def _infer_first_heading(body_rst: str) -> Optional[str]:
+def _infer_first_heading(body_rst: str) -> str | None:
     """Infer title from the first RST section heading if not specified in field list."""
     lines = body_rst.splitlines()
     adornment_re = re.compile(r"^([=!~^\"'`#*+\-_])\1{2,}\s*$")
@@ -137,7 +139,7 @@ def _infer_first_heading(body_rst: str) -> Optional[str]:
     return None
 
 
-def parse_rst_metadata(rst_text: str) -> Tuple[Dict[str, Any], str]:
+def parse_rst_metadata(rst_text: str) -> tuple[dict[str, Any], str]:
     """Extract the top `:key: value` field list from an RST document.
 
     Converts standard keys (`:folio:`, `:page:`, `:volume:`, `:book:`, `:section:`,
@@ -155,10 +157,10 @@ def parse_rst_metadata(rst_text: str) -> Tuple[Dict[str, Any], str]:
     while idx < n and not lines[idx].strip():
         idx += 1
 
-    metadata: Dict[str, Any] = {}
+    metadata: dict[str, Any] = {}
     field_re = re.compile(r"^:([A-Za-z0-9_.-]+):(?:[ \t]+(.*)|$)$")
 
-    last_key: Optional[str] = None
+    last_key: str | None = None
     in_field_list = False
 
     while idx < n:
@@ -212,9 +214,9 @@ def parse_rst_metadata(rst_text: str) -> Tuple[Dict[str, Any], str]:
     return metadata, body_rst
 
 
-def _protect_math_segments(rst_body: str) -> Tuple[str, Dict[str, str]]:
+def _protect_math_segments(rst_body: str) -> tuple[str, dict[str, str]]:
     """Protect inline $...$ and display $$...$$ math outside of RST roles/backticks from Docutils escaping."""
-    placeholders: Dict[str, str] = {}
+    placeholders: dict[str, str] = {}
     counter = 0
 
     def _store(math_str: str) -> str:
@@ -241,7 +243,7 @@ def _protect_math_segments(rst_body: str) -> Tuple[str, Dict[str, str]]:
 
 def _fallback_render_rst(body_rst: str) -> str:
     """Minimal fallback HTML renderer when Docutils is not installed in the current environment."""
-    out_lines: List[str] = []
+    out_lines: list[str] = []
     for line in body_rst.splitlines():
         m = re.match(r"^\.\.\s+(?:picture|image|figure)::\s+(\S+)", line.strip())
         if m:
@@ -265,9 +267,9 @@ def _normalize_standalone_rst(rst_body: str) -> str:
     """
     defined_nums = set(
         m.group(1)
-        for m in re.finditer(r"^\.\.\s+\[#f(?:\d+_)?(\d+)\]", rst_body, flags=re.M)
+        for m in re.finditer(r"^\.\.\s+\[#f(?:\d+_)?(\d+)\]", rst_body, flags=re.MULTILINE)
     )
-    rst_body = re.sub(r"^(\.\.\s+)\[#f(?:\d+_)?(\d+)\]", r"\1[\2]", rst_body, flags=re.M)
+    rst_body = re.sub(r"^(\.\.\s+)\[#f(?:\d+_)?(\d+)\]", r"\1[\2]", rst_body, flags=re.MULTILINE)
 
     def _replace_fn_ref(match: re.Match) -> str:
         prefix = match.group(1)
@@ -279,7 +281,7 @@ def _normalize_standalone_rst(rst_body: str) -> str:
             return f"{prefix}\\ :fnref:`{num}`"
         return f"{prefix}:fnref:`{num}`"
 
-    rst_body = re.sub(r"(^|.)\[#f(?:\d+_)?(\d+)\]_", _replace_fn_ref, rst_body, flags=re.M)
+    rst_body = re.sub(r"(^|.)\[#f(?:\d+_)?(\d+)\]_", _replace_fn_ref, rst_body, flags=re.MULTILINE)
 
     lines = rst_body.splitlines()
     adornment_re = re.compile(r"^([=!~^\"'`#*+\-_])\1{2,}\s*$")
@@ -319,7 +321,7 @@ def render_rst_html(rst_text: str) -> str:
 
     parts = publish_parts(
         source=protected_rst,
-        writer_name="html5",
+        writer="html5",
         settings_overrides=settings_overrides,
     )
     html_out = parts.get("fragment") or parts.get("html_body", "")

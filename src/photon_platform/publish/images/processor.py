@@ -1,11 +1,12 @@
 """Image processing logic."""
 
-from typing import Any, Dict
-
-from PIL import Image
 import hashlib
 import shutil
 from pathlib import Path
+from typing import Any
+
+from PIL import Image
+
 
 class ImageProcessor:
     """Handles image processing including resizing, format conversion (WebP), and caching."""
@@ -55,12 +56,12 @@ class ImageProcessor:
 
                 
         # Hash parameters
-        params = f"{width}-{options}".encode('utf-8')
+        params = f"{width}-{options}".encode()
         hasher.update(params)
         
         return hasher.hexdigest()
 
-    def process_image(self, rel_source_path: str, options: dict = None) -> Dict[str, str]:
+    def process_image(self, rel_source_path: str, options: dict = None) -> dict[str, str]:
         """Process an image generating variants.
         
         Returns:
@@ -144,7 +145,7 @@ class ImageProcessor:
             
         return results
 
-    def _generate_variant(self, source_path: Path, output_path: Path, spec: Dict[str, Any]) -> None:
+    def _generate_variant(self, source_path: Path, output_path: Path, spec: dict[str, Any]) -> None:
         """Process the image using Pillow."""
         with Image.open(source_path) as img:
             # Handle RGBA for WebP. If preserving transparency, RGBA is fine.

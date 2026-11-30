@@ -6,22 +6,22 @@ inside the edition's `resources/<edition>/` directory.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import json
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any
 
 
 class ReviewManager:
     """Manages reading and writing vetting / review records for folios."""
 
-    def __init__(self, storage_path: Optional[Path] = None):
+    def __init__(self, storage_path: Path | None = None):
         if storage_path is None:
             self.storage_path = Path.cwd() / "resources" / "folio_reviews.json"
         else:
             self.storage_path = Path(storage_path)
 
-        self._reviews: Dict[str, Dict[str, Any]] = {}
+        self._reviews: dict[str, dict[str, Any]] = {}
         self._load()
 
     def _make_key(self, volume: str, folio: str) -> str:
@@ -46,7 +46,7 @@ class ReviewManager:
         with open(self.storage_path, "w", encoding="utf-8") as f:
             json.dump(self._reviews, f, indent=2, sort_keys=True)
 
-    def get_review(self, volume: str, folio: str) -> Dict[str, Any]:
+    def get_review(self, volume: str, folio: str) -> dict[str, Any]:
         """Get review record for a specific folio, returning default if unreviewed."""
         self._load()
         key = self._make_key(volume, folio)
@@ -76,10 +76,10 @@ class ReviewManager:
         volume: str,
         folio: str,
         status: str,
-        checklist: Optional[Dict[str, bool]] = None,
+        checklist: dict[str, bool] | None = None,
         notes: str = "",
-        reviewer: Optional[str] = "phi",
-    ) -> Dict[str, Any]:
+        reviewer: str | None = "phi",
+    ) -> dict[str, Any]:
         """Save or update review record for a specific folio."""
         self._load()
         key = self._make_key(volume, folio)
@@ -98,7 +98,7 @@ class ReviewManager:
                 "graphics_verified": False,
             },
             "notes": notes.strip(),
-            "updated_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(UTC).isoformat(),
             "reviewer": reviewer or "reviewer",
         }
 
@@ -106,12 +106,12 @@ class ReviewManager:
         self._save()
         return record
 
-    def get_all_reviews(self) -> Dict[str, Dict[str, Any]]:
+    def get_all_reviews(self) -> dict[str, dict[str, Any]]:
         """Return all stored reviews."""
         self._load()
         return dict(self._reviews)
 
-    def get_review_stats(self, volume: Optional[str] = None) -> Dict[str, int]:
+    def get_review_stats(self, volume: str | None = None) -> dict[str, int]:
         """Return count breakdown of review statuses, optionally scoped to a single volume/book."""
         self._load()
         stats = {

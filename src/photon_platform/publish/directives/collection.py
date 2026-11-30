@@ -4,12 +4,14 @@ import os
 import re
 import shutil
 from pathlib import Path
+from typing import Any
+
+from docutils import nodes
+from docutils.parsers.rst import directives
+from sphinx.addnodes import toctree
 from sphinx.util.docutils import SphinxDirective
 from sphinx.util.osutil import relative_uri
-from docutils.parsers.rst import directives
-from docutils import nodes
-from sphinx.addnodes import toctree
-from typing import Any, Dict, List, Optional, Tuple
+
 try:
     from photon_platform.publish.images import picture_node, prepare_inline_svg
 except ImportError:
@@ -41,7 +43,7 @@ def to_numeric(value: Any) -> int | float | Any:
     return value
 
 
-def safe_numeric(value: Any, default: int | float = 999) -> int | float:
+def safe_numeric(value: Any, default: float = 999) -> int | float:
     """Safely convert a value to a numeric type for sorting.
 
     Args:
@@ -73,7 +75,7 @@ YEAR_SORT_KEYS = frozenset(
 )
 
 
-def parse_year_sort_value(value: Any) -> Optional[int]:
+def parse_year_sort_value(value: Any) -> int | None:
     """Parse an exact signed integer year from numeric or historical year strings.
 
     BCE/BC years map to negative integers (e.g. ``-300`` for ``ca. 300 BCE``),
@@ -133,7 +135,7 @@ def chronological_sort_key(
 
 
 
-def _normalize_log_meta(docname: str, meta: Dict[str, Any]) -> Dict[str, Any]:
+def _normalize_log_meta(docname: str, meta: dict[str, Any]) -> dict[str, Any]:
     """Infer :type: log and :date: from docnames under log/<stamp>/ when omitted."""
     if docname.startswith("log/") and docname != "log/index":
         meta.setdefault("type", "log")
@@ -150,14 +152,13 @@ class PendingCollection(nodes.General, nodes.Element):
     This node will be rendered after all documents have been read and metadata is available.
     """
 
-    pass
 
 
 class CollectionDirective(SphinxDirective):
     """Directive to insert a collection of articles."""
 
     has_content: bool = True
-    option_spec: Dict[str, Any] = {
+    option_spec: dict[str, Any] = {
         'type': directives.unchanged,
         'sort': directives.unchanged,
         'reverse': directives.flag,
@@ -176,7 +177,7 @@ class CollectionDirective(SphinxDirective):
     }
 
 
-    def run(self) -> List[nodes.Node]:
+    def run(self) -> list[nodes.Node]:
         """Process the collection directive.
 
         Instead of rendering immediately, this method:
@@ -201,7 +202,7 @@ class CollectionDirective(SphinxDirective):
         docnames = []
         excluded_dirs = {'.git', '__pycache__', '.doctrees', '_static', '_templates'}
 
-        def get_early_meta(docname: str) -> Dict[str, Any]:
+        def get_early_meta(docname: str) -> dict[str, Any]:
             meta = dict(env.metadata.get(docname, {}))
             path = os.path.join(env.srcdir, docname + '.rst')
             if os.path.exists(path):
@@ -295,7 +296,7 @@ class CollectionDirective(SphinxDirective):
             
             if os.path.exists(walk_path):
                 # Track container depth (number of index.rst container boundaries from walk_path)
-                container_depths: Dict[str, int] = {os.path.abspath(walk_path): 1}
+                container_depths: dict[str, int] = {os.path.abspath(walk_path): 1}
 
                 for root, dirs, files in os.walk(walk_path):
                     abs_root = os.path.abspath(root)
@@ -511,7 +512,7 @@ def process_collections(app: Any, doctree: nodes.document, fromdocname: str) -> 
             node.replace_self([])
             continue
 
-        collection_items: List[Dict[str, Any]] = []
+        collection_items: list[dict[str, Any]] = []
         seen_ids: set[str] = set()
 
         for docname in docnames:
@@ -602,7 +603,7 @@ def process_collections(app: Any, doctree: nodes.document, fromdocname: str) -> 
                 return docname + '/'
 
             items_by_doc = {it['docname']: dict(it, children=[]) for it in collection_items}
-            roots: List[Dict[str, Any]] = []
+            roots: list[dict[str, Any]] = []
             ordered_docs = [it['docname'] for it in collection_items]
             # Link each item to its deepest ancestor present in items_by_doc
             for d in ordered_docs:
@@ -662,7 +663,7 @@ def process_collections(app: Any, doctree: nodes.document, fromdocname: str) -> 
         node.replace_self(nodes.raw('', html, format='html'))
 
 
-def _split_meta_list(val: Any) -> List[str]:
+def _split_meta_list(val: Any) -> list[str]:
     if not val:
         return []
     if isinstance(val, str):
@@ -676,18 +677,18 @@ def _extract_direct_figure(
     env: Any,
     builder: Any,
     docname: str,
-    meta: Dict[str, Any],
-    doctree: Optional[nodes.document],
-) -> Optional[Dict[str, Any]]:
+    meta: dict[str, Any],
+    doctree: nodes.document | None,
+) -> dict[str, Any] | None:
     """Extract direct `:featured_image:`, `.. picture::`, or `.. figure::` from a single `docname`."""
     doc_dir = os.path.dirname(docname)
     srcdir_path = Path(str(env.srcdir)).resolve()
     outdir_path = Path(str(builder.outdir)).resolve()
 
-    def _resolve_asset_paths(raw_ref: str) -> Tuple[str, Optional[str]]:
+    def _resolve_asset_paths(raw_ref: str) -> tuple[str, str | None]:
         clean_ref = raw_ref.strip().lstrip("/")
         is_svg = clean_ref.lower().endswith(".svg")
-        candidates: List[Path] = []
+        candidates: list[Path] = []
         if doc_dir:
             candidates.append((srcdir_path / doc_dir / clean_ref).resolve())
         candidates.append((srcdir_path / clean_ref).resolve())
@@ -737,7 +738,7 @@ def _extract_direct_figure(
 
     if picture_node:
         for n in doctree.findall(picture_node):
-            if "main_src" in n and n["main_src"]:
+            if n.get("main_src"):
                 uri, svg_disk = _resolve_asset_paths(str(n["main_src"]))
                 return {
                     "uri": uri,
@@ -779,10 +780,10 @@ def _resolve_representative_figure(
     env: Any,
     builder: Any,
     docname: str,
-    meta: Optional[Dict[str, Any]] = None,
-    item_doctree: Optional[nodes.document] = None,
-    _visited: Optional[set] = None,
-) -> Optional[Dict[str, Any]]:
+    meta: dict[str, Any] | None = None,
+    item_doctree: nodes.document | None = None,
+    _visited: set | None = None,
+) -> dict[str, Any] | None:
     """Resolve representative figure for `docname`, recursively bubbling from child units when `docname` is a container."""
     visited = _visited if _visited is not None else set()
     if docname in visited:
@@ -824,7 +825,7 @@ def _resolve_representative_figure(
     # 3. Recursive container bubbling: if `docname` is a container (`.../index`), inspect ordered descendants
     if docname.endswith("/index") or docname == getattr(getattr(env, "config", None), "master_doc", "index"):
         prefix = "" if not docname.endswith("/index") else docname[:-5]  # includes trailing '/'
-        candidates: List[Tuple[Tuple[Any, ...], str]] = []
+        candidates: list[tuple[tuple[Any, ...], str]] = []
         for cand in getattr(env, "found_docs", ()):
             if cand == docname or cand in visited:
                 continue
@@ -857,8 +858,8 @@ def _resolve_representative_figure(
     return None
 
 
-def _build_taxonomy_article_item(app: Any, env: Any, docname: str, meta: Dict[str, Any], title_node: nodes.Node) -> Dict[str, Any]:
-    item: Dict[str, Any] = {
+def _build_taxonomy_article_item(app: Any, env: Any, docname: str, meta: dict[str, Any], title_node: nodes.Node) -> dict[str, Any]:
+    item: dict[str, Any] = {
         'title': title_node.astext(),
         'docname': docname,
         'excerpt_text': '',
@@ -924,7 +925,7 @@ def _natural_taxonomy_sort_key(label: str) -> tuple:
     return (label.lower(), 1, 0, label)
 
 
-def _sort_taxonomy_articles(articles: List[Dict[str, Any]]) -> None:
+def _sort_taxonomy_articles(articles: list[dict[str, Any]]) -> None:
     if any('order' in a or 'number' in a or 'proposition' in a for a in articles):
         articles.sort(
             key=lambda x: (
@@ -959,7 +960,7 @@ def collect_metadata(app: Any, env: Any) -> None:
             env.all_categories.update(_split_meta_list(meta['categories']))
         if 'category' in meta:
             env.all_categories.update(_split_meta_list(meta['category']))
-        if 'type' in meta and meta['type']:
+        if meta.get('type'):
             env.all_types.add(str(meta['type']).strip())
 
     master_doc = getattr(getattr(app, 'config', None), 'master_doc', 'index')
@@ -1054,7 +1055,7 @@ def generate_taxonomy_pages(app: Any) -> Any:
             yield (f'types/{type_}', context, 'type_page.html')
 
 def build_nav_links(
-    app: Any, pagename: str, templatename: str, context: Dict[str, Any], doctree: nodes.document
+    app: Any, pagename: str, templatename: str, context: dict[str, Any], doctree: nodes.document
 ) -> None:
     """Build navigation links and add tags/categories to the context.
 
@@ -1076,7 +1077,7 @@ def build_nav_links(
     context['categories'] = sorted(list(app.env.all_categories), key=_natural_taxonomy_sort_key) if hasattr(app.env, 'all_categories') else []
     context['types'] = sorted(list(app.env.all_types), key=_natural_taxonomy_sort_key) if hasattr(app.env, 'all_types') else []
 
-    if 'meta' in context and context['meta']:
+    if context.get('meta'):
         _normalize_log_meta(pagename, context['meta'])
         if 'tags' in context['meta'] and isinstance(context['meta']['tags'], str):
             context['meta']['tags'] = _split_meta_list(context['meta']['tags'])
@@ -1127,7 +1128,7 @@ def build_nav_links(
     recent_logs.sort(key=lambda x: safe_sort_key(x['date']), reverse=True)
     context['recent_logs'] = recent_logs[:5]
 
-def peek_metadata(filepath: str) -> Dict[str, str]:
+def peek_metadata(filepath: str) -> dict[str, str]:
     """Peek at the beginning of a file to extract navigation metadata.
 
     This enables sorting before Sphinx has fully processed the environment.
@@ -1168,10 +1169,10 @@ def peek_metadata(filepath: str) -> Dict[str, str]:
 
 
 
-def _scan_root_navigation_items(srcdir: str, master_doc: str) -> tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+def _scan_root_navigation_items(srcdir: str, master_doc: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Scan srcdir for documents declaring :navigation: header or :navigation: footer."""
-    header_docs: List[Dict[str, Any]] = []
-    footer_docs: List[Dict[str, Any]] = []
+    header_docs: list[dict[str, Any]] = []
+    footer_docs: list[dict[str, Any]] = []
 
     for root, dirs, files in os.walk(srcdir):
         dirs[:] = [d for d in dirs if not d.startswith('.')]
@@ -1206,7 +1207,7 @@ def _scan_root_navigation_items(srcdir: str, master_doc: str) -> tuple[List[Dict
     return header_docs, footer_docs
 
 
-def _nav_signature(header_docs: List[Dict[str, Any]], footer_docs: List[Dict[str, Any]]) -> tuple[Any, ...]:
+def _nav_signature(header_docs: list[dict[str, Any]], footer_docs: list[dict[str, Any]]) -> tuple[Any, ...]:
     return tuple(
         ("h", d['docname'], d['order'], d['nav_title']) for d in header_docs
     ) + tuple(
@@ -1216,7 +1217,7 @@ def _nav_signature(header_docs: List[Dict[str, Any]], footer_docs: List[Dict[str
 
 def check_root_navigation_outdated(
     app: Any, env: Any, added: Any, changed: Any, removed: Any
-) -> List[str]:
+) -> list[str]:
     """Mark master_doc outdated during incremental builds whenever header/footer navigation changes."""
     if getattr(getattr(app, "builder", None), "name", "") == "epub":
         return []
@@ -1229,7 +1230,7 @@ def check_root_navigation_outdated(
     return []
 
 
-def inject_root_navigation(app: Any, docname: str, source: List[str]) -> None:
+def inject_root_navigation(app: Any, docname: str, source: list[str]) -> None:
     """Automatically inject a hidden toctree into the master document (Root).
 
     This includes any document with :navigation: header or :navigation: footer.
@@ -1262,7 +1263,7 @@ def inject_root_navigation(app: Any, docname: str, source: List[str]) -> None:
 class PeopleDirectoryDirective(CollectionDirective):
     """Directive to insert a searchable, sortable directory of people records."""
 
-    def run(self) -> List[nodes.Node]:
+    def run(self) -> list[nodes.Node]:
         self.options.setdefault('sort', 'death_year')
         self.options.setdefault('template', 'collection/directory.html')
         self.options.setdefault('directory_kind', 'people')
@@ -1272,7 +1273,7 @@ class PeopleDirectoryDirective(CollectionDirective):
 class ReferenceDirectoryDirective(CollectionDirective):
     """Directive to insert a searchable, sortable directory of reference/book records."""
 
-    def run(self) -> List[nodes.Node]:
+    def run(self) -> list[nodes.Node]:
         self.options.setdefault('sort', 'year')
         self.options.setdefault('template', 'collection/directory.html')
         self.options.setdefault('directory_kind', 'references')
@@ -1282,14 +1283,14 @@ class ReferenceDirectoryDirective(CollectionDirective):
 class SourceDirectoryDirective(CollectionDirective):
     """Directive to insert a searchable, sortable directory of primary source witnesses."""
 
-    def run(self) -> List[nodes.Node]:
+    def run(self) -> list[nodes.Node]:
         self.options.setdefault('sort', 'year')
         self.options.setdefault('template', 'collection/directory.html')
         self.options.setdefault('directory_kind', 'sources')
         return super().run()
 
 
-def setup(app: Any) -> Dict[str, Any]:
+def setup(app: Any) -> dict[str, Any]:
     """Register directives and connect to Sphinx events.
 
     Args:

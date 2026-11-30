@@ -110,7 +110,6 @@ def test_elements_reload_no_recursion_and_clean_headings() -> None:
     import importlib
 
     from docutils.core import publish_parts
-
     from photon_platform.publish.directives import elements
 
     elements.install_fixed_section_levels()

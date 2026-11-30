@@ -49,7 +49,7 @@ Functions
 Package Contents
 ----------------
 
-.. py:function:: create_app(root_dir: Optional[pathlib.Path] = None, project_title: Optional[str] = None, edition_label: Optional[str] = None) -> flask.Flask
+.. py:function:: create_app(root_dir: pathlib.Path | None = None, project_title: str | None = None, edition_label: str | None = None) -> flask.Flask
 
    Create and configure the Flask review application.
 
@@ -59,36 +59,36 @@ Package Contents
    CLI entry point for launching the Folio Review web application.
 
 
-.. py:class:: ReviewManager(storage_path: Optional[pathlib.Path] = None)
+.. py:class:: ReviewManager(storage_path: pathlib.Path | None = None)
 
    Manages reading and writing vetting / review records for folios.
 
 
-   .. py:method:: get_review(volume: str, folio: str) -> Dict[str, Any]
+   .. py:method:: get_review(volume: str, folio: str) -> dict[str, Any]
 
       Get review record for a specific folio, returning default if unreviewed.
 
 
 
-   .. py:method:: set_review(volume: str, folio: str, status: str, checklist: Optional[Dict[str, bool]] = None, notes: str = '', reviewer: Optional[str] = 'phi') -> Dict[str, Any]
+   .. py:method:: set_review(volume: str, folio: str, status: str, checklist: dict[str, bool] | None = None, notes: str = '', reviewer: str | None = 'phi') -> dict[str, Any]
 
       Save or update review record for a specific folio.
 
 
 
-   .. py:method:: get_all_reviews() -> Dict[str, Dict[str, Any]]
+   .. py:method:: get_all_reviews() -> dict[str, dict[str, Any]]
 
       Return all stored reviews.
 
 
 
-   .. py:method:: get_review_stats(volume: Optional[str] = None) -> Dict[str, int]
+   .. py:method:: get_review_stats(volume: str | None = None) -> dict[str, int]
 
       Return count breakdown of review statuses, optionally scoped to a single volume/book.
 
 
 
-.. py:class:: FolioScanner(root_dir: Optional[pathlib.Path] = None)
+.. py:class:: FolioScanner(root_dir: pathlib.Path | None = None)
 
    Scans `volume_*` or book directories under an edition root and indexes all folio assets.
 
@@ -97,19 +97,19 @@ Package Contents
 
 
    .. py:property:: volumes
-      :type: List[Dict[str, str]]
+      :type: list[dict[str, str]]
 
 
       Discover `volume_*` directories dynamically, or treat the book directory itself as the unit.
 
 
-   .. py:method:: scan(force: bool = False) -> List[Dict[str, Any]]
+   .. py:method:: scan(force: bool = False) -> list[dict[str, Any]]
 
       Scan all volumes/books and return sorted list of folio metadata dicts.
 
 
 
-   .. py:method:: get_folio_detail(volume: str, folio: str) -> Optional[Dict[str, Any]]
+   .. py:method:: get_folio_detail(volume: str, folio: str) -> dict[str, Any] | None
 
       Get full details for a single folio, including rendered RST/Markdown and Notes.
 
@@ -118,25 +118,25 @@ Package Contents
    .. py:attribute:: get_folio
 
 
-   .. py:method:: get_apparatus(force: bool = False) -> Dict[str, Dict[str, Any]]
+   .. py:method:: get_apparatus(force: bool = False) -> dict[str, dict[str, Any]]
 
       Load or build the edition's citations, glossary, and persons registries.
 
 
 
-   .. py:method:: get_neighbors(volume: str, folio: str, *, content_only: bool = False) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]
+   .. py:method:: get_neighbors(volume: str, folio: str, *, content_only: bool = False) -> tuple[dict[str, Any] | None, dict[str, Any] | None]
 
       Return ``(prev_folio, next_folio)`` strictly within the same volume/book.
 
 
 
-   .. py:method:: get_summary_stats(volume: Optional[str] = None) -> Dict[str, Any]
+   .. py:method:: get_summary_stats(volume: str | None = None) -> dict[str, Any]
 
       Compute aggregate statistics per volume and across the edition (or a single book).
 
 
 
-.. py:function:: discover_edition_root(root_path: Optional[pathlib.Path] = None) -> pathlib.Path
+.. py:function:: discover_edition_root(root_path: pathlib.Path | None = None) -> pathlib.Path
 
    Locate the edition or book root directory inside `resources/`.
 
@@ -144,7 +144,7 @@ Package Contents
    and single-volume book directories (`resources/<book>/`) containing folio PNGs.
 
 
-.. py:function:: infer_project_and_edition(edition_root: pathlib.Path, project_title: Optional[str] = None, edition_label: Optional[str] = None) -> Tuple[str, str]
+.. py:function:: infer_project_and_edition(edition_root: pathlib.Path, project_title: str | None = None, edition_label: str | None = None) -> tuple[str, str]
 
    Infer `(project_title, edition_label)` from the `resources/` path without reading `docsrc/`.
 

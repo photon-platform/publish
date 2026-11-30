@@ -11,10 +11,10 @@ from .reviews import ReviewManager
 from .scanner import FolioScanner, discover_edition_root, infer_project_and_edition
 
 __all__ = [
-    "create_app",
-    "main",
     "FolioScanner",
     "ReviewManager",
+    "create_app",
     "discover_edition_root",
     "infer_project_and_edition",
+    "main",
 ]

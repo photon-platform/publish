@@ -92,12 +92,12 @@ Module Contents
 
 .. py:data:: VALID_BOOKS
 
-.. py:function:: infer_justification_target(display: str, current_book: Optional[str] = None) -> Optional[str]
+.. py:function:: infer_justification_target(display: str, current_book: str | None = None) -> str | None
 
    Infer canonical target ID(s) from justification display text when <target> is omitted.
 
 
-.. py:function:: parse_justification_arg(raw_arg: str, current_book: Optional[str] = None) -> Tuple[str, Optional[str]]
+.. py:function:: parse_justification_arg(raw_arg: str, current_book: str | None = None) -> tuple[str, str | None]
 
    Parse a justification string into (display_text, target_id).
 
@@ -112,12 +112,12 @@ Module Contents
    Collapse whitespace and truncate a long enunciation cleanly at a word boundary.
 
 
-.. py:function:: format_justification_html(display: str, target: Optional[str] = None, translator: Any = None) -> str
+.. py:function:: format_justification_html(display: str, target: str | None = None, translator: Any = None) -> str
 
    Render an <a class="justification"> or <span class="justification"> HTML fragment.
 
 
-.. py:function:: record_dependency(env: Any, target: Optional[str]) -> None
+.. py:function:: record_dependency(env: Any, target: str | None) -> None
 
    Record a logical dependency target in the Sphinx build environment.
 
@@ -300,7 +300,7 @@ Module Contents
    HTML departure visitor for scholium_node.
 
 
-.. py:function:: format_folio_display(raw_folio_id: str, raw_page: str = '', *, masthead: bool = False) -> Tuple[str, str]
+.. py:function:: format_folio_display(raw_folio_id: str, raw_page: str = '', *, masthead: bool = False) -> tuple[str, str]
 
    Return ``(visible_label, hover_title)`` for a folio milestone or masthead badge.
 
@@ -368,7 +368,7 @@ Module Contents
       Mapping of option names to validator functions.
 
 
-   .. py:method:: run() -> List[docutils.nodes.Node]
+   .. py:method:: run() -> list[docutils.nodes.Node]
 
       Parse enunciation body and register excerpt in Sphinx metadata if available.
 
@@ -418,7 +418,7 @@ Module Contents
       Mapping of option names to validator functions.
 
 
-   .. py:method:: run() -> List[docutils.nodes.Node]
+   .. py:method:: run() -> list[docutils.nodes.Node]
 
       Parse assertion body, optional justification argument, and record dependency.
 
@@ -476,7 +476,7 @@ Module Contents
       Mapping of option names to validator functions.
 
 
-   .. py:method:: run() -> List[docutils.nodes.Node]
+   .. py:method:: run() -> list[docutils.nodes.Node]
 
       Parse pseudocode step kind, optional justification, and body.
 
@@ -523,7 +523,7 @@ Module Contents
       Mapping of option names to validator functions.
 
 
-   .. py:method:: run() -> List[docutils.nodes.Node]
+   .. py:method:: run() -> list[docutils.nodes.Node]
 
       Parse Q.E.D. / Q.E.F. conclusion block.
 
@@ -603,7 +603,7 @@ Module Contents
       Mapping of option names to validator functions.
 
 
-   .. py:method:: run() -> List[docutils.nodes.Node]
+   .. py:method:: run() -> list[docutils.nodes.Node]
 
       Create folio milestone node.
 
@@ -650,7 +650,7 @@ Module Contents
       Mapping of option names to validator functions.
 
 
-   .. py:method:: run() -> List[docutils.nodes.Node]
+   .. py:method:: run() -> list[docutils.nodes.Node]
 
       Parse formal signature contract block.
 
@@ -707,21 +707,21 @@ Module Contents
       Mapping of option names to validator functions.
 
 
-   .. py:method:: run() -> List[docutils.nodes.Node]
+   .. py:method:: run() -> list[docutils.nodes.Node]
 
       Parse collapsible <details> section.
 
 
 
 .. py:data:: FIXED_SECTION_LEVELS
-   :type:  Dict[str, int]
+   :type:  dict[str, int]
 
-.. py:function:: install_fixed_section_levels(custom_levels: Optional[Dict[str, int]] = None) -> None
+.. py:function:: install_fixed_section_levels(custom_levels: dict[str, int] | None = None) -> None
 
    Install fixed underline-character to heading-level mapping into Docutils and Sphinx.
 
 
-.. py:function:: protect_rst_math_segments(rst_body: str, start_counter: int = 0) -> Tuple[str, Dict[str, str], int]
+.. py:function:: protect_rst_math_segments(rst_body: str, start_counter: int = 0) -> tuple[str, dict[str, str], int]
 
    Protect inline $...$ and display $$...$$ math outside of RST roles/backticks from Docutils escaping.
 
@@ -731,7 +731,7 @@ Module Contents
    Register directives, fixed section levels, and HTML node visitors with standalone Docutils.
 
 
-.. py:function:: setup(app: Any) -> Dict[str, Any]
+.. py:function:: setup(app: Any) -> dict[str, Any]
 
    Register elements directives, fixed section levels, and nodes with Sphinx.
 

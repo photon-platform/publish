@@ -58,17 +58,17 @@ Module Contents
    Render code to syntax-highlighted HTML using Pygments (`gruvbox-dark`).
 
 
-.. py:function:: parse_frontmatter(md_text: str) -> Tuple[Dict[str, Any], str]
+.. py:function:: parse_frontmatter(md_text: str) -> tuple[dict[str, Any], str]
 
    Extract YAML frontmatter and body from markdown content.
 
 
-.. py:function:: protect_math_for_markdown(text: str) -> Tuple[str, Dict[str, str]]
+.. py:function:: protect_math_for_markdown(text: str) -> tuple[str, dict[str, str]]
 
    Replace LaTeX math spans with placeholders so Markdown doesn't mangle underscores or asterisks.
 
 
-.. py:function:: restore_math_placeholders(html_str: str, placeholders: Dict[str, str]) -> str
+.. py:function:: restore_math_placeholders(html_str: str, placeholders: dict[str, str]) -> str
 
    Restore LaTeX math spans into rendered HTML.
 
@@ -88,7 +88,7 @@ Module Contents
    Render reStructuredText to HTML and rewrite relative media URLs.
 
 
-.. py:function:: discover_edition_root(root_path: Optional[pathlib.Path] = None) -> pathlib.Path
+.. py:function:: discover_edition_root(root_path: pathlib.Path | None = None) -> pathlib.Path
 
    Locate the edition or book root directory inside `resources/`.
 
@@ -96,12 +96,12 @@ Module Contents
    and single-volume book directories (`resources/<book>/`) containing folio PNGs.
 
 
-.. py:function:: infer_project_and_edition(edition_root: pathlib.Path, project_title: Optional[str] = None, edition_label: Optional[str] = None) -> Tuple[str, str]
+.. py:function:: infer_project_and_edition(edition_root: pathlib.Path, project_title: str | None = None, edition_label: str | None = None) -> tuple[str, str]
 
    Infer `(project_title, edition_label)` from the `resources/` path without reading `docsrc/`.
 
 
-.. py:class:: FolioScanner(root_dir: Optional[pathlib.Path] = None)
+.. py:class:: FolioScanner(root_dir: pathlib.Path | None = None)
 
    Scans `volume_*` or book directories under an edition root and indexes all folio assets.
 
@@ -110,19 +110,19 @@ Module Contents
 
 
    .. py:property:: volumes
-      :type: List[Dict[str, str]]
+      :type: list[dict[str, str]]
 
 
       Discover `volume_*` directories dynamically, or treat the book directory itself as the unit.
 
 
-   .. py:method:: scan(force: bool = False) -> List[Dict[str, Any]]
+   .. py:method:: scan(force: bool = False) -> list[dict[str, Any]]
 
       Scan all volumes/books and return sorted list of folio metadata dicts.
 
 
 
-   .. py:method:: get_folio_detail(volume: str, folio: str) -> Optional[Dict[str, Any]]
+   .. py:method:: get_folio_detail(volume: str, folio: str) -> dict[str, Any] | None
 
       Get full details for a single folio, including rendered RST/Markdown and Notes.
 
@@ -131,19 +131,19 @@ Module Contents
    .. py:attribute:: get_folio
 
 
-   .. py:method:: get_apparatus(force: bool = False) -> Dict[str, Dict[str, Any]]
+   .. py:method:: get_apparatus(force: bool = False) -> dict[str, dict[str, Any]]
 
       Load or build the edition's citations, glossary, and persons registries.
 
 
 
-   .. py:method:: get_neighbors(volume: str, folio: str, *, content_only: bool = False) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]
+   .. py:method:: get_neighbors(volume: str, folio: str, *, content_only: bool = False) -> tuple[dict[str, Any] | None, dict[str, Any] | None]
 
       Return ``(prev_folio, next_folio)`` strictly within the same volume/book.
 
 
 
-   .. py:method:: get_summary_stats(volume: Optional[str] = None) -> Dict[str, Any]
+   .. py:method:: get_summary_stats(volume: str | None = None) -> dict[str, Any]
 
       Compute aggregate statistics per volume and across the edition (or a single book).
 

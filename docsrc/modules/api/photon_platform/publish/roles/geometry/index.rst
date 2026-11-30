@@ -76,7 +76,7 @@ Module Contents
    Escape a Geometor data-ref attribute value, ensuring < and > are encoded as &lt; and &gt;.
 
 
-.. py:function:: parse_geom_role_text(raw_content: str) -> Tuple[str, str]
+.. py:function:: parse_geom_role_text(raw_content: str) -> tuple[str, str]
 
    Parse :g: role content ``display <target>`` or bare ``target`` into ``(display, target)``.
 
@@ -151,12 +151,12 @@ Module Contents
    HTML departure visitor for line_num_node.
 
 
-.. py:function:: g_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: Optional[Dict[str, Any]] = None, content: Optional[List[str]] = None) -> Tuple[List[docutils.nodes.Node], List[docutils.nodes.system_message]]
+.. py:function:: g_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: dict[str, Any] | None = None, content: list[str] | None = None) -> tuple[list[docutils.nodes.Node], list[docutils.nodes.system_message]]
 
    Role `:g:` for interactive geometric references.
 
 
-.. py:function:: just_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: Optional[Dict[str, Any]] = None, content: Optional[List[str]] = None) -> Tuple[List[docutils.nodes.Node], List[docutils.nodes.system_message]]
+.. py:function:: just_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: dict[str, Any] | None = None, content: list[str] | None = None) -> tuple[list[docutils.nodes.Node], list[docutils.nodes.system_message]]
 
    Role `:just:` for proposition step justifications and dependency recording.
 
@@ -166,7 +166,7 @@ Module Contents
    Escape HTML and convert ``**bold**`` and ``*italic*`` spans into ``<strong>`` and ``<em>``.
 
 
-.. py:function:: parse_display_target(raw_content: str) -> Tuple[str, str]
+.. py:function:: parse_display_target(raw_content: str) -> tuple[str, str]
 
    Parse ``display <target>`` or bare ``display`` into ``(display, target)``.
 
@@ -225,27 +225,27 @@ Module Contents
    HTML departure visitor for person_ref_node.
 
 
-.. py:function:: cite_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: Optional[Dict[str, Any]] = None, content: Optional[List[str]] = None) -> Tuple[List[docutils.nodes.Node], List[docutils.nodes.system_message]]
+.. py:function:: cite_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: dict[str, Any] | None = None, content: list[str] | None = None) -> tuple[list[docutils.nodes.Node], list[docutils.nodes.system_message]]
 
    Role `:cite:` for bibliographic and locus citations.
 
 
-.. py:function:: term_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: Optional[Dict[str, Any]] = None, content: Optional[List[str]] = None) -> Tuple[List[docutils.nodes.Node], List[docutils.nodes.system_message]]
+.. py:function:: term_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: dict[str, Any] | None = None, content: list[str] | None = None) -> tuple[list[docutils.nodes.Node], list[docutils.nodes.system_message]]
 
    Role `:term:` for glossary and foreign philosophical/mathematical terms.
 
 
-.. py:function:: person_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: Optional[Dict[str, Any]] = None, content: Optional[List[str]] = None) -> Tuple[List[docutils.nodes.Node], List[docutils.nodes.system_message]]
+.. py:function:: person_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: dict[str, Any] | None = None, content: list[str] | None = None) -> tuple[list[docutils.nodes.Node], list[docutils.nodes.system_message]]
 
    Role `:person:` for historical mathematicians, philosophers, and commentators.
 
 
-.. py:function:: line_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: Optional[Dict[str, Any]] = None, content: Optional[List[str]] = None) -> Tuple[List[docutils.nodes.Node], List[docutils.nodes.system_message]]
+.. py:function:: line_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: dict[str, Any] | None = None, content: list[str] | None = None) -> tuple[list[docutils.nodes.Node], list[docutils.nodes.system_message]]
 
    Role `:line:` for diplomatic line numbers.
 
 
-.. py:function:: parse_eq_role_text(raw_content: str) -> Tuple[str, str]
+.. py:function:: parse_eq_role_text(raw_content: str) -> tuple[str, str]
 
    Parse :eq: role content ``display <spec>`` into ``(display, spec)``.
 
@@ -272,7 +272,7 @@ Module Contents
    HTML departure visitor for eq_ref_node.
 
 
-.. py:function:: eq_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: Optional[Dict[str, Any]] = None, content: Optional[List[str]] = None) -> Tuple[List[docutils.nodes.Node], List[docutils.nodes.system_message]]
+.. py:function:: eq_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: dict[str, Any] | None = None, content: list[str] | None = None) -> tuple[list[docutils.nodes.Node], list[docutils.nodes.system_message]]
 
    Role `:eq:` for interactive equality references wrapping 'equal' (or 'equilateral', etc.).
 
@@ -295,7 +295,7 @@ Module Contents
    HTML departure visitor for coincide_ref_node.
 
 
-.. py:function:: coincide_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: Optional[Dict[str, Any]] = None, content: Optional[List[str]] = None) -> Tuple[List[docutils.nodes.Node], List[docutils.nodes.system_message]]
+.. py:function:: coincide_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: dict[str, Any] | None = None, content: list[str] | None = None) -> tuple[list[docutils.nodes.Node], list[docutils.nodes.system_message]]
 
    Role `:coincide:` for interactive coincidence/superposition references.
 
@@ -318,7 +318,7 @@ Module Contents
    HTML departure visitor for fn_ref_node.
 
 
-.. py:function:: fn_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: Optional[Dict[str, Any]] = None, content: Optional[List[str]] = None) -> Tuple[List[docutils.nodes.Node], List[docutils.nodes.system_message]]
+.. py:function:: fn_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: dict[str, Any] | None = None, content: list[str] | None = None) -> tuple[list[docutils.nodes.Node], list[docutils.nodes.system_message]]
 
    Role `:fn:` for composable construction/rule function calls linking to G-nodes.
 
@@ -328,7 +328,7 @@ Module Contents
    Register roles and HTML node visitors with standalone Docutils.
 
 
-.. py:function:: setup(app: Any) -> Dict[str, Any]
+.. py:function:: setup(app: Any) -> dict[str, Any]
 
    Register geometry and scholarly roles and nodes with Sphinx.
 

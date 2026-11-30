@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any
 
 try:
     from docutils import nodes
@@ -14,9 +14,9 @@ except ImportError:  # pragma: no cover
 try:
     from photon_platform.publish.directives.collection import peek_metadata
 except ImportError:  # pragma: no cover
-    def peek_metadata(filepath: str) -> Dict[str, str]:
+    def peek_metadata(filepath: str) -> dict[str, str]:
         """Peek at the beginning of an RST file to extract top field-list metadata."""
-        meta: Dict[str, str] = {}
+        meta: dict[str, str] = {}
         try:
             with open(filepath, "r", encoding="utf-8") as f:
                 head = f.read(2048)
@@ -36,9 +36,9 @@ except ImportError:  # pragma: no cover
 
 
 
-def _get_doc_metadata(env: Any, docname: str) -> Dict[str, Any]:
+def _get_doc_metadata(env: Any, docname: str) -> dict[str, Any]:
     """Retrieve metadata for a docname from env.metadata with peek_metadata fallback."""
-    meta: Dict[str, Any] = {}
+    meta: dict[str, Any] = {}
     if hasattr(env, "metadata") and docname in env.metadata:
         meta.update(env.metadata[docname])
 
@@ -52,7 +52,7 @@ def _get_doc_metadata(env: Any, docname: str) -> Dict[str, Any]:
     return meta
 
 
-def _get_doc_title(env: Any, docname: str, meta: Optional[Dict[str, Any]] = None) -> str:
+def _get_doc_title(env: Any, docname: str, meta: dict[str, Any] | None = None) -> str:
     """Retrieve a clean title string for a docname."""
     if meta:
         if meta.get("book_title"):
@@ -65,7 +65,7 @@ def _get_doc_title(env: Any, docname: str, meta: Optional[Dict[str, Any]] = None
     return docname
 
 
-_TRACK_SUFFIX_PATTERNS: List[Tuple[str, str, str]] = [
+_TRACK_SUFFIX_PATTERNS: list[tuple[str, str, str]] = [
     (r"^translation-notes-(.+)$", "notes", "Notes"),
     (r"^(.+)[._-]proposition$", "proposition", "Proposition"),
     (r"^(.+)[._-]pseudocode$", "pseudocode", "Pseudocode"),
@@ -121,7 +121,7 @@ def _extract_unit_stem(basename: str, doc_dir: str) -> str:
     return basename
 
 
-def detect_companion_tracks(env: Any, pagename: str) -> List[Dict[str, Any]]:
+def detect_companion_tracks(env: Any, pagename: str) -> list[dict[str, Any]]:
     """Detect companion tracks for ``pagename`` in ``env.found_docs``.
 
     Supports:
@@ -134,7 +134,7 @@ def detect_companion_tracks(env: Any, pagename: str) -> List[Dict[str, Any]]:
       ``-summary``, ``-notes``
     - Hoenen tracks: ``<stem>`` (Latin), ``<stem>-en``, ``<stem>-summary``, ``translation-notes-<stem>``
     """
-    found_docs: Set[str] = set(getattr(env, "found_docs", set()))
+    found_docs: set[str] = set(getattr(env, "found_docs", set()))
     if not found_docs:
         return []
 
@@ -153,7 +153,7 @@ def detect_companion_tracks(env: Any, pagename: str) -> List[Dict[str, Any]]:
         if parent_idx_meta.get("type") not in ("book", "book_title") and "book_title" not in parent_idx_meta:
             raw_tracks = parent_idx_meta.get("tracks")
     if raw_tracks and isinstance(raw_tracks, str):
-        parsed_tracks: List[Dict[str, Any]] = []
+        parsed_tracks: list[dict[str, Any]] = []
         for segment in raw_tracks.split("|"):
             if ":" in segment:
                 lbl, doc_target = segment.split(":", 1)
@@ -221,7 +221,7 @@ def detect_companion_tracks(env: Any, pagename: str) -> List[Dict[str, Any]]:
     )
     # Book Title Page auto-detection: `index` + `title-<lang>` (+ optional `summary`, `notes`)
     if is_book_title_page and has_title_lang_siblings and _qual("index") in found_docs:
-        title_tracks: List[Dict[str, Any]] = [
+        title_tracks: list[dict[str, Any]] = [
             {
                 "key": "en",
                 "label": "English",
@@ -276,10 +276,10 @@ def detect_companion_tracks(env: Any, pagename: str) -> List[Dict[str, Any]]:
     else:
         index_key, index_label = "proposition", "Overview"
 
-    def _cands(stemmed: List[str], bare: List[str]) -> List[str]:
+    def _cands(stemmed: list[str], bare: list[str]) -> list[str]:
         return stemmed + (bare if is_unit_dir else [])
 
-    candidate_specs: List[Tuple[str, str, List[str]]] = [
+    candidate_specs: list[tuple[str, str, list[str]]] = [
         (
             index_key,
             index_label,
@@ -440,8 +440,8 @@ def detect_companion_tracks(env: Any, pagename: str) -> List[Dict[str, Any]]:
         ),
     ]
 
-    tracks: List[Dict[str, Any]] = []
-    seen_docs: Set[str] = set()
+    tracks: list[dict[str, Any]] = []
+    seen_docs: set[str] = set()
 
     for track_key, default_label, doc_candidates in candidate_specs:
         for cand in doc_candidates:
@@ -498,7 +498,7 @@ _CONTAINER_TYPES = {
 }
 
 
-def _shorten_container_crumb_label(raw_title: str, meta: Optional[Dict[str, Any]] = None) -> str:
+def _shorten_container_crumb_label(raw_title: str, meta: dict[str, Any] | None = None) -> str:
     """Shorten container headings ('Volume I: Intro...', 'Book I — Triangles') for breadcrumbs."""
     if meta:
         explicit = str(meta.get("breadcrumb_title") or meta.get("nav_title") or "").strip()
@@ -534,7 +534,7 @@ def _shorten_leaf_crumb_label(raw_title: str) -> str:
     return short
 
 
-def _load_structure_map_pages(env: Any) -> Dict[Tuple[str, str], str]:
+def _load_structure_map_pages(env: Any) -> dict[tuple[str, str], str]:
     """Load and cache ``(edition_slug_or_empty, folio_id) -> printed_page`` from ``resources/*/structure_map.json``."""
     import json as _json
     from pathlib import Path as _Path
@@ -545,7 +545,7 @@ def _load_structure_map_pages(env: Any) -> Dict[Tuple[str, str], str]:
         if isinstance(cached, dict):
             return cached
 
-    pages: Dict[Tuple[str, str], str] = {}
+    pages: dict[tuple[str, str], str] = {}
     srcdir = getattr(env, "srcdir", None) if env is not None else None
     if srcdir:
         res_dir = _Path(str(srcdir)).resolve().parent / "resources"
@@ -579,18 +579,18 @@ def _build_book_folios(
     env: Any,
     pagename: str,
     *,
-    page_meta: Dict[str, Any],
-    unit_index_meta: Dict[str, Any],
-    doctree_folios: List[Dict[str, str]],
+    page_meta: dict[str, Any],
+    unit_index_meta: dict[str, Any],
+    doctree_folios: list[dict[str, str]],
     lead_folio: str,
     lead_page: str,
-) -> List[Dict[str, str]]:
+) -> list[dict[str, str]]:
     """Build ordered, deduplicated source folio link records for the Book Codex bottom navigation bar."""
     from .directives.elements import format_folio_display
     from .folio_links import resolve_folio_url
 
-    raw_entries: List[Tuple[str, str, str]] = []
-    seen_ids: Set[str] = set()
+    raw_entries: list[tuple[str, str, str]] = []
+    seen_ids: set[str] = set()
 
     def _add(fid: str, pg: str = "", explicit_url: str = "") -> None:
         clean_id = (fid or "").strip()
@@ -633,7 +633,7 @@ def _build_book_folios(
     smap_pages = _load_structure_map_pages(env)
     doc_first_seg = pagename.split("/", 1)[0].lower() if "/" in pagename else ""
 
-    results: List[Dict[str, str]] = []
+    results: list[dict[str, str]] = []
     for fid, pg, explicit_url in raw_entries:
         if ":" in fid:
             ed_pref, bare_fid = fid.rsplit(":", 1)
@@ -672,14 +672,14 @@ def _build_book_folios(
 def resolve_book_context(
     env: Any,
     pagename: str,
-    doctree: Optional[nodes.document] = None,
-) -> Dict[str, Any]:
+    doctree: nodes.document | None = None,
+) -> dict[str, Any]:
     """Resolve book subtree inheritance and companion tracks for `pagename`."""
     master_doc = getattr(getattr(env, "config", None), "master_doc", "index")
     parts = pagename.split("/")
 
     # Build ordered list of ancestor index docnames from root to current directory
-    ancestor_docnames: List[str] = [master_doc]
+    ancestor_docnames: list[str] = [master_doc]
     for i in range(1, len(parts)):
         prefix = "/".join(parts[:i])
         for cand in (f"{prefix}/index", prefix):
@@ -688,8 +688,8 @@ def resolve_book_context(
     if pagename not in ancestor_docnames:
         ancestor_docnames.append(pagename)
 
-    book_root: Optional[str] = None
-    book_meta: Dict[str, Any] = {}
+    book_root: str | None = None
+    book_meta: dict[str, Any] = {}
     is_book_page = False
 
     for anc in ancestor_docnames:
@@ -700,10 +700,10 @@ def resolve_book_context(
                 book_root = anc
             # Preserve outermost book-level configuration (never let sub-books override book_title)
             for k in ("book_title", "book_subtitle", "book_theme", "author"):
-                if k in meta and meta[k]:
+                if meta.get(k):
                     book_meta.setdefault(k, meta[k])
             for k in ("title", "subtitle"):
-                if k in meta and meta[k]:
+                if meta.get(k):
                     book_meta[k] = meta[k]
 
     if not is_book_page:
@@ -746,7 +746,7 @@ def resolve_book_context(
     # Page-specific metadata (with fallback to unit index.rst in the same directory)
     page_meta = _get_doc_metadata(env, pagename)
     doc_dir = os.path.dirname(pagename)
-    unit_index_meta: Dict[str, Any] = {}
+    unit_index_meta: dict[str, Any] = {}
     if doc_dir and os.path.basename(pagename) != "index":
         unit_index_meta = _get_doc_metadata(env, f"{doc_dir}/index")
 
@@ -754,7 +754,7 @@ def resolve_book_context(
     page_num = str(page_meta.get("page") or unit_index_meta.get("page") or "").strip()
 
     # Collect ALL folio_node elements on Book Codex pages and move them to the bottom nav bar
-    doctree_folios: List[Dict[str, str]] = []
+    doctree_folios: list[dict[str, str]] = []
     if doctree is not None and nodes is not None and hasattr(doctree, "findall"):
         for el in doctree.findall(nodes.Element):
             if el.__class__.__name__ == "folio_node":
@@ -790,7 +790,7 @@ def resolve_book_context(
     tracks = detect_companion_tracks(env, pagename)
 
     # Build hierarchical breadcrumbs between book_root and the current unit
-    found_docs: Set[str] = set(getattr(env, "found_docs", set()))
+    found_docs: set[str] = set(getattr(env, "found_docs", set()))
     unit_doc = pagename
     if (
         doc_dir
@@ -804,8 +804,8 @@ def resolve_book_context(
         ) and (not found_docs or cand_unit_idx in found_docs):
             unit_doc = cand_unit_idx
 
-    crumb_docnames: List[str] = []
-    seen_crumb_dirs: Set[str] = set()
+    crumb_docnames: list[str] = []
+    seen_crumb_dirs: set[str] = set()
     after_root = False
     for anc in ancestor_docnames:
         if anc == book_root:
@@ -828,7 +828,7 @@ def resolve_book_context(
         seen_crumb_dirs.add(anc_dir)
         crumb_docnames.append(anc)
 
-    book_breadcrumbs: List[Dict[str, str]] = []
+    book_breadcrumbs: list[dict[str, str]] = []
     prev_crumb_label = ""
     for anc in crumb_docnames:
         anc_meta = _get_doc_metadata(env, anc)
@@ -844,8 +844,8 @@ def resolve_book_context(
         prev_crumb_label = raw_label
         book_breadcrumbs.append({"docname": anc, "title": raw_label})
 
-    if doctree is not None and nodes is not None and hasattr(doctree, "traverse"):
-        for node in list(doctree.traverse(nodes.container)):
+    if doctree is not None and nodes is not None and hasattr(doctree, "findall"):
+        for node in list(doctree.findall(nodes.container)):
             if "track-nav" in node.get("classes", []) and node.parent is not None:
                 node.parent.remove(node)
 
@@ -928,7 +928,7 @@ def _render_mathml_fallback(latex_str: str, inline: bool = True) -> str:
         return f'<{tag} class="math-fallback"><em>{_html.escape(fallback)}</em></{tag}>'
 
 
-def filter_epub_book_sources(app: Any, docname: str, source: List[str]) -> None:
+def filter_epub_book_sources(app: Any, docname: str, source: list[str]) -> None:
     """Clean up non-book editorial references in source RST when building an EPUB."""
     if getattr(getattr(app, "builder", None), "name", "") != "epub" or not source:
         return
@@ -942,10 +942,10 @@ def filter_epub_book_sources(app: Any, docname: str, source: List[str]) -> None:
             r"^\* :ref:`[^`]*<(?:agent-chronicle|scan-inventory)>`\s*$\n?",
             "",
             text,
-            flags=re.M,
+            flags=re.MULTILINE,
         )
-        text = re.sub(r"^[ \t]+(?:agent-chronicle|scan-inventory)\s*$\n?", "", text, flags=re.M)
-        text = re.sub(r"^[ \t]+:hidden:\s*$\n?", "", text, flags=re.M)
+        text = re.sub(r"^[ \t]+(?:agent-chronicle|scan-inventory)\s*$\n?", "", text, flags=re.MULTILINE)
+        text = re.sub(r"^[ \t]+:hidden:\s*$\n?", "", text, flags=re.MULTILINE)
         text = text.replace(
             "Apparatus & Editorial Documentation\n-----------------------------------",
             "Critical Apparatus\n------------------",
@@ -974,7 +974,7 @@ def resolve_book_doctree(app: Any, doctree: Any, fromdocname: str) -> None:
 
     # 1. Consolidate standalone target nodes immediately preceding footnote nodes
     # so Docutils groups all chapter footnotes into a single <aside class="footnote-list">
-    for fn_node in list(doctree.traverse(nodes.footnote)):
+    for fn_node in list(doctree.findall(nodes.footnote)):
         parent = fn_node.parent
         if parent is None:
             continue
@@ -992,8 +992,8 @@ def resolve_book_doctree(app: Any, doctree: Any, fromdocname: str) -> None:
     if env is not None and hasattr(doctree, "findall"):
         doc_meta = env.metadata.setdefault(fromdocname, {}) if hasattr(env, "metadata") else {}
         fm_folio = str(doc_meta.get("folio") or "").strip()
-        collected_folios: List[Dict[str, str]] = []
-        seen_fids: Set[str] = set()
+        collected_folios: list[dict[str, str]] = []
+        seen_fids: set[str] = set()
         for el in doctree.findall(nodes.Element):
             if el.__class__.__name__ == "folio_node":
                 el_fid = str(el.get("folio_id") or "").strip()
@@ -1017,7 +1017,7 @@ def resolve_book_doctree(app: Any, doctree: Any, fromdocname: str) -> None:
         return
 
     # 2. Rewrite relative .html concordance back-links to .xhtml and mark internal=True
-    for ref_node in list(doctree.traverse(nodes.reference)):
+    for ref_node in list(doctree.findall(nodes.reference)):
         refuri = ref_node.get("refuri", "")
         if refuri and not refuri.startswith(("http://", "https://", "mailto:", "ftp://", "data:")):
             if ".html" in refuri:
@@ -1026,22 +1026,22 @@ def resolve_book_doctree(app: Any, doctree: Any, fromdocname: str) -> None:
 
     # 3. Convert inline and display math nodes to native EPUB 3 MathML
     if hasattr(nodes, "math"):
-        for math_node in list(doctree.traverse(nodes.math)):
+        for math_node in list(doctree.findall(nodes.math)):
             if math_node.parent is not None:
                 mml = _render_mathml_fallback(math_node.astext(), inline=True)
                 raw_node = nodes.raw("", mml, format="html")
                 math_node.parent.replace(math_node, raw_node)
 
     if hasattr(nodes, "math_block"):
-        for mb_node in list(doctree.traverse(nodes.math_block)):
+        for mb_node in list(doctree.findall(nodes.math_block)):
             if mb_node.parent is not None:
                 mml = _render_mathml_fallback(mb_node.astext(), inline=False)
                 raw_node = nodes.raw("", f'<div class="math-block">{mml}</div>\n', format="html")
                 mb_node.parent.replace(mb_node, raw_node)
 
 
-def resolve_epub_missing_reference(app: Any, env: Any, node: Any, contnode: Any) -> Optional[Any]:
-    """Gracefully degrade excluded website references (e.g. about-*) to plain text in EPUB builds."""
+def resolve_epub_missing_reference(app: Any, env: Any, node: Any, contnode: Any) -> Any | None:
+    """Gracefully degrade excluded website references (e.g. ``about-*``) to plain text in EPUB builds."""
     if getattr(getattr(app, "builder", None), "name", "") == "epub":
         return contnode
     return None
@@ -1050,7 +1050,7 @@ def resolve_epub_missing_reference(app: Any, env: Any, node: Any, contnode: Any)
 def _build_epub_tracks_bar_html(
     app: Any,
     pagename: str,
-    book_ctx: Dict[str, Any],
+    book_ctx: dict[str, Any],
 ) -> str:
     """Build an in-page Track & Apparatus navigation bar for EPUB 3 pages."""
     import html as _html
@@ -1060,17 +1060,17 @@ def _build_epub_tracks_bar_html(
         return ""
 
     env = getattr(app, "env", None)
-    found_docs: Set[str] = set(getattr(env, "found_docs", set())) if env else set()
+    found_docs: set[str] = set(getattr(env, "found_docs", set())) if env else set()
     book_root = book_ctx.get("book_root") or getattr(app.config, "master_doc", "index")
 
     if pagename == book_root:
         return ""
 
     tracks = book_ctx.get("book_tracks", [])
-    parts_html: List[str] = []
+    parts_html: list[str] = []
 
     if tracks:
-        track_items: List[str] = []
+        track_items: list[str] = []
         for tr in tracks:
             label = _html.escape(str(tr["label"]))
             if tr.get("active"):
@@ -1094,7 +1094,7 @@ def _build_epub_tracks_bar_html(
     bib_label = _html.escape(str(page_meta.get("bibliography_label") or root_meta.get("bibliography_label") or "Bibliography"))
     glossary_label = _html.escape(str(page_meta.get("glossary_label") or root_meta.get("glossary_label") or "Glossary"))
 
-    util_links: List[str] = []
+    util_links: list[str] = []
     if book_root in found_docs and pagename != book_root:
         toc_uri = _html.escape(builder.get_relative_uri(pagename, book_root), quote=True)
         util_links.append(f'<a class="book-track-item book-util-link" href="{toc_uri}">{toc_label}</a>')
@@ -1137,7 +1137,7 @@ def _enhance_epub_body_html(
     app: Any,
     pagename: str,
     body_html: str,
-    book_ctx: Dict[str, Any],
+    book_ctx: dict[str, Any],
 ) -> str:
     """Enhance rendered HTML body for EPUB 3 / Thorium Reader."""
     if not body_html:
@@ -1184,7 +1184,7 @@ def _enhance_epub_body_html(
             r'(<span id="((?:caput-\d+|appendix)-'
             + active_key
             + r'-s[^"]+)"></span>\s*<h([2-6])[^>]*>)(.*?)(</h\3>)',
-            flags=re.S,
+            flags=re.DOTALL,
         )
 
         def _add_sec_counterpart(m: re.Match) -> str:
@@ -1220,7 +1220,7 @@ def _enhance_epub_body_html(
                 r"\1" + tracks_bar.replace("\\", "\\\\"),
                 body_html,
                 count=1,
-                flags=re.S,
+                flags=re.DOTALL,
             )
         elif "</h1>" in body_html:
             body_html = body_html.replace("</h1>", "</h1>\n" + tracks_bar, 1)
@@ -1230,7 +1230,7 @@ def _enhance_epub_body_html(
     return body_html
 
 
-_AUX_TRACK_BASENAMES: Set[str] = {
+_AUX_TRACK_BASENAMES: set[str] = {
     "video",
     "code",
     "lines",
@@ -1250,7 +1250,7 @@ _AUX_TRACK_BASENAMES: Set[str] = {
     "book_title",
 }
 
-_AUX_TRACK_PATTERNS: List[re.Pattern[str]] = [
+_AUX_TRACK_PATTERNS: list[re.Pattern[str]] = [
     re.compile(
         r"^.+[._-](?:video|code|lines|relations|heath|commentary|summary|notes|folio|el|grc|la|de|fr|it|da)$"
     ),
@@ -1258,7 +1258,7 @@ _AUX_TRACK_PATTERNS: List[re.Pattern[str]] = [
     re.compile(r"^title-(?:el|grc|la|de|fr|it|da)$"),
 ]
 
-_COMPANION_AUTO_TOCTREE_STEMS: Tuple[str, ...] = (
+_COMPANION_AUTO_TOCTREE_STEMS: tuple[str, ...] = (
     "el",
     "grc",
     "la",
@@ -1279,7 +1279,7 @@ _COMPANION_AUTO_TOCTREE_STEMS: Tuple[str, ...] = (
     "title-da",
 )
 
-_OUTLINE_SKIP_BASENAMES: Set[str] = {
+_OUTLINE_SKIP_BASENAMES: set[str] = {
     "bibliography",
     "glossary",
     "persons",
@@ -1304,7 +1304,7 @@ def _is_auxiliary_track_doc(env: Any, docname: str) -> bool:
     if str(meta.get("type", "")).strip().lower() in (_AUX_TRACK_BASENAMES | {"greek", "translation"}):
         return True
     # Legacy bare-stem original track (e.g., Hoenen `caput-1/caput-1` when `caput-1/caput-1-en` exists)
-    found_docs: Set[str] = set(getattr(env, "found_docs", set()))
+    found_docs: set[str] = set(getattr(env, "found_docs", set()))
     if found_docs and basename != "index":
         doc_dir = os.path.dirname(docname)
         en_hyphen = f"{doc_dir}/{basename}-en" if doc_dir else f"{basename}-en"
@@ -1314,7 +1314,7 @@ def _is_auxiliary_track_doc(env: Any, docname: str) -> bool:
     return False
 
 
-def _update_book_prev_next(app: Any, pagename: str, context: Dict[str, Any]) -> None:
+def _update_book_prev_next(app: Any, pagename: str, context: dict[str, Any]) -> None:
     """Adjust `prev` and `next` links in `context` so sequential navigation steps through
     primary book elements and preserves the active companion track when available.
     """
@@ -1322,12 +1322,12 @@ def _update_book_prev_next(app: Any, pagename: str, context: Dict[str, Any]) -> 
     env = getattr(app, "env", None)
     if builder is None or env is None:
         return
-    relations: Optional[Dict[str, List[Optional[str]]]] = getattr(builder, "relations", None)
+    relations: dict[str, list[str | None]] | None = getattr(builder, "relations", None)
     if not relations or not isinstance(relations, dict):
         return
 
     cur_tracks = detect_companion_tracks(env, pagename)
-    active_track_key: Optional[str] = None
+    active_track_key: str | None = None
     for tr in cur_tracks:
         if tr.get("active") or tr.get("docname") == pagename:
             active_track_key = tr.get("key")
@@ -1335,7 +1335,7 @@ def _update_book_prev_next(app: Any, pagename: str, context: Dict[str, Any]) -> 
 
     start_doc = pagename
     if _is_auxiliary_track_doc(env, pagename):
-        resolved_primary: Optional[str] = None
+        resolved_primary: str | None = None
         for tr in cur_tracks:
             cand_doc = tr.get("docname")
             if cand_doc and cand_doc in relations and not _is_auxiliary_track_doc(env, cand_doc):
@@ -1352,9 +1352,9 @@ def _update_book_prev_next(app: Any, pagename: str, context: Dict[str, Any]) -> 
     if start_doc not in relations:
         return
 
-    def _find_non_aux(initial_doc: Optional[str], direction_idx: int) -> Optional[str]:
+    def _find_non_aux(initial_doc: str | None, direction_idx: int) -> str | None:
         cur = initial_doc
-        visited: Set[str] = {start_doc}
+        visited: set[str] = {start_doc}
         while cur and cur not in visited:
             visited.add(cur)
             if not _is_auxiliary_track_doc(env, cur):
@@ -1364,9 +1364,9 @@ def _update_book_prev_next(app: Any, pagename: str, context: Dict[str, Any]) -> 
         return None
 
     cur_basename = os.path.basename(pagename)
-    found_docs: Set[str] = set(getattr(env, "found_docs", set()))
+    found_docs: set[str] = set(getattr(env, "found_docs", set()))
 
-    def _make_link(target_doc: Optional[str]) -> Optional[Dict[str, str]]:
+    def _make_link(target_doc: str | None) -> dict[str, str] | None:
         if not target_doc:
             return None
         link_doc = target_doc
@@ -1412,8 +1412,8 @@ def resolve_page_breadcrumbs(
     app: Any,
     env: Any,
     pagename: str,
-    context: Dict[str, Any],
-) -> Dict[str, Any]:
+    context: dict[str, Any],
+) -> dict[str, Any]:
     """Build unified section/book-anchored `page_breadcrumbs` and separate `provenance_badges` across all page types."""
     master_doc = getattr(getattr(env, "config", None), "master_doc", "index")
     if pagename == master_doc:
@@ -1424,20 +1424,20 @@ def resolve_page_breadcrumbs(
             "section_root_title": "",
         }
 
-    found_docs: Set[str] = set(getattr(env, "found_docs", set()))
+    found_docs: set[str] = set(getattr(env, "found_docs", set()))
     is_book = bool(context.get("is_book_page"))
-    crumbs: List[Dict[str, Any]] = []
-    badges: List[Dict[str, Any]] = []
+    crumbs: list[dict[str, Any]] = []
+    badges: list[dict[str, Any]] = []
     section_root_doc = master_doc
     section_root_title = ""
 
     # Gather relation-based ancestor chain from Sphinx `collect_relations` (excluding master_doc)
-    rel_ancestors: List[str] = []
+    rel_ancestors: list[str] = []
     if hasattr(env, "collect_relations"):
         try:
             relations = env.collect_relations()
             cur_p = relations.get(pagename, [None])[0] if pagename in relations else None
-            seen_rel: Set[str] = set()
+            seen_rel: set[str] = set()
             while cur_p and cur_p != master_doc and cur_p not in seen_rel:
                 seen_rel.add(cur_p)
                 rel_ancestors.append(cur_p)
@@ -1475,7 +1475,7 @@ def resolve_page_breadcrumbs(
 
             # 2. Intermediate container crumbs (merging book_breadcrumbs + relation ancestors after book_root)
             existing_crumbs = list(context.get("book_breadcrumbs") or [])
-            seen_dirs: Set[str] = {
+            seen_dirs: set[str] = {
                 os.path.dirname(book_root) if os.path.basename(book_root) == "index" else book_root
             }
             doc_dir = os.path.dirname(pagename)
@@ -1516,7 +1516,7 @@ def resolve_page_breadcrumbs(
             )
 
             # Add relation ancestors that sit below book_root and above current unit
-            merged_anc_docs: List[str] = [c["docname"] for c in existing_crumbs if c.get("docname")]
+            merged_anc_docs: list[str] = [c["docname"] for c in existing_crumbs if c.get("docname")]
             for ranc in rel_ancestors:
                 if ranc == book_root or ranc == pagename or ranc == primary_track_doc:
                     continue
@@ -1577,7 +1577,7 @@ def resolve_page_breadcrumbs(
     else:
         # Non-book pages (About, People, Usage, Modules, Log, Demos, etc.)
         parts = pagename.split("/")
-        anc_candidates: List[str] = []
+        anc_candidates: list[str] = []
         for i in range(1, len(parts)):
             prefix = "/".join(parts[:i])
             for cand in (f"{prefix}/index", prefix):
@@ -1588,7 +1588,7 @@ def resolve_page_breadcrumbs(
                 anc_candidates.append(ranc)
         anc_candidates.sort(key=lambda d: (d.count("/"), len(d)))
 
-        seen_nonbook_dirs: Set[str] = set()
+        seen_nonbook_dirs: set[str] = set()
         for anc_doc in anc_candidates:
             anc_dir = os.path.dirname(anc_doc) if os.path.basename(anc_doc) == "index" else anc_doc
             if anc_dir in seen_nonbook_dirs:
@@ -1670,7 +1670,7 @@ def _is_book_subtree_source(srcdir: str, docname: str, source_text: str) -> bool
     return False
 
 
-def inject_companion_tracks_toctree(app: Any, docname: str, source: List[str]) -> None:
+def inject_companion_tracks_toctree(app: Any, docname: str, source: list[str]) -> None:
     """Automatically register bare sibling companion tracks into a hidden toctree on book `index.rst` files.
 
     Eliminates manual hidden `.. toctree::` boilerplate for `la.rst`, `el.rst`, `de.rst`,
@@ -1693,7 +1693,7 @@ def inject_companion_tracks_toctree(app: Any, docname: str, source: List[str]) -
         return
 
     # Collect existing toctree entries already listed in this file
-    existing_entries: Set[str] = set()
+    existing_entries: set[str] = set()
     in_toc = False
     toc_indent = 0
     for line in text.splitlines():
@@ -1713,7 +1713,7 @@ def inject_companion_tracks_toctree(app: Any, docname: str, source: List[str]) -
             if not s.startswith(":"):
                 existing_entries.add(s.lstrip("/"))
 
-    missing: List[str] = []
+    missing: list[str] = []
     for stem in _COMPANION_AUTO_TOCTREE_STEMS:
         if os.path.isfile(os.path.join(abs_dir, f"{stem}.rst")) and stem not in existing_entries:
             missing.append(stem)
@@ -1723,10 +1723,10 @@ def inject_companion_tracks_toctree(app: Any, docname: str, source: List[str]) -
         source[0] = text.rstrip() + block
 
 
-def discover_book_roots(env: Any) -> List[str]:
+def discover_book_roots(env: Any) -> list[str]:
     """Return sorted outermost Book Root docnames in `env.found_docs`."""
-    found_docs: Set[str] = set(getattr(env, "found_docs", set()))
-    candidates: List[str] = []
+    found_docs: set[str] = set(getattr(env, "found_docs", set()))
+    candidates: list[str] = []
     for doc in sorted(found_docs):
         if os.path.basename(doc).startswith("title-"):
             continue
@@ -1738,10 +1738,10 @@ def discover_book_roots(env: Any) -> List[str]:
 
     # Sort shallowest first so outermost book roots suppress accidental nested :book_title: pages
     candidates.sort(key=lambda d: (d.count("/"), d))
-    roots: List[str] = []
-    root_prefixes: List[str] = []
+    roots: list[str] = []
+    root_prefixes: list[str] = []
     for doc in candidates:
-        doc_dir = doc[:-6] if doc.endswith("/index") else doc
+        doc_dir = doc.removesuffix("/index")
         if any(doc_dir.startswith(pref + "/") for pref in root_prefixes if pref):
             continue
         roots.append(doc)
@@ -1766,20 +1766,20 @@ def _is_outline_skip_doc(env: Any, docname: str, book_root: str) -> bool:
     return False
 
 
-def build_book_outline_tree(env: Any, book_root: str) -> List[Dict[str, Any]]:
+def build_book_outline_tree(env: Any, book_root: str) -> list[dict[str, Any]]:
     """Build a recursive structural outline tree starting from `book_root` via Sphinx toctree_includes."""
-    toctree_includes: Dict[str, List[str]] = getattr(env, "toctree_includes", {}) or {}
-    found_docs: Set[str] = set(getattr(env, "found_docs", set()))
-    visited: Set[str] = {book_root}
+    toctree_includes: dict[str, list[str]] = getattr(env, "toctree_includes", {}) or {}
+    found_docs: set[str] = set(getattr(env, "found_docs", set()))
+    visited: set[str] = {book_root}
 
     book_dir = os.path.dirname(book_root)
     book_prefix = f"{book_dir}/" if book_dir else ""
 
-    def _walk(parent_doc: str, depth: int = 0) -> List[Dict[str, Any]]:
+    def _walk(parent_doc: str, depth: int = 0) -> list[dict[str, Any]]:
         if depth > 8:
             return []
         raw_children = list(toctree_includes.get(parent_doc, []))
-        nodes_out: List[Dict[str, Any]] = []
+        nodes_out: list[dict[str, Any]] = []
         for child in raw_children:
             if child in visited:
                 continue
@@ -1812,7 +1812,7 @@ def build_book_outline_tree(env: Any, book_root: str) -> List[Dict[str, Any]]:
     return _walk(book_root, 0)
 
 
-def _count_outline_nodes(tree: List[Dict[str, Any]]) -> int:
+def _count_outline_nodes(tree: list[dict[str, Any]]) -> int:
     total = 0
     for item in tree:
         total += 1 + _count_outline_nodes(item.get("children", []))
@@ -1822,7 +1822,7 @@ def _count_outline_nodes(tree: List[Dict[str, Any]]) -> int:
 def _render_outline_nodes_html(
     builder: Any,
     fromdocname: str,
-    tree: List[Dict[str, Any]],
+    tree: list[dict[str, Any]],
     depth: int = 0,
 ) -> str:
     """Render a recursive Book Outline tree as clean semantic nested HTML."""
@@ -1831,7 +1831,7 @@ def _render_outline_nodes_html(
     if not tree:
         return ""
     cls = "book-outline-list" if depth == 0 else "book-outline-sublist"
-    parts: List[str] = [f'<ul class="{cls}" data-depth="{depth}">']
+    parts: list[str] = [f'<ul class="{cls}" data-depth="{depth}">']
     for item in tree:
         docname = item["docname"]
         title = _html.escape(str(item.get("title") or docname))
@@ -1854,7 +1854,7 @@ def _render_outline_nodes_html(
             parts.append('<span class="book-outline-dot" aria-hidden="true">&middot;</span>')
         parts.append(f'<a class="book-outline-title" href="{href}">{title}</a>')
         if len(tracks) > 1:
-            t_links: List[str] = []
+            t_links: list[str] = []
             for tr in tracks:
                 tr_href = _html.escape(builder.get_relative_uri(fromdocname, tr["docname"]), quote=True)
                 tr_lbl = _html.escape(str(tr["label"]))
@@ -1877,8 +1877,8 @@ else:  # pragma: no cover
 
 
 try:
-    from sphinx.util.docutils import SphinxDirective
     from docutils.parsers.rst import directives as _rst_directives
+    from sphinx.util.docutils import SphinxDirective
 
     class BookOutlineDirective(SphinxDirective):
         """Directive `.. book-outline::` embedding the full nested outline of the current book."""
@@ -1888,7 +1888,7 @@ try:
             "title": _rst_directives.unchanged,
         }
 
-        def run(self) -> List[Any]:
+        def run(self) -> list[Any]:
             node = PendingBookOutline()
             node["title"] = self.options.get("title", "")
             return [node]
@@ -1923,10 +1923,10 @@ def generate_book_outline_pages(app: Any) -> Any:
         return
 
     env = app.env
-    found_docs: Set[str] = set(getattr(env, "found_docs", set()))
+    found_docs: set[str] = set(getattr(env, "found_docs", set()))
     outdir = getattr(builder, "outdir", None)
     roots = discover_book_roots(env)
-    cache: Dict[str, List[Dict[str, Any]]] = {}
+    cache: dict[str, list[dict[str, Any]]] = {}
 
     for book_root in roots:
         tree = build_book_outline_tree(env, book_root)
@@ -2004,9 +2004,9 @@ def setup_book_page_context(
     app: Any,
     pagename: str,
     templatename: str,
-    context: Dict[str, Any],
-    doctree: Optional[nodes.document],
-) -> Optional[str]:
+    context: dict[str, Any],
+    doctree: nodes.document | None,
+) -> str | None:
     """Sphinx `html-page-context` hook to inject Book Codex, breadcrumbs, and social `<head>` context."""
     # Preserve pre-built context on generated Book Outline pages
     if context.get("is_outline_page"):
@@ -2055,7 +2055,7 @@ def _register_epub_graphviz(app: Any) -> None:
     app.add_node(graphviz, override=True, epub=(html_visit_graphviz, None))
 
 
-def setup(app: Any) -> Dict[str, Any]:
+def setup(app: Any) -> dict[str, Any]:
     """Register the book subtree inheritance, full-book outline, and EPUB 3 hooks with Sphinx."""
     if nodes is not None:
         app.add_node(PendingBookOutline, override=True)

@@ -148,9 +148,9 @@ Module Contents
    Aggregate recorded role occurrences on `env-updated` with zero doctree unpickling.
 
 
-.. py:function:: render_backlinks_html(builder: Any, fromdocname: str, occurrences: list[RoleOccurrence], *, title: str = 'Occurrences in This Work', extra_class: str = '') -> str
+.. py:function:: render_backlinks_html(builder: Any, fromdocname: str, occurrences: list[RoleOccurrence], *, env: Any = None, title: str = 'Occurrences in This Work', extra_class: str = '') -> str
 
-   Render Hoenen-style passage backlinks grouped by `(base_group, index_in_doc)` with paired tracks.
+   Render clean per-section passage backlinks, always linking to the English (default) page.
 
 
 .. py:function:: process_bibliography_nodes(app: Any, doctree: docutils.nodes.document, fromdocname: str) -> None

@@ -6,13 +6,12 @@ import html
 import json
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 from docutils import nodes
 from docutils.parsers.rst import Directive, directives
 from docutils.writers._html_base import HTMLTranslator as BaseHTMLTranslator
 from docutils.writers.html5_polyglot import HTMLTranslator as HTML5Translator
-
 
 VALID_BOOKS = {
     "I",
@@ -33,7 +32,7 @@ VALID_BOOKS = {
 }
 
 
-def _get_current_book(env: Any) -> Optional[str]:
+def _get_current_book(env: Any) -> str | None:
     """Infer current Euclid book Roman numeral from Sphinx BuildEnvironment."""
     if not env:
         return None
@@ -49,8 +48,8 @@ def _get_current_book(env: Any) -> Optional[str]:
 
 
 def infer_justification_target(
-    display: str, current_book: Optional[str] = None
-) -> Optional[str]:
+    display: str, current_book: str | None = None
+) -> str | None:
     """Infer canonical target ID(s) from justification display text when <target> is omitted."""
     s = (display or "").strip()
     if s.startswith("[") and s.endswith("]"):
@@ -88,7 +87,7 @@ def infer_justification_target(
     if m_def_bare:
         return f"{bk_default}.def.{m_def_bare.group(1)}"
 
-    results: List[str] = []
+    results: list[str] = []
     pat = re.compile(
         r"\b([IVXLCDM]+)\.\s*(?:(Def\.?)\s*(\d+)|(\d+)(?:\s*(?:,|and|or)\s*(\d+))?)",
         re.IGNORECASE,
@@ -109,8 +108,8 @@ def infer_justification_target(
 
 
 def parse_justification_arg(
-    raw_arg: str, current_book: Optional[str] = None
-) -> Tuple[str, Optional[str]]:
+    raw_arg: str, current_book: str | None = None
+) -> tuple[str, str | None]:
     """Parse a justification string into (display_text, target_id).
 
     Supports forms:
@@ -140,7 +139,7 @@ def parse_justification_arg(
     return text, infer_justification_target(text, current_book=current_book)
 
 
-def _resolve_justification_href(translator: Any, target: str) -> Optional[str]:
+def _resolve_justification_href(translator: Any, target: str) -> str | None:
     """Resolve a canonical justification target (or comma-separated list) to a relative or intersphinx href."""
     if translator is None or not target:
         return None
@@ -162,7 +161,7 @@ def _resolve_justification_href(translator: Any, target: str) -> Optional[str]:
 
     named_invs = getattr(env, "intersphinx_named_inventory", {}) or {}
     main_inv = getattr(env, "intersphinx_inventory", {}) or {}
-    inv_search_list: List[Dict[str, Any]] = []
+    inv_search_list: list[dict[str, Any]] = []
     for inv_name in ("euclid", "elements"):
         if inv_name in named_invs and isinstance(named_invs[inv_name], dict):
             inv_search_list.append(named_invs[inv_name])
@@ -184,8 +183,8 @@ def _resolve_justification_href(translator: Any, target: str) -> Optional[str]:
 
         # 1. Resolve against local std domain labels first
         for sk in search_keys:
-            target_docname: Optional[str] = None
-            label_id: Optional[str] = None
+            target_docname: str | None = None
+            label_id: str | None = None
             if sk in anonlabels:
                 target_docname, label_id = anonlabels[sk]
             elif sk in labels:
@@ -225,7 +224,7 @@ def truncate_enunciation(text: str, max_chars: int = 180) -> str:
     return f"{cut}…"
 
 
-def _load_book_enunciations(env: Any, book_slug: str) -> Dict[str, Tuple[str, str]]:
+def _load_book_enunciations(env: Any, book_slug: str) -> dict[str, tuple[str, str]]:
     """Load and cache enunciations.json for a book (mapping lowercase id -> (canonical_id, text)),
     including fallback Euclid enunciations from sibling euclid/resources/heath/enunciations.json.
     """
@@ -238,7 +237,7 @@ def _load_book_enunciations(env: Any, book_slug: str) -> Dict[str, Tuple[str, st
     if book_slug in cache:
         return cache[book_slug]
 
-    registry: Dict[str, Tuple[str, str]] = {}
+    registry: dict[str, tuple[str, str]] = {}
     if env is not None:
         srcdir = Path(getattr(env, "srcdir", "."))
         euclid_fallbacks = [
@@ -283,7 +282,7 @@ def _load_book_enunciations(env: Any, book_slug: str) -> Dict[str, Tuple[str, st
 
 def _lookup_single_enunciation(
     env: Any, book_slug: str, cand: str, max_chars: int = 180
-) -> Optional[str]:
+) -> str | None:
     """Look up a single canonical Euclid ID in the enunciations registry or Sphinx metadata."""
     key = (cand or "").strip().lower()
     if not key:
@@ -311,7 +310,7 @@ def _lookup_single_enunciation(
 
 def _resolve_justification_tooltip(
     translator: Any, target: str, max_chars: int = 180
-) -> Optional[str]:
+) -> str | None:
     """Resolve a canonical justification target (or comma-separated list) to a truncated enunciation tooltip."""
     if not target:
         return None
@@ -320,7 +319,7 @@ def _resolve_justification_tooltip(
     current_docname = getattr(builder, "current_docname", "") or ""
     first_seg = current_docname.split("/")[0] if "/" in current_docname else "heath"
 
-    parts: List[str] = []
+    parts: list[str] = []
     for cand in (t.strip() for t in target.split(",") if t.strip()):
         resolved = _lookup_single_enunciation(env, first_seg, cand, max_chars=max_chars)
         parts.append(resolved if resolved else cand)
@@ -328,7 +327,7 @@ def _resolve_justification_tooltip(
 
 
 def format_justification_html(
-    display: str, target: Optional[str] = None, translator: Any = None
+    display: str, target: str | None = None, translator: Any = None
 ) -> str:
     """Render an <a class="justification"> or <span class="justification"> HTML fragment."""
     esc_display = html.escape(display)
@@ -346,7 +345,7 @@ def format_justification_html(
             rule_parts = [p.strip() for p in rule_str.split(",") if p.strip()]
             if len(rule_parts) != len(candidates):
                 rule_parts = [rule_str] if rule_str else candidates
-            rendered_rules: List[str] = []
+            rendered_rules: list[str] = []
             for idx, r_part in enumerate(rule_parts):
                 cand = candidates[idx] if idx < len(candidates) else candidates[0]
                 esc_r = html.escape(r_part)
@@ -375,7 +374,7 @@ def format_justification_html(
             disp_parts = []
 
         if len(candidates) > 1 and len(disp_parts) == len(candidates):
-            rendered_items: List[str] = []
+            rendered_items: list[str] = []
             for d_part, cand in zip(disp_parts, candidates):
                 esc_d = html.escape(d_part)
                 esc_cand = html.escape(cand, quote=True)
@@ -411,7 +410,7 @@ def format_justification_html(
     return f'<span class="justification">{esc_display}</span>'
 
 
-def record_dependency(env: Any, target: Optional[str]) -> None:
+def record_dependency(env: Any, target: str | None) -> None:
     """Record a logical dependency target in the Sphinx build environment."""
     if not env or not target:
         return
@@ -477,7 +476,7 @@ def _visit_single_or_multi_block(
     node: nodes.Element,
     base_class: str,
     prefix_html: str = "",
-    extra_attrs: Optional[Dict[str, str]] = None,
+    extra_attrs: dict[str, str] | None = None,
 ) -> None:
     """Render a semantic block as <div class="...">, unwrapping single paragraphs for clean typography."""
     classes = [base_class] + list(node.get("classes", []))
@@ -567,7 +566,7 @@ def visit_step_node(self: Any, node: nodes.Element) -> None:
     badge_label = "∴" if step_kind == "conclude" else step_kind
     badge_title = ' title="conclude"' if step_kind == "conclude" else ""
     badge_html = f'<span class="geom-step-badge geom-badge-{html.escape(step_kind, quote=True)}"{badge_title}>{html.escape(badge_label)}</span> '
-    extra: Dict[str, str] = {"data-step-kind": step_kind}
+    extra: dict[str, str] = {"data-step-kind": step_kind}
     if node.get("assert_equal"):
         extra["data-assert-equal"] = node["assert_equal"]
     _visit_single_or_multi_block(
@@ -639,7 +638,7 @@ def depart_scholium_node(self: Any, node: nodes.Element) -> None:
     _depart_container_block(self, node)
 
 
-def _resolve_folio_png_url(translator: Any, folio_id: str) -> Optional[str]:
+def _resolve_folio_png_url(translator: Any, folio_id: str) -> str | None:
     """Resolve a folio ID to its primary-source scan or text-locus URL."""
     from ..folio_links import resolve_folio_url
 
@@ -663,7 +662,7 @@ def format_folio_display(
     raw_page: str = "",
     *,
     masthead: bool = False,
-) -> Tuple[str, str]:
+) -> tuple[str, str]:
     """Return ``(visible_label, hover_title)`` for a folio milestone or masthead badge.
 
     Strips redundant ``<edition_slug>:`` book prefixes (readers already know which
@@ -745,7 +744,6 @@ def visit_folio_node(self: Any, node: nodes.Element) -> None:
 
 def depart_folio_node(self: Any, node: nodes.Element) -> None:
     """HTML departure visitor for folio_node."""
-    pass
 
 
 class DualModeDirective(Directive):
@@ -768,7 +766,7 @@ class EnunciationDirective(DualModeDirective):
         "name": directives.unchanged,
     }
 
-    def run(self) -> List[nodes.Node]:
+    def run(self) -> list[nodes.Node]:
         """Parse enunciation body and register excerpt in Sphinx metadata if available."""
         node = enunciation_node()
         node["classes"] = list(self.options.get("class", []))
@@ -799,7 +797,7 @@ class AssertionDirective(DualModeDirective):
         "assert": directives.unchanged,
     }
 
-    def run(self) -> List[nodes.Node]:
+    def run(self) -> list[nodes.Node]:
         """Parse assertion body, optional justification argument, and record dependency."""
         node = self.node_class()
         node["classes"] = list(self.options.get("class", []))
@@ -858,7 +856,7 @@ class StepDirective(DualModeDirective):
         "assert": directives.unchanged,
     }
 
-    def run(self) -> List[nodes.Node]:
+    def run(self) -> list[nodes.Node]:
         """Parse pseudocode step kind, optional justification, and body."""
         node = step_node()
         node["classes"] = list(self.options.get("class", []))
@@ -912,7 +910,7 @@ class QedDirective(DualModeDirective):
         "name": directives.unchanged,
     }
 
-    def run(self) -> List[nodes.Node]:
+    def run(self) -> list[nodes.Node]:
         """Parse Q.E.D. / Q.E.F. conclusion block."""
         node = qed_node()
         node["classes"] = list(self.options.get("class", []))
@@ -940,7 +938,7 @@ class _SemanticBlockDirective(DualModeDirective):
         "name": directives.unchanged,
     }
 
-    def run(self) -> List[nodes.Node]:
+    def run(self) -> list[nodes.Node]:
         """Parse semantic container block."""
         node = self.node_class()
         node["classes"] = list(self.options.get("class", []))
@@ -983,7 +981,7 @@ class FolioDirective(DualModeDirective):
         "class": directives.class_option,
     }
 
-    def run(self) -> List[nodes.Node]:
+    def run(self) -> list[nodes.Node]:
         """Create folio milestone node."""
         folio_id = self.arguments[0].strip()
         page = (self.options.get("page") or "").strip()
@@ -1018,7 +1016,7 @@ class SignatureDirective(DualModeDirective):
         "kind": directives.unchanged,
     }
 
-    def run(self) -> List[nodes.Node]:
+    def run(self) -> list[nodes.Node]:
         """Parse formal signature contract block."""
         node = signature_node()
         node["classes"] = list(self.options.get("class", []))
@@ -1074,7 +1072,7 @@ class CollapseDirective(DualModeDirective):
         "open": directives.flag,
     }
 
-    def run(self) -> List[nodes.Node]:
+    def run(self) -> list[nodes.Node]:
         """Parse collapsible <details> section."""
         node = collapse_node()
         node["classes"] = list(self.options.get("class", []))
@@ -1118,7 +1116,7 @@ _DIRECTIVES = {
 
 from docutils.parsers.rst import states as rst_states
 
-FIXED_SECTION_LEVELS: Dict[str, int] = {
+FIXED_SECTION_LEVELS: dict[str, int] = {
     "=": 1,
     "-": 2,
     "~": 3,
@@ -1172,7 +1170,7 @@ def _fixed_check_subsection(self: Any, source: str, style: Any, lineno: int) -> 
     return True
 
 
-def _fixed_new_subsection(self: Any, title: str, lineno: int, messages: List[Any]) -> None:
+def _fixed_new_subsection(self: Any, title: str, lineno: int, messages: list[Any]) -> None:
     """Attach fixed_level and adornment_char metadata to newly created section nodes."""
     _ORIG_NEW_SUBSECTION(self, title, lineno, messages)
     fixed_level = getattr(self.memo, "_current_fixed_level", None)
@@ -1185,7 +1183,7 @@ def _fixed_new_subsection(self: Any, title: str, lineno: int, messages: List[Any
             self.parent["classes"].append(cls_name)
 
 
-def _fixed_section_title_tags(self: Any, node: nodes.Element) -> Tuple[str, str]:
+def _fixed_section_title_tags(self: Any, node: nodes.Element) -> tuple[str, str]:
     """Emit <h1..h6> tag matching the section's fixed underline character level."""
     fixed_level = node.parent.get("fixed_level") if isinstance(node.parent, nodes.section) else None
     if fixed_level is not None:
@@ -1201,7 +1199,7 @@ def _fixed_section_title_tags(self: Any, node: nodes.Element) -> Tuple[str, str]
     return _ORIG_SECTION_TITLE_TAGS(self, node)
 
 
-def install_fixed_section_levels(custom_levels: Optional[Dict[str, int]] = None) -> None:
+def install_fixed_section_levels(custom_levels: dict[str, int] | None = None) -> None:
     """Install fixed underline-character to heading-level mapping into Docutils and Sphinx."""
     global _FIXED_LEVELS_INSTALLED
     if custom_levels:
@@ -1227,9 +1225,9 @@ _PLACEHOLDER_TOKEN_RE = re.compile(r"PHOTONMATHPLACEHOLDER\d+END")
 
 def protect_rst_math_segments(
     rst_body: str, start_counter: int = 0
-) -> Tuple[str, Dict[str, str], int]:
+) -> tuple[str, dict[str, str], int]:
     """Protect inline $...$ and display $$...$$ math outside of RST roles/backticks from Docutils escaping."""
-    placeholders: Dict[str, str] = {}
+    placeholders: dict[str, str] = {}
     counter = start_counter
 
     def _store(math_str: str) -> str:
@@ -1269,27 +1267,27 @@ def protect_rst_math_segments(
     return protected, placeholders, counter
 
 
-def _restore_math_string(text: str, placeholders: Dict[str, str]) -> str:
+def _restore_math_string(text: str, placeholders: dict[str, str]) -> str:
     """Restore any PHOTONMATHPLACEHOLDER...END tokens in a string."""
     if not text or "PHOTONMATHPLACEHOLDER" not in text:
         return text
     return _PLACEHOLDER_TOKEN_RE.sub(lambda m: placeholders.get(m.group(0), m.group(0)), text)
 
 
-def _on_sphinx_source_read(app: Any, docname: str, source: List[str]) -> None:
+def _on_sphinx_source_read(app: Any, docname: str, source: list[str]) -> None:
     """Sphinx source-read hook to protect $...$ and $$...$$ segments before Docutils parsing."""
     if not source or not source[0] or "$" not in source[0]:
         return
     env = getattr(app, "env", None)
     if env is None:
         return
-    store: Dict[str, str] = getattr(env, "_photon_math_placeholders", None)
+    store: dict[str, str] = getattr(env, "_photon_math_placeholders", None)
     if store is None:
         store = {}
-        setattr(env, "_photon_math_placeholders", store)
+        env._photon_math_placeholders = store
     counter = getattr(env, "_photon_math_counter", 0)
     protected, new_placeholders, counter = protect_rst_math_segments(source[0], start_counter=counter)
-    setattr(env, "_photon_math_counter", counter)
+    env._photon_math_counter = counter
     if new_placeholders:
         store.update(new_placeholders)
         source[0] = protected
@@ -1298,7 +1296,7 @@ def _on_sphinx_source_read(app: Any, docname: str, source: List[str]) -> None:
 def _on_sphinx_doctree_read(app: Any, doctree: nodes.document) -> None:
     """Sphinx doctree-read hook to convert protected $...$ / $$...$$ tokens into Sphinx math nodes."""
     env = getattr(app, "env", None)
-    store: Optional[Dict[str, str]] = getattr(env, "_photon_math_placeholders", None) if env else None
+    store: dict[str, str] | None = getattr(env, "_photon_math_placeholders", None) if env else None
     if not store:
         return
 
@@ -1333,7 +1331,7 @@ def _on_sphinx_doctree_read(app: Any, doctree: nodes.document) -> None:
                 continue
 
         # Split mixed text and math placeholders into Text + nodes.math siblings
-        new_nodes: List[nodes.Node] = []
+        new_nodes: list[nodes.Node] = []
         pos = 0
         for m in _PLACEHOLDER_TOKEN_RE.finditer(raw_str):
             if m.start() > pos:
@@ -1425,7 +1423,7 @@ def register_standalone_directives() -> None:
             setattr(translator_cls, f"depart_{node_cls.__name__}", depart_fn)
 
 
-def setup(app: Any) -> Dict[str, Any]:
+def setup(app: Any) -> dict[str, Any]:
     """Register elements directives, fixed section levels, and nodes with Sphinx."""
     register_standalone_directives()
     app.add_config_value("rst_fixed_section_levels", dict(FIXED_SECTION_LEVELS), "env")

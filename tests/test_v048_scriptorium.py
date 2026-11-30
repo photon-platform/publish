@@ -7,8 +7,6 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from docutils import nodes
-from PIL import Image
-
 from photon_platform.publish.book import resolve_book_context, resolve_page_breadcrumbs
 from photon_platform.publish.directives.collection import _resolve_representative_figure
 from photon_platform.publish.directives.elements import format_folio_display
@@ -19,6 +17,7 @@ from photon_platform.publish.social_meta import (
     build_social_and_title_context,
     generate_repo_social_banners,
 )
+from PIL import Image
 
 
 def _make_env(

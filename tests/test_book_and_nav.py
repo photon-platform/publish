@@ -5,7 +5,6 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from docutils import nodes
-
 from photon_platform.publish.book import (
     _build_epub_tracks_bar_html,
     detect_companion_tracks,

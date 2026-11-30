@@ -6,7 +6,6 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from docutils import nodes
-
 from photon_platform.publish.book import (
     _is_auxiliary_track_doc,
     build_book_outline_tree,
