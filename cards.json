@@ -30,7 +30,7 @@
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
       "kicker": "PHOTON • publish",
-      "description": "feat(folio-assemble,theme): Add automated dark-theme white-on-black archival plate inversion (invert_archival_plate with adaptive paper-floor bleed clamping & double-inversion guard), transparent oval-portrait corner matting…",
+      "description": "feat(book,theme,folio-assemble): Remove inline folio links from Book Codex reading prose and move source-folio links into the bottom navigation bar (book_folios context + nav.book-footer-folios in book_layout.html / _geometor.scss — one…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
@@ -279,6 +279,21 @@
           "dark-theme",
           "book-audit"
         ]
+      }
+    },
+    "log/26.334-085200/index": {
+      "id": "log/26.334-085200/index",
+      "docname": "log/26.334-085200/index",
+      "type": "log",
+      "title": "Release v0.10.0 — Bottom Navigation Bar Folio Links & Unbroken Prose",
+      "url": "https://photon-platform.github.io/publish/log/26.334-085200/",
+      "kicker": "PHOTON • publish",
+      "description": "Removed inline folio milestones from Book Codex reading prose so words and paragraphs flow uninterrupted across original page breaks, and moved all source-folio provenance links into the Book Codex bottom navigation bar…",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "Release v0.10.0 — Bottom Navigation Bar Folio Links & Unbroken Prose",
+      "facets": {
+        "date": "2026-11-30 08:52:00"
       }
     },
     "log/index": {
