@@ -706,9 +706,9 @@ def visit_folio_node(self: Any, node: nodes.Element) -> None:
     folio_id = html.escape(raw_folio_id, quote=True)
     page = html.escape(raw_page, quote=True)
 
-    # When the leading folio is already displayed in the masthead provenance pill,
-    # keep only a zero-height anchor for #folio-<id> deep links without visual body clutter.
-    if node.get("in_masthead"):
+    # When the folio is surfaced in the masthead or bottom navigation bar, keep only a
+    # zero-height anchor for #folio-<id> deep links without inline body clutter.
+    if node.get("in_masthead") or node.get("in_footer"):
         self.body.append(
             f'<span class="folio-anchor" id="folio-{folio_id}" '
             f'data-folio="{folio_id}" data-page="{page}"></span>'

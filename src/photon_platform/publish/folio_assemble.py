@@ -508,6 +508,134 @@ def matte_dark_portrait(
         return True
 
 
+def parse_folio_list_field(raw: str) -> list[str]:
+    """Parse a comma- or semicolon-separated ``:folios:`` frontmatter field into ordered unique IDs."""
+    out: list[str] = []
+    seen: set[str] = set()
+    for part in re.split(r"[,;]+", raw or ""):
+        fid = part.strip()
+        if fid and fid not in seen:
+            seen.add(fid)
+            out.append(fid)
+    return out
+
+
+_INLINE_FOLIO_BLOCK_RE = re.compile(r"^\.\.\s+folio::\s*(.+?)\s*$")
+_FRONTMATTER_LINE_RE = re.compile(r"^:([a-zA-Z0-9_-]+):\s*(.*)$")
+
+
+def migrate_inline_folios_to_frontmatter(
+    rst_text: str,
+    *,
+    edition_slug: str = "",
+    explicit_folios: list[str] | None = None,
+) -> str:
+    """Remove inline ``.. folio::`` directives from RST body, heal split hyphens/paragraphs, and record ``:folios:`` in frontmatter.
+
+    If ``explicit_folios`` is supplied, it becomes the authoritative ordered ``:folios:`` list;
+    otherwise, source folios are collected in order from existing ``:folios:`` / ``:folio:``
+    frontmatter and inline ``.. folio::`` directives.
+    """
+    lines = rst_text.splitlines()
+    fm_lines: list[str] = []
+    fm_order: list[str] = []
+    fm_map: dict[str, str] = {}
+    idx = 0
+    while idx < len(lines):
+        stripped = lines[idx].strip()
+        if not stripped:
+            idx += 1
+            if fm_lines:
+                break
+            continue
+        m_fm = _FRONTMATTER_LINE_RE.match(stripped)
+        if m_fm:
+            k, v = m_fm.group(1), m_fm.group(2).strip()
+            fm_lines.append(lines[idx])
+            if k not in fm_map:
+                fm_order.append(k)
+            fm_map[k] = v
+            idx += 1
+            continue
+        break
+
+    while idx < len(lines) and not lines[idx].strip():
+        idx += 1
+
+    body_text = "\n".join(lines[idx:])
+    raw_blocks = [b.rstrip() for b in re.split(r"\n\s*\n", body_text.strip()) if b.strip()] if body_text.strip() else []
+
+    inline_folios: list[str] = []
+    out_blocks: list[str] = []
+    saw_folio_break = False
+
+    def _qualify(fid: str) -> str:
+        clean = fid.strip()
+        if edition_slug and clean and ":" not in clean:
+            return f"{edition_slug}:{clean}"
+        return clean
+
+    for block in raw_blocks:
+        b_lines = block.splitlines()
+        first_stripped = b_lines[0].strip() if b_lines else ""
+        m_dir = _INLINE_FOLIO_BLOCK_RE.match(first_stripped)
+        if m_dir:
+            # Verify all remaining lines in this block are directive options (indented `:key: val`)
+            rest_lines = [ln for ln in b_lines[1:] if ln.strip()]
+            if all(ln.startswith((" ", "\t")) and ln.lstrip().startswith(":") for ln in rest_lines):
+                fid = _qualify(m_dir.group(1))
+                if fid and fid not in inline_folios:
+                    inline_folios.append(fid)
+                saw_folio_break = True
+                continue
+        if saw_folio_break and first_stripped == ".." and len(b_lines) == 1:
+            # Drop legacy empty-comment separator that only existed after `.. folio::` before a blockquote
+            continue
+        if saw_folio_break and out_blocks and should_merge_folio_boundary(out_blocks[-1], block):
+            out_blocks[-1] = join_across_folio_boundary(out_blocks[-1], block)
+        else:
+            out_blocks.append(block)
+        saw_folio_break = False
+
+    # Build canonical ordered source folio list
+    merged_folios: list[str] = []
+    seen_fids: set[str] = set()
+
+    def _add_fid(raw_id: str) -> None:
+        fid = _qualify(raw_id)
+        if fid and fid not in seen_fids:
+            seen_fids.add(fid)
+            merged_folios.append(fid)
+
+    if explicit_folios is not None:
+        for fid in explicit_folios:
+            _add_fid(fid)
+    else:
+        for fid in parse_folio_list_field(fm_map.get("folios", "")):
+            _add_fid(fid)
+        for fid in inline_folios:
+            _add_fid(fid)
+        if not merged_folios and fm_map.get("folio"):
+            _add_fid(fm_map["folio"])
+
+    if merged_folios:
+        fm_map["folio"] = merged_folios[0]
+        if "folio" not in fm_order:
+            fm_order.append("folio")
+        fm_map["folios"] = ", ".join(merged_folios)
+        if "folios" not in fm_order:
+            folio_idx = fm_order.index("folio")
+            fm_order.insert(folio_idx + 1, "folios")
+
+    new_fm = "\n".join(f":{k}: {fm_map[k]}" for k in fm_order) if fm_order else ""
+    new_body = "\n\n".join(out_blocks)
+    if new_fm and new_body:
+        return f"{new_fm}\n\n{new_body}\n"
+    if new_fm:
+        return f"{new_fm}\n"
+    return f"{new_body}\n" if new_body else ""
+
+
 def assemble_unit_folios(
     folios: list[FolioRecord],
     *,
@@ -520,16 +648,25 @@ def assemble_unit_folios(
     anchor: str = "",
     skip_leading_headings: bool = True,
     strip_superseded_pngs: bool = True,
+    emit_inline_folios: bool = False,
 ) -> str:
     """Deterministically compile ordered ``FolioRecord`` instances into a single de-paginated RST unit.
 
-    Cross-folio split words and mid-sentence breaks are healed before emitting ``.. folio::``
-    milestones, so a ``.. folio::`` block directive never fractures a word or paragraph.
+    Cross-folio split words and mid-sentence breaks are healed into seamless unbroken prose.
+    Source folio provenance is emitted in frontmatter (``:folio:`` and ``:folios:``) for the
+    Book Codex bottom navigation bar, omitting inline ``.. folio::`` body breaks by default.
     """
     if not folios:
         raise ValueError("Cannot assemble unit from an empty list of folios")
 
-    first = folios[0]
+    ordered_refs: list[str] = []
+    seen_refs: set[str] = set()
+    for rec in folios:
+        ref = f"{edition_slug}:{rec.folio_id}" if edition_slug else rec.folio_id
+        if ref not in seen_refs:
+            seen_refs.add(ref)
+            ordered_refs.append(ref)
+
     header_lines: list[str] = []
     if track_type:
         header_lines.append(f":type: {track_type}")
@@ -538,8 +675,8 @@ def assemble_unit_folios(
         header_lines.append(f":canonical_id: {canonical_id}")
     if order is not None:
         header_lines.append(f":order: {order}")
-    first_ref = f"{edition_slug}:{first.folio_id}" if edition_slug else first.folio_id
-    header_lines.append(f":folio: {first_ref}")
+    header_lines.append(f":folio: {ordered_refs[0]}")
+    header_lines.append(f":folios: {', '.join(ordered_refs)}")
 
     out_blocks: list[str] = ["\n".join(header_lines)]
     if anchor:
@@ -564,13 +701,14 @@ def assemble_unit_folios(
             while blocks and is_heading_block(blocks[0]):
                 blocks.pop(0)
 
-        milestone = format_folio_directive(edition_slug, rec.folio_id, rec.page)
+        milestone = format_folio_directive(edition_slug, rec.folio_id, rec.page) if emit_inline_folios else ""
 
         if not blocks:
-            if pending_milestones:
-                assembled_body.extend(pending_milestones)
-                pending_milestones.clear()
-            assembled_body.append(milestone)
+            if emit_inline_folios:
+                if pending_milestones:
+                    assembled_body.extend(pending_milestones)
+                    pending_milestones.clear()
+                assembled_body.append(milestone)
             continue
 
         merged_first = False
@@ -582,26 +720,28 @@ def assemble_unit_folios(
         # If this entire folio was absorbed into an ongoing paragraph (no fresh blocks left),
         # hold its milestone until the paragraph finishes (so 3+ folio paragraphs still merge!).
         if merged_first and not blocks:
-            pending_milestones.append(milestone)
+            if emit_inline_folios:
+                pending_milestones.append(milestone)
             continue
 
         # Flush any queued milestones from absorbed middle folios plus this folio's milestone
-        if pending_milestones:
-            assembled_body.extend(pending_milestones)
-            pending_milestones.clear()
-        assembled_body.append(milestone)
+        if emit_inline_folios:
+            if pending_milestones:
+                assembled_body.extend(pending_milestones)
+                pending_milestones.clear()
+            assembled_body.append(milestone)
         if not class_emitted and rst_class:
             assembled_body.append(f".. rst-class:: {rst_class}")
             class_emitted = True
 
-        # Separate an immediately following indented block quote from the
-        # contentless ``.. folio::`` directive using docutils' empty comment.
-        if blocks and is_blockquote(blocks[0]):
+        # Separate an immediately following indented block quote from a contentless
+        # ``.. folio::`` directive using docutils' empty comment (only needed when inline milestones exist).
+        if emit_inline_folios and blocks and is_blockquote(blocks[0]):
             assembled_body.append("..")
 
         assembled_body.extend(blocks)
 
-    if pending_milestones:
+    if emit_inline_folios and pending_milestones:
         assembled_body.extend(pending_milestones)
         pending_milestones.clear()
 

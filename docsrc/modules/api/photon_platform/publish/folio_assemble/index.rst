@@ -50,6 +50,8 @@ Functions
    photon_platform.publish.folio_assemble.strip_superseded_png_pictures
    photon_platform.publish.folio_assemble.invert_archival_plate
    photon_platform.publish.folio_assemble.matte_dark_portrait
+   photon_platform.publish.folio_assemble.parse_folio_list_field
+   photon_platform.publish.folio_assemble.migrate_inline_folios_to_frontmatter
    photon_platform.publish.folio_assemble.assemble_unit_folios
    photon_platform.publish.folio_assemble.sync_unit_graphics
    photon_platform.publish.folio_assemble.render_provenance_table
@@ -302,12 +304,27 @@ Module Contents
    highlights (e.g. a face or collar inside an oval medallion) remain completely untouched.
 
 
-.. py:function:: assemble_unit_folios(folios: list[FolioRecord], *, edition_slug: str, heading: str, canonical_id: str = '', order: int | None = None, track_type: str = 'la', rst_class: str = 'latin-source', anchor: str = '', skip_leading_headings: bool = True, strip_superseded_pngs: bool = True) -> str
+.. py:function:: parse_folio_list_field(raw: str) -> list[str]
+
+   Parse a comma- or semicolon-separated ``:folios:`` frontmatter field into ordered unique IDs.
+
+
+.. py:function:: migrate_inline_folios_to_frontmatter(rst_text: str, *, edition_slug: str = '', explicit_folios: list[str] | None = None) -> str
+
+   Remove inline ``.. folio::`` directives from RST body, heal split hyphens/paragraphs, and record ``:folios:`` in frontmatter.
+
+   If ``explicit_folios`` is supplied, it becomes the authoritative ordered ``:folios:`` list;
+   otherwise, source folios are collected in order from existing ``:folios:`` / ``:folio:``
+   frontmatter and inline ``.. folio::`` directives.
+
+
+.. py:function:: assemble_unit_folios(folios: list[FolioRecord], *, edition_slug: str, heading: str, canonical_id: str = '', order: int | None = None, track_type: str = 'la', rst_class: str = 'latin-source', anchor: str = '', skip_leading_headings: bool = True, strip_superseded_pngs: bool = True, emit_inline_folios: bool = False) -> str
 
    Deterministically compile ordered ``FolioRecord`` instances into a single de-paginated RST unit.
 
-   Cross-folio split words and mid-sentence breaks are healed before emitting ``.. folio::``
-   milestones, so a ``.. folio::`` block directive never fractures a word or paragraph.
+   Cross-folio split words and mid-sentence breaks are healed into seamless unbroken prose.
+   Source folio provenance is emitted in frontmatter (``:folio:`` and ``:folios:``) for the
+   Book Codex bottom navigation bar, omitting inline ``.. folio::`` body breaks by default.
 
 
 .. py:function:: sync_unit_graphics(folios: list[FolioRecord], unit_dir: pathlib.Path, *, invert_art_pngs: bool = True, prune_superseded_pngs: bool = True) -> dict[str, list[str]]

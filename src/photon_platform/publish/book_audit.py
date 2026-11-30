@@ -33,7 +33,37 @@ _LEGACY_STEM_TRACK_RE = re.compile(
 _TRANSLATION_NOTES_RE = re.compile(r"^translation-notes-(.+)$")
 _SPLIT_WORD_FOLIO_RE = re.compile(r"[A-Za-z\u00C0-\u024F\u0370-\u03FF]-\s*\n+\s*\.\.\s+folio::")
 _DIRECTIVE_FOLIO_RE = re.compile(r"^\s*\.\.\s+folio::\s*(?:([\w.-]+):)?(\d{4})\b", re.MULTILINE)
+_FOLIO_TOKEN_RE = re.compile(r"^(?:([\w.-]+):)?(\d{4})\b")
 _LANG_TRACK_FILES = ("la.rst", "el.rst", "grc.rst", "de.rst", "fr.rst", "it.rst", "da.rst")
+
+
+def _extract_track_folios(text: str) -> tuple[set[str], set[str]]:
+    """Extract ``(edition_prefixes, folio_ids)`` from ``:folios:``/``:folio:`` frontmatter and inline ``.. folio::``."""
+    editions: set[str] = set()
+    fids: set[str] = set()
+
+    for ed, fid in _DIRECTIVE_FOLIO_RE.findall(text):
+        if ed:
+            editions.add(ed)
+        fids.add(fid)
+
+    meta = _peek_meta(text)
+    raw_list = meta.get("folios", "")
+    if raw_list:
+        for tok in re.split(r"[,;]+", raw_list):
+            m = _FOLIO_TOKEN_RE.match(tok.strip())
+            if m:
+                if m.group(1):
+                    editions.add(m.group(1))
+                fids.add(m.group(2))
+    elif not fids and meta.get("folio"):
+        m = _FOLIO_TOKEN_RE.match(meta["folio"].strip())
+        if m:
+            if m.group(1):
+                editions.add(m.group(1))
+            fids.add(m.group(2))
+
+    return editions, fids
 
 
 def _peek_meta(text: str) -> dict[str, str]:
@@ -200,19 +230,15 @@ def audit_repo_books(repo_root: Path) -> BookAuditReport:
             if not (node_dir / "summary.rst").is_file():
                 report.missing_summaries.append(node_rel)
 
-            # Check EN vs. original-language folio milestone parity on leaf folders
+            # Check EN vs. original-language folio provenance parity on leaf folders
             idx_text = idx_path.read_text(encoding="utf-8", errors="ignore")
-            en_matches = _DIRECTIVE_FOLIO_RE.findall(idx_text)
-            en_editions = {ed for ed, _fid in en_matches if ed}
-            en_folios = {fid for _ed, fid in en_matches}
+            en_editions, en_folios = _extract_track_folios(idx_text)
             for lang_fn in _LANG_TRACK_FILES:
                 lang_path = node_dir / lang_fn
                 if not lang_path.is_file():
                     continue
                 lang_text = lang_path.read_text(encoding="utf-8", errors="ignore")
-                orig_matches = _DIRECTIVE_FOLIO_RE.findall(lang_text)
-                orig_editions = {ed for ed, _fid in orig_matches if ed}
-                orig_folios = {fid for _ed, fid in orig_matches}
+                orig_editions, orig_folios = _extract_track_folios(lang_text)
                 # Skip parity check when EN and original explicitly cite disjoint witness editions
                 if en_editions and orig_editions and en_editions.isdisjoint(orig_editions):
                     continue

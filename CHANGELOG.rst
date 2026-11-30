@@ -2,6 +2,15 @@ changelog
 =========
 
 
+0.10.0
+======
+*2026-11-30*
+
+- feat(book,theme,folio-assemble): Remove inline folio links from Book Codex reading prose and move source-folio links into the bottom navigation bar (``book_folios`` context + ``nav.book-footer-folios`` in ``book_layout.html`` / ``_geometor.scss`` — one clickable link per source folio with printed-page tooltip from ``structure_map.json``).
+- feat(folio-assemble): Emit ``:folios:`` frontmatter lists in ``assemble_unit_folios`` with ``emit_inline_folios=False`` by default so cross-folio hyphenated words and multi-page paragraphs heal into uninterrupted prose; add ``migrate_inline_folios_to_frontmatter`` and ``parse_folio_list_field`` to strip legacy inline ``.. folio::`` directives and restore split hyphenations.
+- feat(folio-links,book-audit): Audit every folio listed in frontmatter ``:folios:`` for 100% URL resolution in ``audit_repo_folio_links`` and EN/original track folio parity in ``audit_repo_books``.
+
+
 0.9.0
 =====
 *2026-11-30*
