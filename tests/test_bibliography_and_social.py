@@ -182,14 +182,16 @@ The Thirteen Books of Euclid's Elements
 
     aquinas_html = (outdir / "people" / "aquinas.html").read_text(encoding="utf-8")
     assert "Occurrences in This Work (1)" in aquinas_html
-    assert "LA" in aquinas_html and "EN" in aquinas_html
-    assert "caput-1/caput-1.html#occ-person-aquinas-1" in aquinas_html
+    # Always links directly to the English (default) page for the citing section
     assert "caput-1/caput-1-en.html#occ-person-aquinas-1" in aquinas_html
+    assert "caput-1/caput-1.html#occ-person-aquinas-1" not in aquinas_html
+    assert "Caput I (English)" in aquinas_html
 
     euclid_html = (outdir / "bibliography" / "euclid-elements.html").read_text(encoding="utf-8")
     assert "Translated by Sir Thomas L. Heath." in euclid_html
     assert "Cambridge University Press" in euclid_html
     assert "Occurrences in This Work (1)" in euclid_html
+    assert "caput-1/caput-1-en.html#occ-cite-euclid-elements-1" in euclid_html
 
     bib_export = outdir / "bibliography.bib"
     assert bib_export.is_file()

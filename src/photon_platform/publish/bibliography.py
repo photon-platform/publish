@@ -509,55 +509,117 @@ def _infer_backlink_kind_and_slug(docname: str, meta: dict[str, Any], card: Card
     return "cite", _slugify(stem)
 
 
+def _resolve_default_english_doc(
+    base_group: str,
+    occs: list[RoleOccurrence],
+    env: Any = None,
+) -> tuple[str, str, str]:
+    """Resolve `(target_docname, anchor_id, display_title)` pointing cleanly to the
+    English (default) page for `base_group`, regardless of which companion track cited it."""
+    found_docs = getattr(env, "found_docs", None) if env is not None else None
+    titles = getattr(env, "titles", None) if env is not None else None
+
+    def _title_for(dn: str, fallback: str) -> str:
+        if isinstance(titles, dict) and dn in titles and titles[dn] is not None:
+            t = titles[dn].astext().strip()
+            if t:
+                return t
+        return fallback
+
+    # 1. Prefer an occurrence already on the explicit English track (`EN` or `*/index`)
+    en_occ: RoleOccurrence | None = None
+    for o in occs:
+        if o.track_label == "EN":
+            en_occ = o
+            break
+    if en_occ is None:
+        for o in occs:
+            if o.docname.endswith("/index"):
+                en_occ = o
+                break
+    if en_occ is not None:
+        # Verify an explicit `-en` sibling isn't preferred when `en_occ` is bare
+        return en_occ.docname, en_occ.occ_id, _title_for(en_occ.docname, en_occ.doc_title)
+
+    # 2. Citation appeared only in a non-English/auxiliary track (LA, EL, DE, Notes, Summary):
+    #    resolve the section's English (default) page via `env.found_docs`
+    if isinstance(found_docs, set) and base_group:
+        for cand in (f"{base_group}/index", f"{base_group}-en", base_group):
+            if cand in found_docs:
+                return cand, "", _title_for(cand, occs[0].doc_title)
+
+    # 3. Standalone page with no companion tracks
+    primary = occs[0]
+    return primary.docname, primary.occ_id, _title_for(primary.docname, primary.doc_title)
+
+
+def _book_prefix_for_doc(docname: str, env: Any) -> str:
+    """Return concise book title prefix when `docname` sits inside a multi-book repo."""
+    if env is None or "/" not in docname:
+        return ""
+    top = docname.split("/", 1)[0]
+    book_root = f"{top}/index"
+    if docname == book_root:
+        return ""
+    meta = (getattr(env, "metadata", None) or {}).get(book_root) or {}
+    if meta.get("layout") != "book" and meta.get("type") != "book" and not meta.get("book_title"):
+        return ""
+    raw = str(meta.get("nav_title") or meta.get("book_title") or "").strip()
+    if raw:
+        return raw
+    titles = getattr(env, "titles", None) or {}
+    if book_root in titles and titles[book_root] is not None:
+        return titles[book_root].astext().strip()
+    return ""
+
+
 def render_backlinks_html(
     builder: Any,
     fromdocname: str,
     occurrences: list[RoleOccurrence],
     *,
+    env: Any = None,
     title: str = "Occurrences in This Work",
     extra_class: str = "",
 ) -> str:
-    """Render Hoenen-style passage backlinks grouped by `(base_group, index_in_doc)` with paired tracks."""
+    """Render clean per-section passage backlinks, always linking to the English (default) page."""
     if not occurrences:
         return ""
 
-    # Group by (base_group, index_in_doc) so parallel tracks (e.g. caput-1 & caput-1-en) pair together
-    grouped: dict[tuple[str, int], list[RoleOccurrence]] = defaultdict(list)
-    order_keys: list[tuple[str, int]] = []
+    # Deduplicate by logical text section (`base_group`) so each citing section appears once
+    grouped: dict[str, list[RoleOccurrence]] = defaultdict(list)
+    order_groups: list[str] = []
     for occ in occurrences:
-        gk = (occ.base_group, occ.index_in_doc)
-        if gk not in grouped:
-            order_keys.append(gk)
-        grouped[gk].append(occ)
+        bg = occ.base_group or occ.docname
+        if bg not in grouped:
+            order_groups.append(bg)
+        grouped[bg].append(occ)
 
     rows: list[str] = []
-    for gk in order_keys:
-        occs = grouped[gk]
-        primary = occs[0]
-        label = primary.doc_title
-        if primary.section_title and primary.section_title.lower() != primary.doc_title.lower():
-            label = f"{primary.doc_title} — {primary.section_title}"
+    seen_targets: set[str] = set()
+    for bg in order_groups:
+        occs = grouped[bg]
+        target_doc, anchor_id, display_title = _resolve_default_english_doc(bg, occs, env=env)
+        if target_doc in seen_targets:
+            continue
+        seen_targets.add(target_doc)
 
-        if len(occs) == 1:
-            href = builder.get_relative_uri(fromdocname, primary.docname) + f"#{primary.occ_id}"
-            rows.append(
-                f'<li><a href="{html.escape(href, quote=True)}">{html.escape(label)}</a></li>'
-            )
-        else:
-            track_links = []
-            for o in occs:
-                href = builder.get_relative_uri(fromdocname, o.docname) + f"#{o.occ_id}"
-                t_lbl = o.track_label or o.docname.rsplit("/", 1)[-1].upper()
-                track_links.append(
-                    f'<a href="{html.escape(href, quote=True)}">{html.escape(t_lbl)}</a>'
-                )
-            rows.append(
-                f'<li><strong>{html.escape(label)}</strong> '
-                f'<span class="backlink-tracks">({" · ".join(track_links)})</span></li>'
-            )
+        book_prefix = _book_prefix_for_doc(target_doc, env)
+        label = display_title
+        if book_prefix and book_prefix.lower() not in label.lower():
+            label = f"{book_prefix} — {label}"
 
+        href = builder.get_relative_uri(fromdocname, target_doc)
+        if anchor_id:
+            href = f"{href}#{anchor_id}"
+        rows.append(
+            f'<li><a href="{html.escape(href, quote=True)}">{html.escape(label)}</a></li>'
+        )
+
+    if not rows:
+        return ""
     cls = f"backlinks-box {html.escape(extra_class)}".strip()
-    count = len(order_keys)
+    count = len(rows)
     return (
         f'<section class="{cls}">'
         f'<h3 class="backlinks-heading">{html.escape(title)} ({count})</h3>'
@@ -610,13 +672,26 @@ def process_bibliography_nodes(app: Any, doctree: nodes.document, fromdocname: s
         else:
             slug = _slugify(raw_key)
 
-        occs = list(backlink_index.get((kind, slug), []))
-        # Also match locus-qualified citations (e.g. `aristotle:anal-post:I.2` for work `aristotle-anal-post`)
-        if kind == "cite" and slug:
-            prefix = f"{slug}-"
-            for (rk, rslug), rlist in sorted(backlink_index.items()):
-                if rk == "cite" and rslug.startswith(prefix):
-                    occs.extend(rlist)
+        candidate_slugs: list[str] = []
+        if slug:
+            candidate_slugs.append(slug)
+        if card and not raw_key:
+            pref = f"{kind}-"
+            for lbl in card.labels:
+                if lbl.startswith(pref):
+                    s2 = _slugify(lbl[len(pref) :])
+                    if s2 and s2 not in candidate_slugs:
+                        candidate_slugs.append(s2)
+
+        occs: list[RoleOccurrence] = []
+        for cslug in candidate_slugs:
+            occs.extend(backlink_index.get((kind, cslug), []))
+            # Also match locus-qualified citations (e.g. `aristotle:anal-post:I.2` for work `aristotle-anal-post`)
+            if kind == "cite" and cslug:
+                prefix = f"{cslug}-"
+                for (rk, rslug), rlist in sorted(backlink_index.items()):
+                    if rk == "cite" and rslug.startswith(prefix):
+                        occs.extend(rlist)
         # Exclude self-references from the record page itself
         occs = [o for o in occs if o.docname != fromdocname]
         if not occs:
@@ -626,6 +701,7 @@ def process_bibliography_nodes(app: Any, doctree: nodes.document, fromdocname: s
             builder,
             fromdocname,
             occs,
+            env=env,
             title=options.get("title") or "Occurrences in This Work",
             extra_class=options.get("class") or "",
         )

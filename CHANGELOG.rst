@@ -2,6 +2,13 @@ changelog
 =========
 
 
+0.10.3
+======
+*2026-11-30*
+
+- feat(bibliography): Simplify ``.. backlinks::`` to deduplicate by citing text section and always link directly to the section's English (default) page (redirecting citations from Latin/Greek/German/Notes/Summary tracks to the default English section page, with book-title prefix in multi-book repos, and matching all ``cite-*`` alias labels on a record page).
+
+
 0.10.2
 ======
 *2026-11-30*
