@@ -2,6 +2,13 @@ changelog
 =========
 
 
+0.10.2
+======
+*2026-11-30*
+
+- changed(book): Remove folio badges/links from the top page navigation bar (``provenance_badges`` in ``resolve_page_breadcrumbs``) so source folio links appear exclusively in the bottom navigation bar (``nav.book-footer-folios``).
+
+
 0.10.1
 ======
 *2026-11-30*

@@ -130,7 +130,7 @@ def test_breadcrumbs_across_all_hierarchies_and_companion_tracks(tmp_path: Path)
         ("The Thirteen Books of Euclid’s Elements", True, False)
     ]
 
-    # 3. Leaf Primary Track -> Elements / Volume I / Book I / Propositions / I.1 + separate Folio pill
+    # 3. Leaf Primary Track -> Elements / Volume I / Book I / Propositions / I.1 (folio lives in bottom nav)
     p_name = "heath/volume_I/book_i/propositions/01/index"
     ctx_prop = resolve_book_context(env, p_name)
     ctx_prop.update(resolve_page_breadcrumbs(app, env, p_name, ctx_prop))
@@ -143,7 +143,8 @@ def test_breadcrumbs_across_all_hierarchies_and_companion_tracks(tmp_path: Path)
     ]
     assert ctx_prop["page_breadcrumbs"][-1]["is_current"] is True
     assert ctx_prop["page_breadcrumbs"][-1]["link_when_current"] is False
-    assert [b["label"] for b in ctx_prop["provenance_badges"]] == ["Folio 0255 | p. 241"]
+    assert ctx_prop["provenance_badges"] == []
+    assert [bf["id"] for bf in ctx_prop["book_folios"]] == ["0255"]
 
     # 4. Leaf Companion Track -> I.1 links back to primary 01/index (no '.commentary' leak!)
     c_name = "heath/volume_I/book_i/propositions/01/commentary"
