@@ -42,7 +42,7 @@
          data-search="{{ ((article.title or '') ~ ' ' ~ (article.author or '') ~ ' ' ~ (article.native_title or '') ~ ' ' ~ year_disp ~ ' ' ~ (article.edition_year or '') ~ ' ' ~ (article.era or '') ~ ' ' ~ (article.series or '') ~ ' ' ~ (article.description or article.excerpt or '') ~ ' ' ~ kinds_str ~ ' ' ~ topics_str ~ ' ' ~ langs_str) | striptags | e }}">
   <div class="content card-inner">
 {%- if has_media %}
-    <figure class="card-media{% if hero_svg %} excerpt-svg{% endif %}{% if media_style == 'inverted-plate' %} card-media--inverted{% elif media_style == 'matted-plate' %} card-media--matted{% endif %}"{% if article.excerpt_figure_width and not is_hr %} style="width: {{ article.excerpt_figure_width }};"{% endif %}>
+    <figure class="card-media{% if hero_svg %} excerpt-svg{% endif %}{% if media_style == 'inverted-plate' %} card-media--inverted{% elif media_style == 'dark-plate' %} card-media--dark-plate{% elif media_style == 'matted-plate' %} card-media--matted{% endif %}"{% if article.excerpt_figure_width and not is_hr %} style="width: {{ article.excerpt_figure_width }};"{% endif %}>
       <a href="{{ primary_href | e }}"{% if opens_external %} target="_blank" rel="noopener"{% endif %}{% if article.excerpt_figure_alt %} aria-label="{{ article.excerpt_figure_alt | e }}"{% endif %}>
 {%-   if hero_svg %}
         {{ hero_svg | safe }}

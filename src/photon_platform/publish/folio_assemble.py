@@ -23,10 +23,28 @@ from urllib.parse import quote
 NON_CONTENT_FOLIO_KINDS: frozenset[str] = frozenset(
     {"blank", "archive_boilerplate", "bound_with"}
 )
+ARTWORK_GRAPHIC_KINDS: frozenset[str] = frozenset(
+    {
+        "artwork",
+        "engraving",
+        "frontispiece",
+        "ornament",
+        "plate",
+        "plate_sheet",
+        "portrait",
+        "score",
+        "title_page",
+        "woodcut",
+    }
+)
+NON_INVERT_GRAPHIC_KINDS: frozenset[str] = frozenset(
+    {"color_plate", "photograph", "portrait"}
+)
 
 _HEADING_UNDERLINE_RE = re.compile(r"^[=\-~^\"+#*`]{3,}$")
 _FOOTNOTE_START_RE = re.compile(r"^\.\.\s+\[#")
 _DIRECTIVE_START_RE = re.compile(r"^\.\.\s+[a-zA-Z0-9_-]+::")
+_PICTURE_DIRECTIVE_RE = re.compile(r"^\.\.\s+(?:picture|image|figure)::\s*(\S+)")
 _LIST_ITEM_RE = re.compile(r"^(?:[-*+]|\d+[.)]|[a-zA-Z][.)])\s+")
 _HYPHEN_ITALIC_END_RE = re.compile(r"-\*\s*$")
 _HYPHEN_END_RE = re.compile(r"-\s*$")
@@ -46,6 +64,8 @@ class FolioGraphic:
     caption: str = ""
     png_exists: bool = False
     svg_exists: bool = False
+    publish_png: bool = False
+    invert_png: bool = True
 
 
 @dataclass
@@ -170,16 +190,31 @@ def load_folio_graphics(json_path: Path, folio_id: str) -> list[FolioGraphic]:
         svg_name = str(entry.get("svg_file") or f"{folio_id}.{gid}.svg")
         bbox_raw = entry.get("bbox") or []
         bbox = [int(v) for v in bbox_raw] if isinstance(bbox_raw, list) else []
+        kind = str(entry.get("type") or "diagram").strip().lower()
+        png_exists = (parent / png_name).is_file()
+        svg_exists = (parent / svg_name).is_file()
+        raw_publish = entry.get("publish_png")
+        if isinstance(raw_publish, bool):
+            publish_png = raw_publish
+        else:
+            publish_png = (kind in ARTWORK_GRAPHIC_KINDS) or (not svg_exists)
+        raw_invert = entry.get("invert_png")
+        if isinstance(raw_invert, bool):
+            invert_png = raw_invert
+        else:
+            invert_png = kind not in NON_INVERT_GRAPHIC_KINDS
         result.append(
             FolioGraphic(
                 id=gid,
                 file=png_name,
                 svg_file=svg_name,
                 bbox=bbox,
-                kind=str(entry.get("type") or "diagram"),
+                kind=kind,
                 caption=str(entry.get("caption") or ""),
-                png_exists=(parent / png_name).is_file(),
-                svg_exists=(parent / svg_name).is_file(),
+                png_exists=png_exists,
+                svg_exists=svg_exists,
+                publish_png=publish_png,
+                invert_png=invert_png,
             )
         )
     return result
@@ -273,6 +308,206 @@ def format_folio_directive(edition_slug: str, folio_id: str, page: str = "") -> 
     return "\n".join(lines)
 
 
+def _superseded_png_names(folios: list[FolioRecord]) -> set[str]:
+    """Return PNG filenames that are superseded by calibrated SVGs and not curated for ``docsrc/``."""
+    return {
+        gfx.file
+        for rec in folios
+        for gfx in rec.graphics
+        if gfx.svg_exists and not gfx.publish_png
+    }
+
+
+def _block_is_superseded_png_picture(block: str, superseded_pngs: set[str]) -> bool:
+    """Return True if ``block`` is a ``.. picture::``/``image::``/``figure::`` targeting a superseded PNG."""
+    if not superseded_pngs:
+        return False
+    first_line = block.strip().splitlines()[0].strip() if block.strip() else ""
+    match = _PICTURE_DIRECTIVE_RE.match(first_line)
+    if not match:
+        return False
+    target_name = Path(match.group(1)).name
+    return target_name in superseded_pngs
+
+
+def strip_superseded_png_pictures(
+    rst_text: str,
+    folios: list[FolioRecord],
+) -> str:
+    """Remove ``.. picture::`` blocks for routine diagram PNGs superseded by calibrated SVGs."""
+    superseded = _superseded_png_names(folios)
+    if not superseded:
+        return rst_text
+
+    lines = rst_text.splitlines()
+    out: list[str] = []
+    idx = 0
+    n = len(lines)
+    while idx < n:
+        stripped = lines[idx].strip()
+        match = _PICTURE_DIRECTIVE_RE.match(stripped)
+        if match and Path(match.group(1)).name in superseded:
+            base_indent = len(lines[idx]) - len(lines[idx].lstrip(" "))
+            idx += 1
+            while idx < n:
+                nxt = lines[idx]
+                if not nxt.strip():
+                    # Consume blank lines immediately inside/after the skipped directive block
+                    look = idx + 1
+                    while look < n and not lines[look].strip():
+                        look += 1
+                    if look < n and (len(lines[look]) - len(lines[look].lstrip(" "))) > base_indent:
+                        idx += 1
+                        continue
+                    idx = look
+                    break
+                if (len(nxt) - len(nxt.lstrip(" "))) > base_indent:
+                    idx += 1
+                    continue
+                break
+            continue
+        out.append(lines[idx])
+        idx += 1
+
+    # Collapse accidental 3+ consecutive blank lines left behind by removed blocks
+    cleaned = re.sub(r"\n{3,}", "\n\n", "\n".join(out)).rstrip() + "\n"
+    return cleaned
+
+
+def _histogram_quantile(hist: list[int], q: float) -> int:
+    """Return the grayscale level (0..255) at quantile ``q`` in ``[0.0, 1.0]``."""
+    total = sum(hist)
+    if total <= 0:
+        return 128
+    target = max(1, int(total * q))
+    acc = 0
+    for level, count in enumerate(hist):
+        acc += count
+        if acc >= target:
+            return level
+    return 255
+
+
+def _border_luma_median(gray: Any) -> float:
+    """Estimate median border luminance of a grayscale Pillow image to detect polarity."""
+    w, h = gray.size
+    if w == 0 or h == 0:
+        return 255.0
+    bw = max(1, min(16, w // 12))
+    bh = max(1, min(16, h // 12))
+    strips = [
+        gray.crop((0, 0, w, bh)),
+        gray.crop((0, h - bh, w, h)),
+        gray.crop((0, 0, bw, h)),
+        gray.crop((w - bw, 0, w, h)),
+    ]
+    combined = [0] * 256
+    for strip in strips:
+        sh = strip.histogram()
+        for i in range(256):
+            combined[i] += sh[i]
+    return float(_histogram_quantile(combined, 0.50))
+
+
+def invert_archival_plate(
+    src_png: Path,
+    dst_png: Path,
+    *,
+    paper_margin: int = 22,
+    gamma: float = 0.90,
+) -> bool:
+    """Convert an archival black-ink-on-paper plate into crisp white-on-black PNG for dark themes.
+
+    Leaves already-dark images untouched (returning ``False``) to guarantee idempotence and
+    prevent accidental double-inversion.
+    """
+    from PIL import Image
+
+    dst_png.parent.mkdir(parents=True, exist_ok=True)
+    with Image.open(src_png) as im:
+        gray = im.convert("L")
+        border_med = _border_luma_median(gray)
+        if border_med < 90.0:
+            shutil.copy2(src_png, dst_png)
+            return False
+
+        hist = gray.histogram()
+        q75 = _histogram_quantile(hist, 0.75)
+        paper_est = max(border_med, float(q75))
+        paper_cut = max(145.0, min(232.0, paper_est - paper_margin))
+        ink_floor = float(min(70, _histogram_quantile(hist, 0.02)))
+        span = max(32.0, paper_cut - ink_floor)
+
+        lut: list[int] = []
+        for v in range(256):
+            if v >= paper_cut:
+                lut.append(0)
+            elif v <= ink_floor:
+                lut.append(255)
+            else:
+                t = (paper_cut - v) / span
+                lut.append(min(255, max(0, round(255.0 * (t**gamma)))))
+
+        inverted = gray.point(lut, mode="L")
+        inverted.save(dst_png, format="PNG", optimize=True)
+        return True
+
+
+def matte_dark_portrait(
+    src_png: Path,
+    dst_png: Path,
+    *,
+    corner_threshold: int = 215,
+) -> bool:
+    """Preserve a tonal portrait's natural polarity while turning bright exterior corners transparent.
+
+    Flood-fills only bright background pixels connected to the four outer corners so interior
+    highlights (e.g. a face or collar inside an oval medallion) remain completely untouched.
+    """
+    from collections import deque
+
+    from PIL import Image
+
+    dst_png.parent.mkdir(parents=True, exist_ok=True)
+    with Image.open(src_png) as im:
+        rgba = im.convert("RGBA")
+        gray = im.convert("L")
+        w, h = rgba.size
+        if w == 0 or h == 0:
+            shutil.copy2(src_png, dst_png)
+            return False
+
+        gpx = gray.load()
+        rpx = rgba.load()
+        visited = bytearray(w * h)
+        queue: deque[tuple[int, int]] = deque()
+
+        for sx, sy in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+            if gpx[sx, sy] >= corner_threshold:
+                idx = sy * w + sx
+                if not visited[idx]:
+                    visited[idx] = 1
+                    queue.append((sx, sy))
+
+        if not queue:
+            shutil.copy2(src_png, dst_png)
+            return False
+
+        while queue:
+            x, y = queue.popleft()
+            r, g, b, _a = rpx[x, y]
+            rpx[x, y] = (r, g, b, 0)
+            for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                if 0 <= nx < w and 0 <= ny < h:
+                    nidx = ny * w + nx
+                    if not visited[nidx] and gpx[nx, ny] >= corner_threshold:
+                        visited[nidx] = 1
+                        queue.append((nx, ny))
+
+        rgba.save(dst_png, format="PNG", optimize=True)
+        return True
+
+
 def assemble_unit_folios(
     folios: list[FolioRecord],
     *,
@@ -284,6 +519,7 @@ def assemble_unit_folios(
     rst_class: str = "latin-source",
     anchor: str = "",
     skip_leading_headings: bool = True,
+    strip_superseded_pngs: bool = True,
 ) -> str:
     """Deterministically compile ordered ``FolioRecord`` instances into a single de-paginated RST unit.
 
@@ -316,9 +552,12 @@ def assemble_unit_folios(
     pending_milestones: list[str] = []
     all_footnotes: list[str] = []
     class_emitted = False
+    superseded_pngs = _superseded_png_names(folios) if strip_superseded_pngs else set()
 
     for f_idx, rec in enumerate(folios):
-        blocks = list(rec.body_blocks)
+        blocks = [
+            b for b in rec.body_blocks if not _block_is_superseded_png_picture(b, superseded_pngs)
+        ]
         all_footnotes.extend(rec.footnote_blocks)
 
         if f_idx == 0 and skip_leading_headings:
@@ -378,10 +617,21 @@ def assemble_unit_folios(
 def sync_unit_graphics(
     folios: list[FolioRecord],
     unit_dir: Path,
+    *,
+    invert_art_pngs: bool = True,
+    prune_superseded_pngs: bool = True,
 ) -> dict[str, list[str]]:
-    """Copy cropped PNGs and calibrated SVGs referenced by ``folios`` into ``unit_dir``."""
+    """Sync calibrated SVGs and curated archival artwork PNGs into ``unit_dir``.
+
+    Routine geometric construction PNGs (``publish_png=False`` with an existing ``.svg``) are
+    omitted from ``unit_dir`` (and pruned if previously copied), while curated artwork plates
+    (``publish_png=True``) are automatically inverted white-on-black (or corner-matted for tonal
+    portraits) when written into ``docsrc/``.
+    """
     unit_dir.mkdir(parents=True, exist_ok=True)
     copied: list[str] = []
+    inverted_pngs: list[str] = []
+    pruned_pngs: list[str] = []
     missing_png: list[str] = []
     missing_svg: list[str] = []
 
@@ -390,13 +640,6 @@ def sync_unit_graphics(
             continue
         src_dir = rec.json_path.parent
         for gfx in rec.graphics:
-            src_png = src_dir / gfx.file
-            if src_png.is_file():
-                shutil.copy2(src_png, unit_dir / gfx.file)
-                copied.append(gfx.file)
-            else:
-                missing_png.append(f"{rec.folio_id}:{gfx.file}")
-
             src_svg = src_dir / gfx.svg_file
             if src_svg.is_file():
                 shutil.copy2(src_svg, unit_dir / gfx.svg_file)
@@ -404,8 +647,29 @@ def sync_unit_graphics(
             elif gfx.kind in ("diagram", "plate", "geometric", "table"):
                 missing_svg.append(f"{rec.folio_id}:{gfx.svg_file}")
 
+            src_png = src_dir / gfx.file
+            dst_png = unit_dir / gfx.file
+            if gfx.publish_png:
+                if src_png.is_file():
+                    if invert_art_pngs and gfx.invert_png:
+                        did_inv = invert_archival_plate(src_png, dst_png)
+                        if did_inv:
+                            inverted_pngs.append(gfx.file)
+                    elif gfx.kind == "portrait":
+                        matte_dark_portrait(src_png, dst_png)
+                    else:
+                        shutil.copy2(src_png, dst_png)
+                    copied.append(gfx.file)
+                else:
+                    missing_png.append(f"{rec.folio_id}:{gfx.file}")
+            elif prune_superseded_pngs and dst_png.is_file():
+                dst_png.unlink()
+                pruned_pngs.append(gfx.file)
+
     return {
         "copied": copied,
+        "inverted_png": inverted_pngs,
+        "pruned_png": pruned_pngs,
         "missing_png": missing_png,
         "missing_svg": missing_svg,
     }
@@ -499,7 +763,9 @@ def audit_edition_structure(edition_dir: Path) -> dict[str, Any]:
     scan_map = {p.stem: p for p in disk_scans}
 
     smap = load_structure_map(edition_dir)
-    mapped_folios: dict[str, Any] = smap.get("folios", {}) if isinstance(smap, dict) else {}
+    raw_folios = smap.get("folios", {}) if isinstance(smap, dict) else {}
+    has_canonical_smap = (edition_dir / "structure_map.json").is_file() and isinstance(raw_folios, dict)
+    mapped_folios: dict[str, Any] = raw_folios if isinstance(raw_folios, dict) else {}
 
     unmapped_scans = sorted(fid for fid in scan_map if fid not in mapped_folios)
     missing_scans = sorted(fid for fid in mapped_folios if fid not in scan_map)
@@ -535,7 +801,7 @@ def audit_edition_structure(edition_dir: Path) -> dict[str, Any]:
 
     return {
         "edition": edition_dir.name,
-        "has_structure_map": (edition_dir / "structure_map.json").is_file(),
+        "has_structure_map": has_canonical_smap,
         "total_scans": len(scan_map),
         "content_folios": len(content_folios),
         "non_content_folios": len(non_content_folios),
@@ -547,7 +813,7 @@ def audit_edition_structure(edition_dir: Path) -> dict[str, Any]:
         "missing_crops": missing_crops,
         "missing_svgs": missing_svgs,
         "ok": (
-            (edition_dir / "structure_map.json").is_file()
+            has_canonical_smap
             and not unmapped_scans
             and not missing_scans
             and not missing_rst

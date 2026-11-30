@@ -32,7 +32,7 @@ _LEGACY_STEM_TRACK_RE = re.compile(
 )
 _TRANSLATION_NOTES_RE = re.compile(r"^translation-notes-(.+)$")
 _SPLIT_WORD_FOLIO_RE = re.compile(r"[A-Za-z\u00C0-\u024F\u0370-\u03FF]-\s*\n+\s*\.\.\s+folio::")
-_DIRECTIVE_FOLIO_RE = re.compile(r"^\s*\.\.\s+folio::\s*(?:[\w.-]+:)?(\d{4})\b", re.MULTILINE)
+_DIRECTIVE_FOLIO_RE = re.compile(r"^\s*\.\.\s+folio::\s*(?:([\w.-]+):)?(\d{4})\b", re.MULTILINE)
 _LANG_TRACK_FILES = ("la.rst", "el.rst", "grc.rst", "de.rst", "fr.rst", "it.rst", "da.rst")
 
 
@@ -202,13 +202,20 @@ def audit_repo_books(repo_root: Path) -> BookAuditReport:
 
             # Check EN vs. original-language folio milestone parity on leaf folders
             idx_text = idx_path.read_text(encoding="utf-8", errors="ignore")
-            en_folios = set(_DIRECTIVE_FOLIO_RE.findall(idx_text))
+            en_matches = _DIRECTIVE_FOLIO_RE.findall(idx_text)
+            en_editions = {ed for ed, _fid in en_matches if ed}
+            en_folios = {fid for _ed, fid in en_matches}
             for lang_fn in _LANG_TRACK_FILES:
                 lang_path = node_dir / lang_fn
                 if not lang_path.is_file():
                     continue
                 lang_text = lang_path.read_text(encoding="utf-8", errors="ignore")
-                orig_folios = set(_DIRECTIVE_FOLIO_RE.findall(lang_text))
+                orig_matches = _DIRECTIVE_FOLIO_RE.findall(lang_text)
+                orig_editions = {ed for ed, _fid in orig_matches if ed}
+                orig_folios = {fid for _ed, fid in orig_matches}
+                # Skip parity check when EN and original explicitly cite disjoint witness editions
+                if en_editions and orig_editions and en_editions.isdisjoint(orig_editions):
+                    continue
                 if (en_folios or orig_folios) and en_folios != orig_folios:
                     report.track_folio_parity_mismatches.append(
                         {

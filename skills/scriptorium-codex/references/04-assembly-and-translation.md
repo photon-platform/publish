@@ -18,7 +18,7 @@ Because graphics and interactive `:g:`/`:eq:`/`:just:`/`.. assertion::` wiring a
   1. Heals cross-folio hyphenated word breaks and multi-folio (3+ page) paragraphs so `.. folio::` milestones never split words.
   2. Guards block quotes immediately following `.. folio::` milestones.
   3. Preserves all folio-level interactive wiring (`:g:`, `:eq:`, `:just:`, `.. enunciation::`, `.. assertion::`, `.. picture::`) intact.
-  4. Syncs paired `<NNNN>.g<k>.{png,svg}` assets into unit folders.
+  4. Syncs calibrated `<NNNN>.g<k>.svg` vectors and **curated artwork `<NNNN>.g<k>.png` plates** into unit folders—automatically inverting monochrome artworks to crisp white-on-black (`invert_archival_plate`), corner-matting tonal portraits (`matte_dark_portrait`), stripping superseded routine diagram `.. picture:: *.g*.png` directives, and pruning redundant diagram `.png` files from `docsrc/`.
   5. Generates GitHub PR scholar-audit provenance tables in each unit's `notes.rst` linking directly to `<NNNN>.png`, `<NNNN>.rst`, and `<NNNN>.notes.rst`.
 
 ---
@@ -71,9 +71,9 @@ Wire every compiled book onto the repository homepage using the unified `publish
    :kicker: Tübingen · 1596 · Preface & 23 Chapters · 194 Folios · 4 Tracks
    :description: Concise 1–2 sentence card synopsis.
    :card_image: mysterium_cosmographicum/cap_02/0034.g1.png
-   :media_style: inverted-plate
+   :media_style: dark-plate
    ```
-   Mark key chapters/propositions with `:featured: true` (or integer priority `:featured: 1`) so highlight links bubble automatically onto the Book Card.
+   Use `:media_style: dark-plate` for assembly-inverted white-on-black PNG plates (zero CSS double-inversion in dark mode; automatic light-mode/print re-inversion), `:media_style: vector` for `.svg` heroes, and `:media_style: inverted-plate` only for legacy un-inverted ink-on-paper PNGs. Mark key chapters/propositions with `:featured: true` (or integer priority `:featured: 1`) so highlight links bubble automatically onto the Book Card.
 2. **List Books on `docsrc/index.rst` via `.. card::` + `:layout: hero`** (never raw HTML or bespoke hero containers):
    ```rst
    .. card:: mysterium_cosmographicum/index

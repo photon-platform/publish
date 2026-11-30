@@ -2,6 +2,15 @@ changelog
 =========
 
 
+0.9.0
+=====
+*2026-11-30*
+
+- feat(folio-assemble,theme): Add automated dark-theme white-on-black archival plate inversion (``invert_archival_plate`` with adaptive paper-floor bleed clamping & double-inversion guard), transparent oval-portrait corner matting (``matte_dark_portrait``), and declarative artwork-only PNG curation (``publish_png`` / ``invert_png`` on ``FolioGraphic``, ``strip_superseded_png_pictures``, and automatic pruning of superseded routine diagram PNGs in ``sync_unit_graphics``).
+- feat(cards,theme): Add ``:media_style: dark-plate`` (``card-media--dark-plate``) and ``figure.archival-plate`` styles for baked white-on-black plates (seamless ``mix-blend-mode: screen`` in dark mode without double-inversion; automatic black-on-paper inversion in light mode and print).
+- fix(folio-assemble,book-audit): Guard ``audit_edition_structure`` against legacy list-shaped ``structure_map.json`` files (preventing ``TypeError: unhashable type: 'dict'``) and make EN/original folio parity checks edition-prefix-aware so distinct parallel witness editions do not trigger false mismatches.
+
+
 0.8.2
 =====
 *2026-11-30*

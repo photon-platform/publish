@@ -43,6 +43,7 @@ Functions
 
 .. autoapisummary::
 
+   photon_platform.publish.cards.normalize_languages
    photon_platform.publish.cards.parse_featured_value
    photon_platform.publish.cards.resolve_site_emblem
    photon_platform.publish.cards.resolve_document_card
@@ -61,6 +62,11 @@ Module Contents
 
 .. py:data:: BIB_FIELD_KEYS
    :value: ('work_type', 'editors', 'editor', 'translators', 'translator', 'publisher', 'place', 'series',...
+
+
+.. py:function:: normalize_languages(raw: Any) -> list[str]
+
+   Normalize language codes/names into deduplicated canonical English names.
 
 
 .. py:function:: parse_featured_value(val: Any) -> int | None
@@ -299,6 +305,18 @@ Module Contents
 
 
    .. py:attribute:: languages
+      :type:  list[str]
+      :value: []
+
+
+
+   .. py:attribute:: kinds
+      :type:  list[str]
+      :value: []
+
+
+
+   .. py:attribute:: topics
       :type:  list[str]
       :value: []
 
