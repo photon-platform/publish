@@ -2,6 +2,14 @@ changelog
 =========
 
 
+0.10.1
+======
+*2026-11-30*
+
+- docs(scriptorium-codex): Codify the Zero Sketch/Trace SVG & Real 3D Polyhedra Rendering policy in ``skills/scriptorium-codex/references/03-graphics-and-wiring.md`` — never trace or sketch archival graphics into SVG; use clean mathematical vector constructions for 2D diagrams, ``geometor.polyhedra`` (``render_solid_svg``) for 3D solids, and inverted/matted archival PNGs (``svg_file: ""``) for fine artworks and musical scores.
+- fix(folio-assemble): Exclude fine-art ``plate`` / ``table`` graphics from ``missing_svg`` checks in ``sync_unit_graphics`` and ``audit_edition_structure`` (requiring ``.svg`` only on ``diagram`` / ``geometric`` entries) and guard ``sync_unit_graphics`` when ``svg_file == ""``.
+
+
 0.10.0
 ======
 *2026-11-30*
