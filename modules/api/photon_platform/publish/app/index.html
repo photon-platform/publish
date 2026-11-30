@@ -140,6 +140,9 @@
         <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.app.audit_book_cmd" title="photon_platform.publish.app.audit_book_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">audit_book_cmd</span></code></a>(repo, strict, as_json)</p></td>
         <td><p>Audits Book Codex hierarchy, English-first tracks, collections, purity, and folio traceability.</p></td>
         </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.app.assemble_cmd" title="photon_platform.publish.app.assemble_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">assemble_cmd</span></code></a>(repo, edition, check, notes_only, as_json)</p></td>
+        <td><p>Audits and compiles vetted per-folio transcriptions into Book Codex sources.</p></td>
+        </tr>
         </tbody>
         </table>
         </section>
@@ -217,6 +220,12 @@
         <dd><p>Audits Book Codex hierarchy, English-first tracks, collections, purity, and folio traceability.</p>
         </dd></dl>
 
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.app.assemble_cmd">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.app.</span></span><span class="sig-name descname"><span class="pre">assemble_cmd</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">edition</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">check</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notes_only</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">as_json</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#photon_platform.publish.app.assemble_cmd" title="Link to this definition">¶</a></dt>
+        <dd><p>Audits and compiles vetted per-folio transcriptions into Book Codex sources.</p>
+        </dd></dl>
+
         </section>
         </section>
 
@@ -259,11 +268,11 @@
     <aside class="aside-recent-logs">
       <h3>Recent Logs</h3>
       <ul>
+        <li><a href="../../../../../log/26.334-070000/index.html">First-Class publish assemble, MCP publish_audit_book, and Warm-Build Isolation (v0.8.0)</a></li>
         <li><a href="../../../../../log/26.333-205700/index.html">Auditable Archival Folio Pipeline & Per-Book Dashboards (v0.7.0)</a></li>
         <li><a href="../../../../../log/26.333-070800/index.html">Unified Geometric SVG Stage & Folio Review Consolidation (v0.6.0)</a></li>
         <li><a href="../../../../../log/26.332-063100/index.html">Unified Page Cards, Federated Collections & HTML Social Capture (v0.5.0)</a></li>
         <li><a href="../../../../../log/26.302-183000/index.html">Unified Classical Scriptorium Theme & Collection Redesign</a></li>
-        <li><a href="../../../../../log/24.126-084512/index.html">add global_conf.py</a></li>
       </ul>
     </aside>
     <aside class="aside-tags">
@@ -281,9 +290,11 @@
         <li><a href="../../../../../tags/foundation-theme.html">foundation-theme</a></li>
         <li><a href="../../../../../tags/introduction.html">introduction</a></li>
         <li><a href="../../../../../tags/mathjax4.html">mathjax4</a></li>
+        <li><a href="../../../../../tags/mcp.html">mcp</a></li>
         <li><a href="../../../../../tags/navigation.html">navigation</a></li>
         <li><a href="../../../../../tags/scriptorium-codex.html">scriptorium-codex</a></li>
         <li><a href="../../../../../tags/social-banners.html">social-banners</a></li>
+        <li><a href="../../../../../tags/sphinx.html">sphinx</a></li>
         <li><a href="../../../../../tags/svg-stage.html">svg-stage</a></li>
         <li><a href="../../../../../tags/taxonomy.html">taxonomy</a></li>
         <li><a href="../../../../../tags/test.html">test</a></li>
@@ -328,7 +339,7 @@
 
   <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
   <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-  <script src="../../../../../_static/documentation_options.js?v=5a057da9"></script>
+  <script src="../../../../../_static/documentation_options.js?v=486e5634"></script>
   <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
   <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
   <script src="../../../../../_static/js/collection_controls.js?v=aec22690"></script>

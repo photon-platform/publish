@@ -103,7 +103,7 @@
         <p>Supports both <code class="docutils literal notranslate"><span class="pre">Content-Length</span></code> framed and newline-delimited JSON-RPC 2.0 over stdio
         on Python 3.13, keeping Sphinx and extensions warm in-process while returning compact,
         noise-free JSON summaries for incremental HTML builds, batch builds, EPUB 3 builds,
-        and primary-source folio link audits.</p>
+        auditable folio assembly, Book Codex compliance audits, and primary-source folio link audits.</p>
         <section class="level-2" id="attributes">
         <h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading">¶</a></h2>
         <table class="autosummary longtable docutils align-default">
@@ -132,6 +132,12 @@
         </tr>
         <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.mcp_server.publish_folio_links" title="photon_platform.publish.mcp_server.publish_folio_links"><code class="xref py py-obj docutils literal notranslate"><span class="pre">publish_folio_links</span></code></a>(repo[, optimize_scans, grayscale]) → dict[str, Any]</p></td>
         <td><p>Audit <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">folio::</span></code> directives and <code class="docutils literal notranslate"><span class="pre">:folio:</span></code> badges for <code class="docutils literal notranslate"><span class="pre">repo</span></code>.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.mcp_server.publish_audit_book" title="photon_platform.publish.mcp_server.publish_audit_book"><code class="xref py py-obj docutils literal notranslate"><span class="pre">publish_audit_book</span></code></a>(repo[, strict]) → dict[str, Any]</p></td>
+        <td><p>Audit Book Codex hierarchy, tracks, purity, summaries, and folio traceability.</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.mcp_server.publish_assemble" title="photon_platform.publish.mcp_server.publish_assemble"><code class="xref py py-obj docutils literal notranslate"><span class="pre">publish_assemble</span></code></a>(repo[, edition, check, notes_only]) → dict[str, Any]</p></td>
+        <td><p>Run a repository's auditable folio-to-codex assembler (or structural folio audit).</p></td>
         </tr>
         <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.mcp_server.read_rpc_message" title="photon_platform.publish.mcp_server.read_rpc_message"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_rpc_message</span></code></a>(stream) → tuple[dict[str, Any] | None, str]</p></td>
         <td><p>Read one JSON-RPC message supporting both Content-Length framing and line-delimited JSON.</p></td>
@@ -184,6 +190,18 @@
         <dt class="sig sig-object py" id="photon_platform.publish.mcp_server.publish_folio_links">
         <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.mcp_server.</span></span><span class="sig-name descname"><span class="pre">publish_folio_links</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">optimize_scans</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grayscale</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.publish.mcp_server.publish_folio_links" title="Link to this definition">¶</a></dt>
         <dd><p>Audit <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">folio::</span></code> directives and <code class="docutils literal notranslate"><span class="pre">:folio:</span></code> badges for <code class="docutils literal notranslate"><span class="pre">repo</span></code>.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.mcp_server.publish_audit_book">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.mcp_server.</span></span><span class="sig-name descname"><span class="pre">publish_audit_book</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">strict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.publish.mcp_server.publish_audit_book" title="Link to this definition">¶</a></dt>
+        <dd><p>Audit Book Codex hierarchy, tracks, purity, summaries, and folio traceability.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.mcp_server.publish_assemble">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.mcp_server.</span></span><span class="sig-name descname"><span class="pre">publish_assemble</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">edition</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">check</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notes_only</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.publish.mcp_server.publish_assemble" title="Link to this definition">¶</a></dt>
+        <dd><p>Run a repository’s auditable folio-to-codex assembler (or structural folio audit).</p>
         </dd></dl>
 
         <dl class="py data">
@@ -269,11 +287,11 @@
     <aside class="aside-recent-logs">
       <h3>Recent Logs</h3>
       <ul>
+        <li><a href="../../../../../log/26.334-070000/index.html">First-Class publish assemble, MCP publish_audit_book, and Warm-Build Isolation (v0.8.0)</a></li>
         <li><a href="../../../../../log/26.333-205700/index.html">Auditable Archival Folio Pipeline & Per-Book Dashboards (v0.7.0)</a></li>
         <li><a href="../../../../../log/26.333-070800/index.html">Unified Geometric SVG Stage & Folio Review Consolidation (v0.6.0)</a></li>
         <li><a href="../../../../../log/26.332-063100/index.html">Unified Page Cards, Federated Collections & HTML Social Capture (v0.5.0)</a></li>
         <li><a href="../../../../../log/26.302-183000/index.html">Unified Classical Scriptorium Theme & Collection Redesign</a></li>
-        <li><a href="../../../../../log/24.126-084512/index.html">add global_conf.py</a></li>
       </ul>
     </aside>
     <aside class="aside-tags">
@@ -291,9 +309,11 @@
         <li><a href="../../../../../tags/foundation-theme.html">foundation-theme</a></li>
         <li><a href="../../../../../tags/introduction.html">introduction</a></li>
         <li><a href="../../../../../tags/mathjax4.html">mathjax4</a></li>
+        <li><a href="../../../../../tags/mcp.html">mcp</a></li>
         <li><a href="../../../../../tags/navigation.html">navigation</a></li>
         <li><a href="../../../../../tags/scriptorium-codex.html">scriptorium-codex</a></li>
         <li><a href="../../../../../tags/social-banners.html">social-banners</a></li>
+        <li><a href="../../../../../tags/sphinx.html">sphinx</a></li>
         <li><a href="../../../../../tags/svg-stage.html">svg-stage</a></li>
         <li><a href="../../../../../tags/taxonomy.html">taxonomy</a></li>
         <li><a href="../../../../../tags/test.html">test</a></li>
@@ -338,7 +358,7 @@
 
   <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
   <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-  <script src="../../../../../_static/documentation_options.js?v=5a057da9"></script>
+  <script src="../../../../../_static/documentation_options.js?v=486e5634"></script>
   <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
   <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
   <script src="../../../../../_static/js/collection_controls.js?v=aec22690"></script>

@@ -26,6 +26,7 @@ Functions
    photon_platform.publish.app.social_banner_cmd
    photon_platform.publish.app.folio_ingest_cmd
    photon_platform.publish.app.audit_book_cmd
+   photon_platform.publish.app.assemble_cmd
 
 
 Module Contents
@@ -89,5 +90,10 @@ Module Contents
 .. py:function:: audit_book_cmd(repo, strict, as_json)
 
    Audits Book Codex hierarchy, English-first tracks, collections, purity, and folio traceability.
+
+
+.. py:function:: assemble_cmd(repo, edition, check, notes_only, as_json)
+
+   Audits and compiles vetted per-folio transcriptions into Book Codex sources.
 
 

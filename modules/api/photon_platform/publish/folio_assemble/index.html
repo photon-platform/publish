@@ -172,6 +172,15 @@
         <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.audit_edition_structure" title="photon_platform.publish.folio_assemble.audit_edition_structure"><code class="xref py py-obj docutils literal notranslate"><span class="pre">audit_edition_structure</span></code></a>(edition_dir) → dict[str, Any]</p></td>
         <td><p>Audit scan coverage, <code class="docutils literal notranslate"><span class="pre">structure_map.json</span></code> completeness, folio transcriptions, notes, and graphics.</p></td>
         </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.discover_repo_assembler" title="photon_platform.publish.folio_assemble.discover_repo_assembler"><code class="xref py py-obj docutils literal notranslate"><span class="pre">discover_repo_assembler</span></code></a>(repo_root) → pathlib.Path | None</p></td>
+        <td><p>Locate a repository's <code class="docutils literal notranslate"><span class="pre">src/&lt;ns&gt;/&lt;pkg&gt;/assemble.py</span></code> module if present.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.discover_resource_editions" title="photon_platform.publish.folio_assemble.discover_resource_editions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">discover_resource_editions</span></code></a>(repo_root) → list[pathlib.Path]</p></td>
+        <td><p>Discover edition directories under <code class="docutils literal notranslate"><span class="pre">resources/</span></code> containing folio scans or <code class="docutils literal notranslate"><span class="pre">structure_map.json</span></code>.</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.assemble_repo" title="photon_platform.publish.folio_assemble.assemble_repo"><code class="xref py py-obj docutils literal notranslate"><span class="pre">assemble_repo</span></code></a>(repo_root, *[, edition, check, ...]) → dict[str, Any]</p></td>
+        <td><p>Run a repository's auditable folio-to-codex assembler (or structural audit fallback).</p></td>
+        </tr>
         </tbody>
         </table>
         </section>
@@ -410,6 +419,28 @@
         <dd><p>Audit scan coverage, <code class="docutils literal notranslate"><span class="pre">structure_map.json</span></code> completeness, folio transcriptions, notes, and graphics.</p>
         </dd></dl>
 
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.discover_repo_assembler">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">discover_repo_assembler</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo_root</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.discover_repo_assembler" title="Link to this definition">¶</a></dt>
+        <dd><p>Locate a repository’s <code class="docutils literal notranslate"><span class="pre">src/&lt;ns&gt;/&lt;pkg&gt;/assemble.py</span></code> module if present.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.discover_resource_editions">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">discover_resource_editions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo_root</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.discover_resource_editions" title="Link to this definition">¶</a></dt>
+        <dd><p>Discover edition directories under <code class="docutils literal notranslate"><span class="pre">resources/</span></code> containing folio scans or <code class="docutils literal notranslate"><span class="pre">structure_map.json</span></code>.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.assemble_repo">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">assemble_repo</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo_root</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">edition</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">check</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notes_only</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_allow_venv_fallback</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.assemble_repo" title="Link to this definition">¶</a></dt>
+        <dd><p>Run a repository’s auditable folio-to-codex assembler (or structural audit fallback).</p>
+        <p>Discovers <code class="docutils literal notranslate"><span class="pre">src/**/assemble.py</span></code> inside <code class="docutils literal notranslate"><span class="pre">repo_root</span></code> and invokes its <code class="docutils literal notranslate"><span class="pre">assemble_edition</span></code>
+        entry point (handling both multi-edition repositories defining <code class="docutils literal notranslate"><span class="pre">EDITIONS</span></code> such as
+        <code class="docutils literal notranslate"><span class="pre">geometor/kepler</span></code> and single-edition repositories defining <code class="docutils literal notranslate"><span class="pre">EDITION_SLUG</span></code>). If no
+        assembler module exists yet, falls back to auditing every <code class="docutils literal notranslate"><span class="pre">resources/&lt;edition&gt;/</span></code> scan tree.</p>
+        </dd></dl>
+
         </section>
         </section>
 
@@ -452,11 +483,11 @@
     <aside class="aside-recent-logs">
       <h3>Recent Logs</h3>
       <ul>
+        <li><a href="../../../../../log/26.334-070000/index.html">First-Class publish assemble, MCP publish_audit_book, and Warm-Build Isolation (v0.8.0)</a></li>
         <li><a href="../../../../../log/26.333-205700/index.html">Auditable Archival Folio Pipeline & Per-Book Dashboards (v0.7.0)</a></li>
         <li><a href="../../../../../log/26.333-070800/index.html">Unified Geometric SVG Stage & Folio Review Consolidation (v0.6.0)</a></li>
         <li><a href="../../../../../log/26.332-063100/index.html">Unified Page Cards, Federated Collections & HTML Social Capture (v0.5.0)</a></li>
         <li><a href="../../../../../log/26.302-183000/index.html">Unified Classical Scriptorium Theme & Collection Redesign</a></li>
-        <li><a href="../../../../../log/24.126-084512/index.html">add global_conf.py</a></li>
       </ul>
     </aside>
     <aside class="aside-tags">
@@ -474,9 +505,11 @@
         <li><a href="../../../../../tags/foundation-theme.html">foundation-theme</a></li>
         <li><a href="../../../../../tags/introduction.html">introduction</a></li>
         <li><a href="../../../../../tags/mathjax4.html">mathjax4</a></li>
+        <li><a href="../../../../../tags/mcp.html">mcp</a></li>
         <li><a href="../../../../../tags/navigation.html">navigation</a></li>
         <li><a href="../../../../../tags/scriptorium-codex.html">scriptorium-codex</a></li>
         <li><a href="../../../../../tags/social-banners.html">social-banners</a></li>
+        <li><a href="../../../../../tags/sphinx.html">sphinx</a></li>
         <li><a href="../../../../../tags/svg-stage.html">svg-stage</a></li>
         <li><a href="../../../../../tags/taxonomy.html">taxonomy</a></li>
         <li><a href="../../../../../tags/test.html">test</a></li>
@@ -521,7 +554,7 @@
 
   <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
   <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-  <script src="../../../../../_static/documentation_options.js?v=5a057da9"></script>
+  <script src="../../../../../_static/documentation_options.js?v=486e5634"></script>
   <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
   <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
   <script src="../../../../../_static/js/collection_controls.js?v=aec22690"></script>

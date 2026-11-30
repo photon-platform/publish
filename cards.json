@@ -28,7 +28,7 @@
       "type": "article",
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
-      "description": "feat(cards,collections): Add unified homepage hero layout (:layout: hero on .. card:: and .. collection::), first-class :featured: curation attribute (supporting boolean or integer priority, :featured=true queries, and automatic…",
+      "description": "feat(cli,mcp,folio-assemble): Promote folio_assemble to first-class publish assemble CLI command and publish_assemble MCP tool (folio_assemble.assemble_repo), supporting multi-edition (EDITIONS), single-edition (EDITION_SLUG), repository…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
@@ -200,6 +200,27 @@
           "folio-review",
           "book-audit",
           "scriptorium-codex"
+        ]
+      }
+    },
+    "log/26.334-070000/index": {
+      "id": "log/26.334-070000/index",
+      "docname": "log/26.334-070000/index",
+      "type": "log",
+      "title": "First-Class publish assemble, MCP publish_audit_book, and Warm-Build Isolation (v0.8.0)",
+      "url": "https://photon-platform.github.io/publish/log/26.334-070000/",
+      "description": "photon-platform/publish v0.8.0 promotes folio_assemble to a first-class publish assemble CLI command and publish_assemble MCP tool, adds publish_audit_book to the MCP server, fixes the warm-process publish_build MCP RecursionError, and…",
+      "description_source": "summary",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "First-Class publish assemble, MCP publish_audit_book, and Warm-Build Isolation (v0.8.0)",
+      "facets": {
+        "author": "phi",
+        "date": "26.334-070000",
+        "tags": [
+          "folio-assemble",
+          "mcp",
+          "sphinx",
+          "book-audit"
         ]
       }
     },
