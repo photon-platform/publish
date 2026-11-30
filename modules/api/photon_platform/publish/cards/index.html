@@ -141,25 +141,28 @@
         <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">¶</a></h2>
         <table class="autosummary longtable docutils align-default">
         <tbody>
-        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.cards.parse_featured_value" title="photon_platform.publish.cards.parse_featured_value"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_featured_value</span></code></a>(val) → int | None</p></td>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.cards.normalize_languages" title="photon_platform.publish.cards.normalize_languages"><code class="xref py py-obj docutils literal notranslate"><span class="pre">normalize_languages</span></code></a>(raw) → list[str]</p></td>
+        <td><p>Normalize language codes/names into deduplicated canonical English names.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.cards.parse_featured_value" title="photon_platform.publish.cards.parse_featured_value"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_featured_value</span></code></a>(val) → int | None</p></td>
         <td><p>Parse <cite>:featured:</cite> frontmatter into an optional integer display priority.</p></td>
         </tr>
-        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.cards.resolve_site_emblem" title="photon_platform.publish.cards.resolve_site_emblem"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_site_emblem</span></code></a>(env[, meta]) → tuple[str, str]</p></td>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.cards.resolve_site_emblem" title="photon_platform.publish.cards.resolve_site_emblem"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_site_emblem</span></code></a>(env[, meta]) → tuple[str, str]</p></td>
         <td><p>Resolve the small project/org medallion <cite>(rel_uri, inline_svg)</cite>.</p></td>
         </tr>
-        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.cards.resolve_document_card" title="photon_platform.publish.cards.resolve_document_card"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_document_card</span></code></a>(env, builder, docname[, ...]) → Card</p></td>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.cards.resolve_document_card" title="photon_platform.publish.cards.resolve_document_card"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_document_card</span></code></a>(env, builder, docname[, ...]) → Card</p></td>
         <td><p>Resolve a single canonical <cite>Card</cite> for local document <cite>docname</cite>.</p></td>
         </tr>
-        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.cards.get_card_registry" title="photon_platform.publish.cards.get_card_registry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_card_registry</span></code></a>(app) → CardRegistry</p></td>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.cards.get_card_registry" title="photon_platform.publish.cards.get_card_registry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_card_registry</span></code></a>(app) → CardRegistry</p></td>
         <td><p>Get or create the per-build <cite>CardRegistry</cite> instance (stored on <cite>app</cite>, never pickled in <cite>env</cite>).</p></td>
         </tr>
-        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.cards.build_all_cards" title="photon_platform.publish.cards.build_all_cards"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build_all_cards</span></code></a>(app, env) → None</p></td>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.cards.build_all_cards" title="photon_platform.publish.cards.build_all_cards"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build_all_cards</span></code></a>(app, env) → None</p></td>
         <td><p>Resolve <cite>Card</cite> objects for every document in <cite>env.found_docs</cite> on <cite>env-updated</cite>.</p></td>
         </tr>
-        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.cards.emit_cards_manifest" title="photon_platform.publish.cards.emit_cards_manifest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">emit_cards_manifest</span></code></a>(app, exception) → None</p></td>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.cards.emit_cards_manifest" title="photon_platform.publish.cards.emit_cards_manifest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">emit_cards_manifest</span></code></a>(app, exception) → None</p></td>
         <td><p>Write <cite>docs/cards.json</cite> right beside <cite>docs/objects.inv</cite> after HTML builds.</p></td>
         </tr>
-        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.cards.setup" title="photon_platform.publish.cards.setup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">setup</span></code></a>(app) → dict[str, Any]</p></td>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.cards.setup" title="photon_platform.publish.cards.setup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">setup</span></code></a>(app) → dict[str, Any]</p></td>
         <td><p>Register unified Card resolution and <cite>cards.json</cite> export with Sphinx.</p></td>
         </tr>
         </tbody>
@@ -176,6 +179,12 @@
         <dt class="sig sig-object py" id="photon_platform.publish.cards.BIB_FIELD_KEYS">
         <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.cards.</span></span><span class="sig-name descname"><span class="pre">BIB_FIELD_KEYS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('work_type',</span> <span class="pre">'editors',</span> <span class="pre">'editor',</span> <span class="pre">'translators',</span> <span class="pre">'translator',</span> <span class="pre">'publisher',</span> <span class="pre">'place',</span> <span class="pre">'series',...</span></span><a class="headerlink" href="#photon_platform.publish.cards.BIB_FIELD_KEYS" title="Link to this definition">¶</a></dt>
         <dd></dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.cards.normalize_languages">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.cards.</span></span><span class="sig-name descname"><span class="pre">normalize_languages</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">raw</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.publish.cards.normalize_languages" title="Link to this definition">¶</a></dt>
+        <dd><p>Normalize language codes/names into deduplicated canonical English names.</p>
+        </dd></dl>
 
         <dl class="py function">
         <dt class="sig sig-object py" id="photon_platform.publish.cards.parse_featured_value">
@@ -382,6 +391,16 @@
         <dl class="py attribute">
         <dt class="sig sig-object py" id="photon_platform.publish.cards.Card.languages">
         <span class="sig-name descname"><span class="pre">languages</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">[]</span></span><a class="headerlink" href="#photon_platform.publish.cards.Card.languages" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.cards.Card.kinds">
+        <span class="sig-name descname"><span class="pre">kinds</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">[]</span></span><a class="headerlink" href="#photon_platform.publish.cards.Card.kinds" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.cards.Card.topics">
+        <span class="sig-name descname"><span class="pre">topics</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">[]</span></span><a class="headerlink" href="#photon_platform.publish.cards.Card.topics" title="Link to this definition">¶</a></dt>
         <dd></dd></dl>
 
         <dl class="py attribute">
@@ -669,11 +688,11 @@
 
   <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
   <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-  <script src="../../../../../_static/documentation_options.js?v=ec16d22d"></script>
+  <script src="../../../../../_static/documentation_options.js?v=dbee5847"></script>
   <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
   <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
   <script src="../../../../../_static/js/collection_controls.js?v=aec22690"></script>
-  <script src="../../../../../_static/js/collection_directory.js?v=0928c9d3"></script>
+  <script src="../../../../../_static/js/collection_directory.js?v=7a037c0e"></script>
   <script src="../../../../../_static/js/geometor-stage.js?v=7baf8423"></script>
   <script src="../../../../../_static/js/geometor_interactive.js?v=171809dd"></script>
   <script src="../../../../../_static/js/book_outline.js?v=aca1ae7c"></script>

@@ -77,7 +77,7 @@ Module Contents
    Falls back to Pillow rendering only if no local Chromium/Chrome binary is present.
 
 
-.. py:function:: generate_repo_social_banners(repo_root: str | pathlib.Path, force: bool = False) -> dict[str, Any]
+.. py:function:: generate_repo_social_banners(repo_root: str | pathlib.Path, force: bool = False, *, description_override: str = '') -> dict[str, Any]
 
    Generate `docsrc/_static/social/banner.png` and per-book `<book_slug>.png` for a repository.
 
