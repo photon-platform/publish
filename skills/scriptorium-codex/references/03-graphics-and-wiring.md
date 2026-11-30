@@ -4,9 +4,12 @@ Reference guide for [`scriptorium-codex`](../SKILL.md) Phase 3 — capturing arc
 
 ---
 
-## 1. Paired Archival Bitmaps + Calibrated Vectorizations
+## 1. Archival Folio Crops vs. Curated Artworks & Vector-First Codex
 
-Every original woodcut, copperplate, marginal sketch, folding plate, and geometric figure MUST be registered in `<NNNN>.json` (NO `py_file` entries!), extracted as a tightly cropped, contrast-normalized archival bitmap (`<NNNN>.g<k>.png`), AND—for every geometric/mathematical diagram—paired with a calibrated theme-adaptive interactive SVG (`<NNNN>.g<k>.svg`).
+Every original woodcut, copperplate, marginal sketch, folding plate, and geometric figure MUST be registered in `<NNNN>.json` (NO `py_file` entries!) and kept in `resources/<edition>/folios/` as an archival black-ink-on-paper crop (`<NNNN>.g<k>.png`) for verification & Ink-to-Vector calibration.
+
+- **Routine geometric constructions** (`"type": "diagram"`, `"publish_png": false`): pair with a calibrated theme-adaptive interactive SVG (`<NNNN>.g<k>.svg`) — during `publish assemble`, `docsrc/` publishes **only the vector SVG** (stripping superseded `.g<k>.png` embeds and pruning stale `.g<k>.png` copies from `docsrc/`).
+- **Exceptional works of art** (`"type"` in `artwork | plate | engraving | woodcut | ornament | score | title_page | plate_sheet | portrait`, `"publish_png": true`): carried into `docsrc/` by `publish assemble` and automatically inverted to crisp **white-on-black** (`invert_archival_plate`) for our default dark theme (set `"invert_png": false` on tonal portraits and polychrome plates so faces/colors keep natural polarity with transparent corner matting).
 
 ---
 

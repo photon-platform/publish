@@ -97,7 +97,7 @@ class CardDirective(SphinxDirective):
         "kicker": directives.unchanged,
         "highlights": directives.unchanged,
         "media-style": lambda arg: directives.choice(
-            arg, ("vector", "inverted-plate", "matted-plate")
+            arg, ("vector", "inverted-plate", "dark-plate", "matted-plate")
         ),
         "note-label": directives.unchanged,
         "class": directives.unchanged,

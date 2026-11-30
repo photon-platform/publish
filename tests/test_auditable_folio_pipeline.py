@@ -387,3 +387,138 @@ def test_assemble_repo_single_multi_edition_and_cli(tmp_path: Path) -> None:
     parsed = json.loads(cli_res.output)
     assert parsed["ok"] is True
     assert len(parsed["editions"]) == 2
+
+
+def test_inverted_art_plates_superseded_diagram_stripping_and_portrait_matte(tmp_path: Path) -> None:
+    """`sync_unit_graphics` inverts curated artworks, mattes portraits, and prunes superseded diagram PNGs."""
+    from PIL import Image
+
+    from photon_platform.publish.folio_assemble import (
+        invert_archival_plate,
+        matte_dark_portrait,
+        strip_superseded_png_pictures,
+        sync_unit_graphics,
+    )
+
+    fdir = tmp_path / "resources" / "ed" / "folios"
+    fdir.mkdir(parents=True)
+    unit_dir = tmp_path / "docsrc" / "ed" / "sec_01"
+    unit_dir.mkdir(parents=True)
+
+    # Create white-paper + black-ink line-art PNGs
+    def make_line_art(path: Path) -> None:
+        img = Image.new("L", (40, 40), color=235)
+        for x in range(10, 30):
+            img.putpixel((x, 20), 15)
+        img.save(path)
+
+    # Create dark oval portrait with white outer corners
+    def make_portrait(path: Path) -> None:
+        img = Image.new("L", (40, 40), color=245)
+        for y in range(6, 34):
+            for x in range(6, 34):
+                if (x - 20) ** 2 + (y - 20) ** 2 <= 13**2:
+                    img.putpixel((x, y), 30 if (x - 20) ** 2 + (y - 20) ** 2 > 5**2 else 170)
+        img.save(path)
+
+    make_line_art(fdir / "0001.g1.png")  # routine geometric diagram (has SVG)
+    (fdir / "0001.g1.svg").write_text("<svg/>", encoding="utf-8")
+    make_line_art(fdir / "0001.g2.png")  # curated copperplate artwork
+    (fdir / "0001.g2.svg").write_text("<svg/>", encoding="utf-8")
+    make_portrait(fdir / "0001.g3.png")  # tonal portrait (non-inverted, corner-matted)
+
+    (fdir / "0001.json").write_text(
+        json.dumps(
+            {
+                "folio": "0001",
+                "graphics": [
+                    {"id": "g1", "file": "0001.g1.png", "svg_file": "0001.g1.svg", "type": "diagram"},
+                    {"id": "g2", "file": "0001.g2.png", "svg_file": "0001.g2.svg", "type": "plate"},
+                    {"id": "g3", "file": "0001.g3.png", "svg_file": "", "type": "portrait"},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (fdir / "0001.rst").write_text(
+        ":folio: 0001\n:page: 1\n\n"
+        ".. picture:: 0001.g1.png\n   :alt: Old bitmap\n\n"
+        ".. picture:: 0001.g1.svg\n   :alt: Vector diagram\n\n"
+        ".. picture:: 0001.g2.png\n   :alt: Copperplate\n\n"
+        ".. picture:: 0001.g3.png\n   :alt: Portrait\n\n"
+        "Body text.\n",
+        encoding="utf-8",
+    )
+    # Seed a stale superseded diagram PNG in unit_dir to confirm pruning
+    (unit_dir / "0001.g1.png").write_bytes(b"stale")
+
+    rec = parse_folio_rst(fdir / "0001.rst")
+    assert [g.publish_png for g in rec.graphics] == [False, True, True]
+    assert [g.invert_png for g in rec.graphics] == [True, True, False]
+
+    # Assembly strips superseded 0001.g1.png picture while keeping g1.svg, g2.png, g3.png
+    compiled = assemble_unit_folios([rec], edition_slug="ed", heading="Sec 1")
+    assert "0001.g1.png" not in compiled
+    assert ".. picture:: 0001.g1.svg" in compiled
+    assert ".. picture:: 0001.g2.png" in compiled
+    assert ".. picture:: 0001.g3.png" in compiled
+
+    en_cleaned = strip_superseded_png_pictures(
+        "Title\n=====\n\n.. picture:: 0001.g1.png\n   :alt: Old\n\n.. picture:: 0001.g1.svg\n   :alt: Vec\n",
+        [rec],
+    )
+    assert "0001.g1.png" not in en_cleaned
+    assert ".. picture:: 0001.g1.svg" in en_cleaned
+
+    synced = sync_unit_graphics([rec], unit_dir)
+    assert not (unit_dir / "0001.g1.png").exists()
+    assert "0001.g1.png" in synced["pruned_png"]
+    assert (unit_dir / "0001.g1.svg").is_file()
+    assert "0001.g2.png" in synced["inverted_png"]
+
+    # Verify g2.png is now white-on-black (corner=0, ink line=255) and idempotent on re-inversion
+    with Image.open(unit_dir / "0001.g2.png") as inv_im:
+        assert inv_im.getpixel((0, 0)) == 0
+        assert inv_im.getpixel((20, 20)) >= 240
+    assert invert_archival_plate(unit_dir / "0001.g2.png", tmp_path / "reinv.png") is False
+
+    # Verify g3.png preserved natural portrait center and turned outer corners transparent
+    with Image.open(unit_dir / "0001.g3.png") as p_im:
+        assert p_im.mode == "RGBA"
+        assert p_im.getpixel((0, 0))[3] == 0
+        assert p_im.getpixel((20, 20))[3] == 255
+        assert p_im.getpixel((20, 20))[0] >= 150
+    assert matte_dark_portrait(fdir / "0001.g3.png", tmp_path / "p2.png") is True
+
+
+def test_list_structure_map_guard_and_disjoint_multiwitness_parity(tmp_path: Path) -> None:
+    """Legacy list-shaped structure_map.json does not crash, and distinct EN/orig witness editions skip parity errors."""
+    res_ed = tmp_path / "resources" / "legacy_ed"
+    fdir = res_ed / "folios"
+    fdir.mkdir(parents=True)
+    (fdir / "0001.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    (res_ed / "structure_map.json").write_text(
+        json.dumps({"work": "Legacy", "folios": [{"id": "0001"}]}),
+        encoding="utf-8",
+    )
+    st = audit_edition_structure(res_ed)
+    assert st["has_structure_map"] is False
+    assert st["ok"] is False
+    assert st["unmapped_scans"] == ["0001"]
+
+    unit = tmp_path / "docsrc" / "treatise" / "ch_01"
+    unit.mkdir(parents=True)
+    (tmp_path / "docsrc" / "treatise" / "index.rst").write_text(
+        ":layout: book\n:book_title: Multi\n\nMulti\n=====\n", encoding="utf-8"
+    )
+    (tmp_path / "docsrc" / "treatise" / "summary.rst").write_text(":layout: book\n\nSum\n===\n", encoding="utf-8")
+    (unit / "index.rst").write_text(
+        ":layout: book\n\nCh 1\n====\n\n.. folio:: dooge_1926:0197\n\nEnglish.\n", encoding="utf-8"
+    )
+    (unit / "el.rst").write_text(
+        ":type: el\n:layout: book\n\nΚεφ 1\n=====\n\n.. folio:: hoche_1866:0019\n\nGreek.\n", encoding="utf-8"
+    )
+    (unit / "summary.rst").write_text(":layout: book\n\nSum\n===\n", encoding="utf-8")
+
+    rep = audit_repo_books(tmp_path)
+    assert rep.track_folio_parity_mismatches == []

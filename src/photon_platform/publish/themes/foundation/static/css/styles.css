@@ -451,6 +451,24 @@ figure > figcaption {
   width: 100%;
 }
 
+figure.archival-plate img, figure.archival-plate picture img {
+  mix-blend-mode: screen;
+}
+
+body.light-mode figure.archival-plate img,
+body.light-mode figure.archival-plate picture img {
+  filter: invert(1) contrast(1.06);
+  mix-blend-mode: multiply;
+}
+
+@media print {
+  figure.archival-plate img,
+figure.archival-plate picture img {
+    filter: invert(1) contrast(1.08);
+    mix-blend-mode: multiply;
+  }
+}
+
 /* elements/tables *****************************/
 table {
   --border-color: var(--text-color);
@@ -6927,6 +6945,7 @@ article.card {
   /* Default placement: small medallion seal in card header; corner badge opt-in via CSS */
   /* Ensure full-height flex column so listing footers pin cleanly at card bottom */
   /* Archival Plate Graphic Treatments */
+  /* Assembly-inverted white-on-black archival plates (zero double-inversion in dark mode) */
 }
 
 article.card .card-media {
@@ -7099,6 +7118,14 @@ article.card figure.card-media.card-media--inverted {
 
 article.card figure.card-media.card-media--inverted img {
   filter: invert(0.92) sepia(0.16) contrast(1.18) brightness(0.96);
+  mix-blend-mode: screen;
+}
+
+article.card figure.card-media.card-media--dark-plate {
+  background: #121215;
+}
+
+article.card figure.card-media.card-media--dark-plate img {
   mix-blend-mode: screen;
 }
 
@@ -7377,6 +7404,15 @@ body.light-mode article.card figure.card-media.card-media--inverted {
 
 body.light-mode article.card figure.card-media.card-media--inverted img {
   filter: contrast(1.06);
+  mix-blend-mode: multiply;
+}
+
+body.light-mode article.card figure.card-media.card-media--dark-plate {
+  background: #f3eee3;
+}
+
+body.light-mode article.card figure.card-media.card-media--dark-plate img {
+  filter: invert(1) contrast(1.06);
   mix-blend-mode: multiply;
 }
 
