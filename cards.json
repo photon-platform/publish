@@ -30,7 +30,7 @@
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
       "kicker": "PHOTON • publish",
-      "description": "changed(book): Remove folio badges/links from the top page navigation bar (provenance_badges in resolve_page_breadcrumbs) so source folio links appear exclusively in the bottom navigation bar (nav.book-footer-folios).",
+      "description": "feat(bibliography): Simplify .. backlinks:: to deduplicate by citing text section and always link directly to the section’s English (default) page (redirecting citations from Latin/Greek/German/Notes/Summary tracks to the default English…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
