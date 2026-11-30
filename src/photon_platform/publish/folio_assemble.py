@@ -350,6 +350,11 @@ def assemble_unit_folios(
             assembled_body.append(f".. rst-class:: {rst_class}")
             class_emitted = True
 
+        # Separate an immediately following indented block quote from the
+        # contentless ``.. folio::`` directive using docutils' empty comment.
+        if blocks and is_blockquote(blocks[0]):
+            assembled_body.append("..")
+
         assembled_body.extend(blocks)
 
     if pending_milestones:

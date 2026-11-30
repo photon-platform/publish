@@ -304,3 +304,24 @@ def test_per_book_dashboards_and_book_scoped_neighbors(tmp_path: Path) -> None:
     assert [f["folio"] for f in api_content["folios"]] == ["0002", "0003"]
     api_all = client.get("/api/folios?volume=book_a&include_non_content=1").get_json()
     assert [f["folio"] for f in api_all["folios"]] == ["0001", "0002", "0003"]
+
+
+def test_assemble_separates_blockquote_following_folio_directive(tmp_path: Path) -> None:
+    """An indented block quote immediately after ``.. folio::`` gets an empty ``..`` separator."""
+    f1 = tmp_path / "0001.rst"
+    f2 = tmp_path / "0002.rst"
+    f1.write_text(":folio: 0001\n:page: 1\n\nIntroductory sentence continuing to\n", encoding="utf-8")
+    f2.write_text(
+        ":folio: 0002\n:page: 2\n\nits conclusion:\n\n   Indented equation or verse line.\n",
+        encoding="utf-8",
+    )
+    recs = [parse_folio_rst(f1), parse_folio_rst(f2)]
+    out = assemble_unit_folios(
+        recs,
+        edition_slug="demo",
+        heading="Demo",
+        canonical_id="I",
+        order=1,
+        track_type="la",
+    )
+    assert ".. folio:: demo:0002\n   :page: p. 2\n\n..\n\n   Indented equation or verse line." in out
