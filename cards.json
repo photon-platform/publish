@@ -30,7 +30,7 @@
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
       "kicker": "PHOTON • publish",
-      "description": "docs(scriptorium-codex): Codify the Zero Sketch/Trace SVG & Real 3D Polyhedra Rendering policy in skills/scriptorium-codex/references/03-graphics-and-wiring.md — never trace or sketch archival graphics into SVG; use clean mathematical…",
+      "description": "changed(book): Remove folio badges/links from the top page navigation bar (provenance_badges in resolve_page_breadcrumbs) so source folio links appear exclusively in the bottom navigation bar (nav.book-footer-folios).",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
