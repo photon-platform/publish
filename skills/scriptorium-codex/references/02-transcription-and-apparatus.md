@@ -29,13 +29,15 @@ Every content folio under `resources/<edition>/` carries two paired RST files:
 
 ---
 
-## 3. Scholarly Apparatus Registries (`resources/<edition>/`)
+## 3. Scholarly Apparatus Registries & Three-Way Boundary (`docsrc/`)
 
-Maintain structured JSON registries powering hover cards, automatic backlinks (`.. backlinks::`), and generated apparatus pages (`persons.rst`, `bibliography.rst`, `glossary.rst`):
+Maintain structured JSON registries (`resources/<edition>/`) and record-per-file directories (`docsrc/{people,sources,bibliography}/`) powering hover cards, standardized citations (`.. citation-formats::`), and English-default section backlinks (`.. backlinks::`):
 
-- **`persons.json`**: Biographical profiles powering `:person:` hover cards and `persons.rst` / `people/index.rst`.
-- **`citations.json`**: Primary witness & critical edition bibliography powering `:cite:` hover cards, Chicago/MLA/APA/BibTeX tabs (`.. citation-formats::`), and `bibliography.rst`.
-- **`glossary.json`**: Defined historical/mathematical vocabulary powering `:term:` hover cards and `glossary.rst`.
+- **`docsrc/people/` (`persons.json`, `.. people-directory::`)**: Biographical profiles powering `:person:` hover cards and per-section English backlinks.
+- **`docsrc/sources/` (`.. source-directory::`)**: Primary archival witnesses, manuscript facsimiles, and critical editions used to transcribe/translate the repository's texts (carrying `.. _cite-...:` anchors for witness citations in `notes.rst`).
+- **`docsrc/bibliography/` (`citations.json`, `.. reference-directory::`)**: Record-per-file collection (`docsrc/bibliography/<slug>.rst`) gathering **strictly works referenced in the author's original texts** (≤ author's lifetime / contemporary authorities—never anachronistic works written after the author). Use `:card_ref:` to inherit metadata from sister GEOMETOR books or `geometor/catalog`, include `.. citation-formats::` (*Chicago · MLA · APA · BibTeX*) and `.. backlinks::` (always linking back to the citing section's English default page). If an original historical book printed its own bibliography, reproduce that faithfully inside the book text itself.
+- **`docsrc/concordance.rst`**: Cross-corpus proposition mappings and **subsequent / modern mathematical lineage** written after the author's lifetime (preserving `.. _cite-...:` anchors referenced from editorial `notes.rst`).
+- **`docsrc/glossary/` or `glossary.rst` (`glossary.json`)**: Defined historical/mathematical vocabulary powering `:term:` hover cards.
 
 ---
 

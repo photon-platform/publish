@@ -94,4 +94,4 @@ publish audit-book --repo /home/phi/PROJECTS/<org>/<repo> --strict --json
 publish build --repo /home/phi/PROJECTS/<org>/<repo> --jobs 4 --json
 ```
 
-Confirm 100% resolved folio badges/directives, zero `audit-book --strict` defects, zero Sphinx errors, MathJax v4 click-to-zoom (`mathjax4_config` inherited from `global_conf`), English-first reading tabs, and populated `persons.rst`, `bibliography.rst`, and `glossary.rst` indices.
+Confirm 100% resolved folio badges/directives, zero `audit-book --strict` defects, zero Sphinx errors, MathJax v4 click-to-zoom (`mathjax4_config` inherited from `global_conf`), English-first reading tabs, and populated record-based `people/`, `sources/`, `bibliography/` (strictly in-text references with English-default `.. backlinks::`), and `glossary` indices.
