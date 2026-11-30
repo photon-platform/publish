@@ -2,6 +2,16 @@ changelog
 =========
 
 
+0.7.0
+=====
+*2026-11-29*
+
+- feat(folio-assemble): Add reusable ``photon_platform.publish.folio_assemble`` module under ``src/`` for deterministic folio-to-codex compilation with automatic cross-folio hyphenation and multi-folio (3+ page) paragraph healing, empty-comment block-quote separation after ``.. folio::`` milestones, archival plate syncing, and auto-generated GitHub PR provenance tables in ``notes.rst``.
+- feat(folio-review): Upgrade ``publish folio`` with a multi-book Hub (``/``), dedicated per-book dashboards (``/book/<volume>``), book-scoped Prev/Next navigation, content-first filtering driven by ``structure_map.json``, and a sibling Folio Files strip.
+- feat(book,book-audit): Auto-detect container-level ``summary.rst`` / ``notes.rst`` on Book Title Pages in ``book.py`` and expand ``publish audit-book --strict`` to enforce zero split words across ``.. folio::``, track folio parity, zero non-book embeds in primary tracks, universal ``summary.rst`` coverage, and folio-layer completeness.
+- docs(scriptorium-codex): Update ``skills/scriptorium-codex/SKILL.md`` with the standardized 4-layer auditable archival folio pipeline.
+
+
 0.6.0
 =====
 *2026-11-29*

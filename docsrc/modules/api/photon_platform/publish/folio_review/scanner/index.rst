@@ -137,15 +137,15 @@ Module Contents
 
 
 
-   .. py:method:: get_neighbors(volume: str, folio: str) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]
+   .. py:method:: get_neighbors(volume: str, folio: str, *, content_only: bool = False) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]
 
-      Return (prev_folio, next_folio) in the ordered sequence.
+      Return ``(prev_folio, next_folio)`` strictly within the same volume/book.
 
 
 
-   .. py:method:: get_summary_stats() -> Dict[str, Any]
+   .. py:method:: get_summary_stats(volume: Optional[str] = None) -> Dict[str, Any]
 
-      Compute aggregate statistics per volume and across the entire edition.
+      Compute aggregate statistics per volume and across the edition (or a single book).
 
 
 

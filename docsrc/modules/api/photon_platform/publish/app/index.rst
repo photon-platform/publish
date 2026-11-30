@@ -86,8 +86,8 @@ Module Contents
    Renders 300-DPI <NNNN>.png folios, extracts embedded text & graphics, and updates folio_map.json.
 
 
-.. py:function:: audit_book_cmd(repo, as_json)
+.. py:function:: audit_book_cmd(repo, strict, as_json)
 
-   Audits Book Codex hierarchy, English-first tracks, collections, and apparatus placement.
+   Audits Book Codex hierarchy, English-first tracks, collections, purity, and folio traceability.
 
 

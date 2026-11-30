@@ -46,9 +46,9 @@ Module Contents
 
 
 
-   .. py:method:: get_review_stats() -> Dict[str, int]
+   .. py:method:: get_review_stats(volume: Optional[str] = None) -> Dict[str, int]
 
-      Return count breakdown of review statuses.
+      Return count breakdown of review statuses, optionally scoped to a single volume/book.
 
 
 

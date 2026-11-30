@@ -8,13 +8,14 @@ Unified Sphinx publishing engine, **Book Codex (`:layout: book`)** Digital Scrip
 
 ## Key Modules (`src/photon_platform/publish/`)
 
-- `app.py` & `publish.py`: Click CLI (`publish build`, `publish test`, `publish epub`, `publish folio`).
+- `app.py` & `publish.py`: Click CLI (`publish build`, `publish test`, `publish epub`, `publish folio`, `publish audit-book`, `publish folio-links`, `publish folio-ingest`).
 - `global_conf.py`: Shared Sphinx configuration, dynamic `sphinx-autoapi`, and automatic cross-repository `intersphinx` wiring.
-- `book.py`: Multi-track `:layout: book` codex engine (outline tree, parallel language/commentary/code tracks, Prev/Next unit navigation).
+- `book.py` & `book_audit.py`: Multi-track `:layout: book` codex engine (outline tree, parallel language/commentary/code tracks, container `summary.rst`/`notes.rst` auto-detection, Prev/Next unit navigation) and strict Book Codex auditing (`publish audit-book --strict`).
+- `folio_assemble.py`: Deterministic folio-to-codex compiler healing cross-folio hyphenation/paragraphs, syncing archival plates, and generating GitHub provenance tables in `notes.rst`.
 - `directives/elements.py` & `roles/geometry.py`: Semantic directives (`.. enunciation::`, `.. assertion::`, `.. subclause::`, `.. step::`, `.. signature::`, `.. folio::`, `.. porism::`, `.. lemma::`, `.. scholium::`, `.. qed::`, `.. collapse::`) and inline roles (`:g:`, `:eq:`, `:just:`, `:person:`, `:cite:`, `:term:`).
 - `directives/collection.py`: Taxonomic and chronological `.. collection::` cards with inline SVG thumbnails and enunciation excerpts.
 - `themes/foundation/` & `static/js/geometor_interactive.js`: Classical Scriptorium CSS Grid theme and interactive SVG highlight/tick/step-playback controller.
-- `folio_review/`: Native Flask workstation (`FolioScanner`, `ReviewManager`) for side-by-side 300 DPI folio inspection and RST vetting.
+- `folio_review/`: Native Flask workstation (`FolioScanner`, `ReviewManager`) with Books Hub (`/`), per-book dashboards (`/book/<volume>`), book-scoped navigation, and side-by-side 300 DPI folio inspection and RST vetting.
 
 ## Canonical Agent Customizations (`skills/` & `agents/`)
 

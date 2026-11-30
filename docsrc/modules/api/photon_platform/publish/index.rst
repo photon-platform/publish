@@ -25,6 +25,7 @@ Submodules
    /modules/api/photon_platform/publish/book_audit/index
    /modules/api/photon_platform/publish/cards/index
    /modules/api/photon_platform/publish/directives/index
+   /modules/api/photon_platform/publish/folio_assemble/index
    /modules/api/photon_platform/publish/folio_ingest/index
    /modules/api/photon_platform/publish/folio_links/index
    /modules/api/photon_platform/publish/folio_review/index
@@ -74,7 +75,7 @@ Package Contents
 
 
 .. py:data:: __version__
-   :value: '0.6.0'
+   :value: '0.7.0'
 
 
 .. py:data:: __licence__
