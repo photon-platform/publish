@@ -30,7 +30,7 @@
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
       "kicker": "PHOTON • publish",
-      "description": "feat(cards,directory): Add central card_site_meta enrichment config, multi-value kinds and topics Card facets, and automatic :tracks: / companion-track language normalization in cards.py; upgrade card.html and collection_directory.js with…",
+      "description": "feat(folio-assemble,theme): Add automated dark-theme white-on-black archival plate inversion (invert_archival_plate with adaptive paper-floor bleed clamping & double-inversion guard), transparent oval-portrait corner matting…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
@@ -256,6 +256,28 @@
           "publish",
           "scriptorium-codex",
           "hero-cards"
+        ]
+      }
+    },
+    "log/26.334-083500/index": {
+      "id": "log/26.334-083500/index",
+      "docname": "log/26.334-083500/index",
+      "type": "log",
+      "title": "Curated Art-Plate Pipeline & Automated Dark-Theme PNG Inversion (v0.9.0)",
+      "url": "https://photon-platform.github.io/publish/log/26.334-083500/",
+      "kicker": "PHOTON • publish",
+      "description": "photon-platform/publish v0.9.0 adds assembly-time white-on-black archival plate inversion, tonal portrait corner matting, automatic stripping/pruning of superseded routine geometric construction PNGs in favor of vector-only…",
+      "description_source": "summary",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "Curated Art-Plate Pipeline & Automated Dark-Theme PNG Inversion (v0.9.0)",
+      "facets": {
+        "author": "phi",
+        "date": "26.334-083500",
+        "tags": [
+          "folio-assemble",
+          "archival-plates",
+          "dark-theme",
+          "book-audit"
         ]
       }
     },

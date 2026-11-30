@@ -19,6 +19,8 @@ Attributes
 .. autoapisummary::
 
    photon_platform.publish.folio_assemble.NON_CONTENT_FOLIO_KINDS
+   photon_platform.publish.folio_assemble.ARTWORK_GRAPHIC_KINDS
+   photon_platform.publish.folio_assemble.NON_INVERT_GRAPHIC_KINDS
 
 
 Classes
@@ -45,6 +47,9 @@ Functions
    photon_platform.publish.folio_assemble.should_merge_folio_boundary
    photon_platform.publish.folio_assemble.join_across_folio_boundary
    photon_platform.publish.folio_assemble.format_folio_directive
+   photon_platform.publish.folio_assemble.strip_superseded_png_pictures
+   photon_platform.publish.folio_assemble.invert_archival_plate
+   photon_platform.publish.folio_assemble.matte_dark_portrait
    photon_platform.publish.folio_assemble.assemble_unit_folios
    photon_platform.publish.folio_assemble.sync_unit_graphics
    photon_platform.publish.folio_assemble.render_provenance_table
@@ -58,6 +63,12 @@ Module Contents
 ---------------
 
 .. py:data:: NON_CONTENT_FOLIO_KINDS
+   :type:  frozenset[str]
+
+.. py:data:: ARTWORK_GRAPHIC_KINDS
+   :type:  frozenset[str]
+
+.. py:data:: NON_INVERT_GRAPHIC_KINDS
    :type:  frozenset[str]
 
 .. py:class:: FolioGraphic
@@ -104,6 +115,18 @@ Module Contents
    .. py:attribute:: svg_exists
       :type:  bool
       :value: False
+
+
+
+   .. py:attribute:: publish_png
+      :type:  bool
+      :value: False
+
+
+
+   .. py:attribute:: invert_png
+      :type:  bool
+      :value: True
 
 
 
@@ -258,7 +281,28 @@ Module Contents
    Render a clean ``.. folio::`` directive block.
 
 
-.. py:function:: assemble_unit_folios(folios: list[FolioRecord], *, edition_slug: str, heading: str, canonical_id: str = '', order: int | None = None, track_type: str = 'la', rst_class: str = 'latin-source', anchor: str = '', skip_leading_headings: bool = True) -> str
+.. py:function:: strip_superseded_png_pictures(rst_text: str, folios: list[FolioRecord]) -> str
+
+   Remove ``.. picture::`` blocks for routine diagram PNGs superseded by calibrated SVGs.
+
+
+.. py:function:: invert_archival_plate(src_png: pathlib.Path, dst_png: pathlib.Path, *, paper_margin: int = 22, gamma: float = 0.9) -> bool
+
+   Convert an archival black-ink-on-paper plate into crisp white-on-black PNG for dark themes.
+
+   Leaves already-dark images untouched (returning ``False``) to guarantee idempotence and
+   prevent accidental double-inversion.
+
+
+.. py:function:: matte_dark_portrait(src_png: pathlib.Path, dst_png: pathlib.Path, *, corner_threshold: int = 215) -> bool
+
+   Preserve a tonal portrait's natural polarity while turning bright exterior corners transparent.
+
+   Flood-fills only bright background pixels connected to the four outer corners so interior
+   highlights (e.g. a face or collar inside an oval medallion) remain completely untouched.
+
+
+.. py:function:: assemble_unit_folios(folios: list[FolioRecord], *, edition_slug: str, heading: str, canonical_id: str = '', order: int | None = None, track_type: str = 'la', rst_class: str = 'latin-source', anchor: str = '', skip_leading_headings: bool = True, strip_superseded_pngs: bool = True) -> str
 
    Deterministically compile ordered ``FolioRecord`` instances into a single de-paginated RST unit.
 
@@ -266,9 +310,14 @@ Module Contents
    milestones, so a ``.. folio::`` block directive never fractures a word or paragraph.
 
 
-.. py:function:: sync_unit_graphics(folios: list[FolioRecord], unit_dir: pathlib.Path) -> dict[str, list[str]]
+.. py:function:: sync_unit_graphics(folios: list[FolioRecord], unit_dir: pathlib.Path, *, invert_art_pngs: bool = True, prune_superseded_pngs: bool = True) -> dict[str, list[str]]
 
-   Copy cropped PNGs and calibrated SVGs referenced by ``folios`` into ``unit_dir``.
+   Sync calibrated SVGs and curated archival artwork PNGs into ``unit_dir``.
+
+   Routine geometric construction PNGs (``publish_png=False`` with an existing ``.svg``) are
+   omitted from ``unit_dir`` (and pruned if previously copied), while curated artwork plates
+   (``publish_png=True``) are automatically inverted white-on-black (or corner-matted for tonal
+   portraits) when written into ``docsrc/``.
 
 
 .. py:function:: render_provenance_table(folios: list[FolioRecord], *, repo_root: pathlib.Path, gh_org: str, gh_repo: str, gh_branch: str = 'main', unit_rel_docsrc: str = '') -> str
