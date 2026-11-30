@@ -270,3 +270,52 @@ def audit_book_cmd(repo, strict, as_json):
         raise SystemExit(1)
 
 
+@cli.command("assemble")
+@click.option("--repo", default=".", help="Path to target repository root (default: current directory).")
+@click.option("--edition", default=None, help="Optional edition slug to assemble (all registered editions if omitted).")
+@click.option("--check", is_flag=True, help="Dry-run audit and assembly without writing files.")
+@click.option("--notes-only", is_flag=True, help="Refresh provenance tables only when supported by the repo assembler.")
+@click.option("--json", "as_json", is_flag=True, help="Emit structured JSON assembly report.")
+def assemble_cmd(repo, edition, check, notes_only, as_json):
+    """Audits and compiles vetted per-folio transcriptions into Book Codex sources."""
+    import json
+    from pathlib import Path
+
+    from .folio_assemble import assemble_repo
+
+    res = assemble_repo(
+        Path(repo).resolve(),
+        edition=edition,
+        check=check,
+        notes_only=notes_only,
+    )
+    if as_json:
+        click.echo(json.dumps(res, indent=2))
+        if not res.get("ok"):
+            raise SystemExit(1)
+        return
+
+    if res.get("error"):
+        click.echo(f"Error: {res['error']}", err=True)
+        raise SystemExit(1)
+
+    mode_label = res.get("mode", "assembled").upper()
+    for ed in res.get("editions", []):
+        audit = ed.get("audit") or {}
+        click.echo(
+            f"[{mode_label}] {res['repo_name']}:{ed['edition']}: "
+            f"{audit.get('content_folios', 0)}/{audit.get('total_scans', 0)} content folios, "
+            f"graphics={audit.get('total_graphics', 0)}, "
+            f"units={ed.get('units_count', 0)}, "
+            f"audit_ok={audit.get('ok', False)}"
+        )
+        for field_name in ("unmapped_scans", "missing_scans", "missing_rst", "missing_notes", "missing_crops", "missing_svgs"):
+            missing = audit.get(field_name) or []
+            if missing:
+                preview = ", ".join(str(x) for x in missing[:8])
+                suffix = f" (+{len(missing) - 8} more)" if len(missing) > 8 else ""
+                click.echo(f"  ! {field_name} ({len(missing)}): {preview}{suffix}")
+    if not res.get("ok"):
+        raise SystemExit(1)
+
+

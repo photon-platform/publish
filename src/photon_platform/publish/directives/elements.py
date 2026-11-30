@@ -1130,10 +1130,25 @@ FIXED_SECTION_LEVELS: Dict[str, int] = {
     "+": 3,
 }
 
+def _capture_docutils_original(cls: Any, attr: str, stash_attr: str) -> Any:
+    """Capture and stash an unpatched Docutils method once so reloads never self-wrap."""
+    orig = getattr(cls, stash_attr, None)
+    if orig is None:
+        orig = getattr(cls, attr)
+        setattr(cls, stash_attr, orig)
+    return orig
+
+
 _FIXED_LEVELS_INSTALLED = False
-_ORIG_CHECK_SUBSECTION = rst_states.RSTState.check_subsection
-_ORIG_NEW_SUBSECTION = rst_states.RSTState.new_subsection
-_ORIG_SECTION_TITLE_TAGS = BaseHTMLTranslator.section_title_tags
+_ORIG_CHECK_SUBSECTION = _capture_docutils_original(
+    rst_states.RSTState, "check_subsection", "_photon_orig_check_subsection"
+)
+_ORIG_NEW_SUBSECTION = _capture_docutils_original(
+    rst_states.RSTState, "new_subsection", "_photon_orig_new_subsection"
+)
+_ORIG_SECTION_TITLE_TAGS = _capture_docutils_original(
+    BaseHTMLTranslator, "section_title_tags", "_photon_orig_section_title_tags"
+)
 
 
 def _fixed_check_subsection(self: Any, source: str, style: Any, lineno: int) -> bool:
@@ -1191,7 +1206,12 @@ def install_fixed_section_levels(custom_levels: Optional[Dict[str, int]] = None)
     global _FIXED_LEVELS_INSTALLED
     if custom_levels:
         FIXED_SECTION_LEVELS.update(custom_levels)
-    if _FIXED_LEVELS_INSTALLED:
+    if (
+        _FIXED_LEVELS_INSTALLED
+        and rst_states.RSTState.check_subsection is _fixed_check_subsection
+        and rst_states.RSTState.new_subsection is _fixed_new_subsection
+        and BaseHTMLTranslator.section_title_tags is _fixed_section_title_tags
+    ):
         return
     rst_states.RSTState.check_subsection = _fixed_check_subsection  # type: ignore[method-assign]
     rst_states.RSTState.new_subsection = _fixed_new_subsection  # type: ignore[method-assign]

@@ -8,10 +8,11 @@ Unified Sphinx publishing engine, **Book Codex (`:layout: book`)** Digital Scrip
 
 ## Key Modules (`src/photon_platform/publish/`)
 
-- `app.py` & `publish.py`: Click CLI (`publish build`, `publish test`, `publish epub`, `publish folio`, `publish audit-book`, `publish folio-links`, `publish folio-ingest`).
+- `app.py` & `publish.py`: Click CLI (`publish build`, `publish test`, `publish epub`, `publish folio`, `publish assemble`, `publish audit-book`, `publish folio-links`, `publish folio-ingest`) and reload-safe Sphinx execution (`patch_docutils` + `docutils_namespace`).
+- `mcp_server.py`: Zero-dependency JSON-RPC 2.0 MCP stdio server (`publish mcp`) exposing `publish_build`, `publish_build_batch`, `publish_clean`, `publish_epub`, `publish_folio_links`, `publish_social_banner`, `publish_folio_ingest`, `publish_audit_book`, and `publish_assemble`.
 - `global_conf.py`: Shared Sphinx configuration, dynamic `sphinx-autoapi`, and automatic cross-repository `intersphinx` wiring.
-- `book.py` & `book_audit.py`: Multi-track `:layout: book` codex engine (outline tree, parallel language/commentary/code tracks, container `summary.rst`/`notes.rst` auto-detection, Prev/Next unit navigation) and strict Book Codex auditing (`publish audit-book --strict`).
-- `folio_assemble.py`: Deterministic folio-to-codex compiler healing cross-folio hyphenation/paragraphs, syncing archival plates, and generating GitHub provenance tables in `notes.rst`.
+- `book.py` & `book_audit.py`: Multi-track `:layout: book` codex engine (outline tree, parallel language/commentary/code tracks, container `summary.rst`/`notes.rst` auto-detection, Prev/Next unit navigation) and strict Book Codex auditing (`publish audit-book --strict` / MCP `publish_audit_book`).
+- `folio_assemble.py`: Deterministic folio-to-codex compiler & repository dispatcher (`publish assemble` / MCP `publish_assemble`) healing cross-folio hyphenation/paragraphs, syncing archival plates, and generating GitHub provenance tables in `notes.rst`.
 - `directives/elements.py` & `roles/geometry.py`: Semantic directives (`.. enunciation::`, `.. assertion::`, `.. subclause::`, `.. step::`, `.. signature::`, `.. folio::`, `.. porism::`, `.. lemma::`, `.. scholium::`, `.. qed::`, `.. collapse::`) and inline roles (`:g:`, `:eq:`, `:just:`, `:person:`, `:cite:`, `:term:`).
 - `directives/collection.py`: Taxonomic and chronological `.. collection::` cards with inline SVG thumbnails and enunciation excerpts.
 - `themes/foundation/` & `static/js/geometor_interactive.js`: Classical Scriptorium CSS Grid theme and interactive SVG highlight/tick/step-playback controller.

@@ -10,7 +10,7 @@ photon_platform.publish.mcp_server
    Supports both ``Content-Length`` framed and newline-delimited JSON-RPC 2.0 over stdio
    on Python 3.13, keeping Sphinx and extensions warm in-process while returning compact,
    noise-free JSON summaries for incremental HTML builds, batch builds, EPUB 3 builds,
-   and primary-source folio link audits.
+   auditable folio assembly, Book Codex compliance audits, and primary-source folio link audits.
 
 
 
@@ -32,6 +32,8 @@ Functions
    photon_platform.publish.mcp_server.publish_clean
    photon_platform.publish.mcp_server.publish_epub
    photon_platform.publish.mcp_server.publish_folio_links
+   photon_platform.publish.mcp_server.publish_audit_book
+   photon_platform.publish.mcp_server.publish_assemble
    photon_platform.publish.mcp_server.read_rpc_message
    photon_platform.publish.mcp_server.write_rpc_message
    photon_platform.publish.mcp_server.handle_rpc_request
@@ -66,6 +68,16 @@ Module Contents
 .. py:function:: publish_folio_links(repo: str, optimize_scans: bool = False, grayscale: bool = False) -> dict[str, Any]
 
    Audit ``.. folio::`` directives and ``:folio:`` badges for ``repo``.
+
+
+.. py:function:: publish_audit_book(repo: str, strict: bool = False) -> dict[str, Any]
+
+   Audit Book Codex hierarchy, tracks, purity, summaries, and folio traceability.
+
+
+.. py:function:: publish_assemble(repo: str, edition: str | None = None, check: bool = False, notes_only: bool = False) -> dict[str, Any]
+
+   Run a repository's auditable folio-to-codex assembler (or structural folio audit).
 
 
 .. py:data:: TOOL_REGISTRY

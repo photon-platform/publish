@@ -7,9 +7,14 @@ and compiles clean, de-paginated multi-track Book Codex RST sources under ``docs
 
 from __future__ import annotations
 
+import importlib.util
+import inspect
 import json
+import os
 import re
 import shutil
+import subprocess
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -550,3 +555,329 @@ def audit_edition_structure(edition_dir: Path) -> dict[str, Any]:
             and not missing_crops
         ),
     }
+
+
+def _json_safe(value: Any) -> Any:
+    """Recursively convert ``Path``/tuple/set values into JSON-serializable primitives."""
+    if isinstance(value, Path):
+        return str(value)
+    if isinstance(value, dict):
+        return {str(k): _json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return [_json_safe(v) for v in value]
+    return value
+
+
+def discover_repo_assembler(repo_root: Path) -> Path | None:
+    """Locate a repository's ``src/<ns>/<pkg>/assemble.py`` module if present."""
+    src_dir = repo_root / "src"
+    if not src_dir.is_dir():
+        return None
+    candidates = sorted(
+        p
+        for p in src_dir.rglob("assemble.py")
+        if "__pycache__" not in p.parts
+        and not any(part.startswith(".") for part in p.relative_to(src_dir).parts)
+    )
+    return candidates[0] if candidates else None
+
+
+def discover_resource_editions(repo_root: Path) -> list[Path]:
+    """Discover edition directories under ``resources/`` containing folio scans or ``structure_map.json``."""
+    res_dir = repo_root / "resources"
+    if not res_dir.is_dir():
+        return []
+    editions: list[Path] = []
+    for child in sorted(res_dir.iterdir()):
+        if not child.is_dir() or child.name.startswith("."):
+            continue
+        has_smap = (child / "structure_map.json").is_file()
+        has_scans = any(
+            re.match(r"^\d{4}\.png$", p.name) for p in child.rglob("[0-9][0-9][0-9][0-9].png")
+        )
+        if has_smap or has_scans:
+            editions.append(child)
+    return editions
+
+
+def _load_assembler_module(assembler_path: Path, src_dir: Path) -> Any:
+    """Load ``assembler_path`` cleanly with ``src_dir`` on ``sys.path``."""
+    rel_parts = assembler_path.relative_to(src_dir).with_suffix("").parts
+    mod_name = ".".join(rel_parts) if rel_parts else f"_publish_assembler_{assembler_path.stem}"
+    sys.modules.pop(mod_name, None)
+    spec = importlib.util.spec_from_file_location(mod_name, assembler_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Could not create module spec for {assembler_path}")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _normalize_edition_result(raw: dict[str, Any], fallback_edition: str) -> dict[str, Any]:
+    """Normalize a repo assembler's return dictionary into a consistent JSON-safe summary."""
+    data = _json_safe(raw)
+    edition_name = str(data.get("edition") or fallback_edition)
+    audit = data.get("audit") if isinstance(data.get("audit"), dict) else {}
+    units = data.get("units") if isinstance(data.get("units"), list) else []
+    normalized = dict(data)
+    normalized["edition"] = edition_name
+    normalized["audit"] = audit
+    normalized["units_count"] = len(units)
+    normalized["units"] = units
+    return normalized
+
+
+def _run_assemble_in_repo_venv(
+    root: Path,
+    *,
+    edition: str | None = None,
+    check: bool = False,
+    notes_only: bool = False,
+) -> dict[str, Any] | None:
+    """Delegate ``assemble_repo`` to ``<repo>/.venv/bin/python`` when the repo imports extra deps."""
+    venv_dir = root / ".venv"
+    venv_python = venv_dir / "bin" / "python"
+    if not venv_python.is_file():
+        return None
+    if Path(sys.prefix).resolve() == venv_dir.resolve():
+        return None
+
+    publish_src = str(Path(__file__).resolve().parents[2])
+    repo_src = str(root / "src")
+    env = dict(os.environ)
+    existing_pp = env.get("PYTHONPATH", "")
+    parts = [p for p in (publish_src, repo_src, existing_pp) if p]
+    env["PYTHONPATH"] = os.pathsep.join(parts)
+
+    runner = (
+        "import json, sys; "
+        "from photon_platform.publish.folio_assemble import assemble_repo; "
+        "args = json.loads(sys.argv[1]); "
+        "res = assemble_repo(args['repo'], edition=args['edition'], "
+        "check=args['check'], notes_only=args['notes_only'], _allow_venv_fallback=False); "
+        "print(json.dumps(res))"
+    )
+    payload = json.dumps(
+        {
+            "repo": str(root),
+            "edition": edition,
+            "check": check,
+            "notes_only": notes_only,
+        }
+    )
+    proc = subprocess.run(
+        [str(venv_python), "-c", runner, payload],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+    )
+    if proc.returncode != 0:
+        err_msg = (proc.stderr or proc.stdout or "").strip()
+        return {
+            "ok": False,
+            "repo": str(root),
+            "repo_name": root.name,
+            "mode": "check" if check else "assembled",
+            "assembler": None,
+            "editions": [],
+            "error": f"Repo .venv assembler failed (exit {proc.returncode}): {err_msg}",
+        }
+    lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
+    if not lines:
+        return None
+    return json.loads(lines[-1])
+
+
+def assemble_repo(
+    repo_root: Path | str,
+    *,
+    edition: str | None = None,
+    check: bool = False,
+    notes_only: bool = False,
+    _allow_venv_fallback: bool = True,
+) -> dict[str, Any]:
+    """Run a repository's auditable folio-to-codex assembler (or structural audit fallback).
+
+    Discovers ``src/**/assemble.py`` inside ``repo_root`` and invokes its ``assemble_edition``
+    entry point (handling both multi-edition repositories defining ``EDITIONS`` such as
+    ``geometor/kepler`` and single-edition repositories defining ``EDITION_SLUG``). If no
+    assembler module exists yet, falls back to auditing every ``resources/<edition>/`` scan tree.
+    """
+    root = Path(repo_root).expanduser().resolve()
+    if not root.is_dir():
+        return {
+            "ok": False,
+            "repo": str(root),
+            "repo_name": root.name,
+            "mode": "error",
+            "assembler": None,
+            "editions": [],
+            "error": f"Repository directory not found: {root}",
+        }
+
+    assembler_path = discover_repo_assembler(root)
+    if assembler_path is None:
+        edition_dirs = discover_resource_editions(root)
+        if edition:
+            edition_dirs = [d for d in edition_dirs if d.name == edition]
+            if not edition_dirs:
+                return {
+                    "ok": False,
+                    "repo": str(root),
+                    "repo_name": root.name,
+                    "mode": "audit_only",
+                    "assembler": None,
+                    "editions": [],
+                    "error": f"Edition {edition!r} not found under {root / 'resources'}",
+                }
+        if not edition_dirs:
+            return {
+                "ok": False,
+                "repo": str(root),
+                "repo_name": root.name,
+                "mode": "audit_only",
+                "assembler": None,
+                "editions": [],
+                "error": f"No assembler module or resources/<edition>/ scans found in {root}",
+            }
+        editions_out = [
+            {
+                "edition": ed_dir.name,
+                "audit": audit_edition_structure(ed_dir),
+                "units_count": 0,
+                "units": [],
+            }
+            for ed_dir in edition_dirs
+        ]
+        return {
+            "ok": all(bool(item["audit"].get("ok")) for item in editions_out),
+            "repo": str(root),
+            "repo_name": root.name,
+            "mode": "audit_only",
+            "assembler": None,
+            "editions": editions_out,
+        }
+
+    src_dir = root / "src"
+    src_str = str(src_dir)
+    added_to_path = src_str not in sys.path
+    if added_to_path:
+        sys.path.insert(0, src_str)
+
+    rel_assembler = assembler_path.relative_to(root).as_posix()
+    mode = "check" if check else "assembled"
+    try:
+        try:
+            mod = _load_assembler_module(assembler_path, src_dir)
+        except ModuleNotFoundError:
+            if _allow_venv_fallback:
+                delegated = _run_assemble_in_repo_venv(
+                    root,
+                    edition=edition,
+                    check=check,
+                    notes_only=notes_only,
+                )
+                if delegated is not None:
+                    return delegated
+            raise
+        assemble_fn = getattr(mod, "assemble_edition", None)
+        if not callable(assemble_fn):
+            return {
+                "ok": False,
+                "repo": str(root),
+                "repo_name": root.name,
+                "mode": mode,
+                "assembler": rel_assembler,
+                "editions": [],
+                "error": f"Assembler {rel_assembler} does not expose a callable assemble_edition()",
+            }
+
+        sig = inspect.signature(assemble_fn)
+        params = sig.parameters
+        editions_map = getattr(mod, "EDITIONS", None)
+        is_multi_edition = isinstance(editions_map, dict) or (
+            "edition_slug" in params or "edition" in params
+        )
+
+        editions_out: list[dict[str, Any]] = []
+        if is_multi_edition:
+            available = sorted(editions_map.keys()) if isinstance(editions_map, dict) else []
+            if edition:
+                if available and edition not in available:
+                    return {
+                        "ok": False,
+                        "repo": str(root),
+                        "repo_name": root.name,
+                        "mode": mode,
+                        "assembler": rel_assembler,
+                        "editions": [],
+                        "error": (
+                            f"Unknown edition {edition!r}; registered editions: "
+                            f"{', '.join(available)}"
+                        ),
+                    }
+                targets = [edition]
+            else:
+                targets = available
+            if not targets:
+                return {
+                    "ok": False,
+                    "repo": str(root),
+                    "repo_name": root.name,
+                    "mode": mode,
+                    "assembler": rel_assembler,
+                    "editions": [],
+                    "error": f"No editions registered in {rel_assembler}",
+                }
+
+            for ed_slug in targets:
+                kwargs: dict[str, Any] = {}
+                if "repo_root" in params:
+                    kwargs["repo_root"] = root
+                if "write" in params:
+                    kwargs["write"] = not check
+                if notes_only and "write_la" in params:
+                    kwargs["write_la"] = False
+                res = assemble_fn(ed_slug, **kwargs)
+                editions_out.append(_normalize_edition_result(res, ed_slug))
+        else:
+            registered_slug = str(getattr(mod, "EDITION_SLUG", "") or "")
+            if edition and registered_slug and edition != registered_slug:
+                return {
+                    "ok": False,
+                    "repo": str(root),
+                    "repo_name": root.name,
+                    "mode": mode,
+                    "assembler": rel_assembler,
+                    "editions": [],
+                    "error": (
+                        f"Unknown edition {edition!r}; repository registers {registered_slug!r}"
+                    ),
+                }
+            kwargs = {}
+            if "write" in params:
+                kwargs["write"] = not check
+            if notes_only and "write_la" in params:
+                kwargs["write_la"] = False
+            if "repo_root" in params:
+                res = assemble_fn(repo_root=root, **kwargs)
+            else:
+                res = assemble_fn(root, **kwargs)
+            editions_out.append(_normalize_edition_result(res, registered_slug or root.name))
+
+        all_ok = bool(editions_out) and all(
+            bool(item.get("audit", {}).get("ok")) for item in editions_out
+        )
+        return {
+            "ok": all_ok,
+            "repo": str(root),
+            "repo_name": root.name,
+            "mode": mode,
+            "assembler": rel_assembler,
+            "editions": editions_out,
+        }
+    finally:
+        if added_to_path and src_str in sys.path:
+            sys.path.remove(src_str)

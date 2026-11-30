@@ -1921,9 +1921,9 @@ def _register_epub_graphviz(app: Any) -> None:
 def setup(app: Any) -> Dict[str, Any]:
     """Register the book subtree inheritance, full-book outline, and EPUB 3 hooks with Sphinx."""
     if nodes is not None:
-        app.add_node(PendingBookOutline)
+        app.add_node(PendingBookOutline, override=True)
     if BookOutlineDirective is not None:
-        app.add_directive("book-outline", BookOutlineDirective)
+        app.add_directive("book-outline", BookOutlineDirective, override=True)
     app.connect("builder-inited", _register_epub_graphviz)
     app.connect("source-read", filter_epub_book_sources)
     app.connect("source-read", inject_companion_tracks_toctree)

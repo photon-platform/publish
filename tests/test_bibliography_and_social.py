@@ -168,14 +168,17 @@ The Thirteen Books of Euclid's Elements
         encoding="utf-8",
     )
 
-    app = Sphinx(
-        srcdir=str(srcdir),
-        confdir=str(srcdir),
-        outdir=str(outdir),
-        doctreedir=str(doctreedir),
-        buildername="html",
-    )
-    app.build()
+    from sphinx.util.docutils import docutils_namespace
+
+    with docutils_namespace():
+        app = Sphinx(
+            srcdir=str(srcdir),
+            confdir=str(srcdir),
+            outdir=str(outdir),
+            doctreedir=str(doctreedir),
+            buildername="html",
+        )
+        app.build()
 
     aquinas_html = (outdir / "people" / "aquinas.html").read_text(encoding="utf-8")
     assert "Occurrences in This Work (1)" in aquinas_html

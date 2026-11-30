@@ -8,6 +8,7 @@ from pathlib import Path
 
 import photon_platform.publish as publish_pkg
 from sphinx.application import Sphinx
+from sphinx.util.docutils import docutils_namespace
 
 
 def _themes_dir() -> str:
@@ -15,15 +16,16 @@ def _themes_dir() -> str:
 
 
 def _build_sphinx(srcdir: Path, outdir: Path, doctreedir: Path) -> Sphinx:
-    app = Sphinx(
-        srcdir=str(srcdir),
-        confdir=str(srcdir),
-        outdir=str(outdir),
-        doctreedir=str(doctreedir),
-        buildername="html",
-        warningiserror=False,
-    )
-    app.build()
+    with docutils_namespace():
+        app = Sphinx(
+            srcdir=str(srcdir),
+            confdir=str(srcdir),
+            outdir=str(outdir),
+            doctreedir=str(doctreedir),
+            buildername="html",
+            warningiserror=False,
+        )
+        app.build()
     return app
 
 

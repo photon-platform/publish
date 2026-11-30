@@ -4,7 +4,9 @@ import sys
 import tomllib
 from datetime import datetime
 
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), 'directives')))
+_directives_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), 'directives'))
+if _directives_dir not in sys.path:
+    sys.path.append(_directives_dir)
 
 html_context = {}
 

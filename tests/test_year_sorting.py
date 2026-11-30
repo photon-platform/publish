@@ -194,16 +194,19 @@ Undated Fragment
         encoding="utf-8",
     )
 
-    app = Sphinx(
-        srcdir=str(srcdir),
-        confdir=str(srcdir),
-        outdir=str(outdir),
-        doctreedir=str(doctreedir),
-        buildername="html",
-        status=None,
-        warning=None,
-    )
-    app.build()
+    from sphinx.util.docutils import docutils_namespace
+
+    with docutils_namespace():
+        app = Sphinx(
+            srcdir=str(srcdir),
+            confdir=str(srcdir),
+            outdir=str(outdir),
+            doctreedir=str(doctreedir),
+            buildername="html",
+            status=None,
+            warning=None,
+        )
+        app.build()
 
     html = (outdir / "books" / "index.html").read_text(encoding="utf-8")
     titles = re.findall(r'data-title="([^"]+)"', html)

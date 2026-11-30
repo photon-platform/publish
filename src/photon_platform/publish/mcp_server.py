@@ -3,7 +3,7 @@
 Supports both ``Content-Length`` framed and newline-delimited JSON-RPC 2.0 over stdio
 on Python 3.13, keeping Sphinx and extensions warm in-process while returning compact,
 noise-free JSON summaries for incremental HTML builds, batch builds, EPUB 3 builds,
-and primary-source folio link audits.
+auditable folio assembly, Book Codex compliance audits, and primary-source folio link audits.
 """
 
 from __future__ import annotations
@@ -20,8 +20,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from . import __version__, publish
-from .folio_links import audit_repo_folio_links, optimize_repo_folio_scans
+from . import __version__, book_audit, folio_assemble, folio_links, publish
 
 _MODULE_MTIMES: dict[str, float] = {}
 
@@ -32,9 +31,16 @@ _SERVER_START_TIME: float = time.time()
 def _reload_modified_publish_modules() -> None:
     """Reload editable photon_platform.publish submodules modified on disk since server start."""
     prefix = "photon_platform.publish."
-    for mod_name, mod in list(sys.modules.items()):
-        if not mod_name.startswith(prefix) or mod_name.endswith(".mcp_server"):
-            continue
+    candidates = [
+        (mod_name, mod)
+        for mod_name, mod in list(sys.modules.items())
+        if mod_name.startswith(prefix) and not mod_name.endswith(".mcp_server")
+    ]
+    # Reload deepest submodules before parent packages so re-exports stay coherent.
+    candidates.sort(key=lambda item: item[0].count("."), reverse=True)
+
+    reloaded_parents: set[str] = set()
+    for mod_name, mod in candidates:
         mod_file = getattr(mod, "__file__", None)
         if not mod_file or not mod_file.endswith(".py"):
             continue
@@ -44,9 +50,13 @@ def _reload_modified_publish_modules() -> None:
             continue
         prev = _MODULE_MTIMES.get(mod_name, _SERVER_START_TIME)
         _MODULE_MTIMES[mod_name] = mtime
-        if mtime > prev:
+        should_reload = (mtime > prev) or (mod_name in reloaded_parents)
+        if should_reload:
             with contextlib.suppress(Exception):
                 importlib.reload(mod)
+                parent_name = mod_name.rsplit(".", 1)[0]
+                if parent_name.startswith(prefix):
+                    reloaded_parents.add(parent_name)
 
 
 def publish_build(
@@ -114,11 +124,12 @@ def publish_folio_links(
     grayscale: bool = False,
 ) -> dict[str, Any]:
     """Audit ``.. folio::`` directives and ``:folio:`` badges for ``repo``."""
+    _reload_modified_publish_modules()
     repo_root = Path(repo).expanduser().resolve()
     opt_stats = None
     if optimize_scans:
-        opt_stats = optimize_repo_folio_scans(repo_root, force_grayscale=grayscale)
-    report = audit_repo_folio_links(repo_root)
+        opt_stats = folio_links.optimize_repo_folio_scans(repo_root, force_grayscale=grayscale)
+    report = folio_links.audit_repo_folio_links(repo_root)
     payload = asdict(report)
     if opt_stats is not None:
         payload["scan_optimization"] = opt_stats
@@ -128,6 +139,36 @@ def publish_folio_links(
     )
     payload["ok"] = payload["unresolved_total"] == 0
     return payload
+
+
+def publish_audit_book(
+    repo: str,
+    strict: bool = False,
+) -> dict[str, Any]:
+    """Audit Book Codex hierarchy, tracks, purity, summaries, and folio traceability."""
+    _reload_modified_publish_modules()
+    repo_root = Path(repo).expanduser().resolve()
+    report = book_audit.audit_repo_books(repo_root)
+    payload = report.to_dict()
+    payload["strict"] = strict
+    payload["ok"] = report.issue_count == 0 and (not strict or report.advisory_count == 0)
+    return payload
+
+
+def publish_assemble(
+    repo: str,
+    edition: str | None = None,
+    check: bool = False,
+    notes_only: bool = False,
+) -> dict[str, Any]:
+    """Run a repository's auditable folio-to-codex assembler (or structural folio audit)."""
+    _reload_modified_publish_modules()
+    return folio_assemble.assemble_repo(
+        Path(repo).expanduser().resolve(),
+        edition=edition,
+        check=check,
+        notes_only=notes_only,
+    )
 
 
 TOOL_REGISTRY: dict[str, tuple[Callable[..., dict[str, Any]], dict[str, Any]]] = {
@@ -325,6 +366,65 @@ TOOL_REGISTRY: dict[str, tuple[Callable[..., dict[str, Any]], dict[str, Any]]] =
                     "first_page": {"type": "integer"},
                     "last_page": {"type": "integer"},
                     "force": {"type": "boolean", "default": False},
+                },
+                "required": ["repo"],
+            },
+        },
+    ),
+    "publish_audit_book": (
+        publish_audit_book,
+        {
+            "description": (
+                "Audit Book Codex hierarchy, English-first tracks, collection/toctree deduplication, "
+                "cross-folio split words, EN/original folio parity, primary-track purity, universal "
+                "summary.rst coverage, and folio-layer traceability."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "repo": {
+                        "type": "string",
+                        "description": "Absolute path to the target repository root.",
+                    },
+                    "strict": {
+                        "type": "boolean",
+                        "description": "Require zero advisories (missing summaries / folio gaps) in addition to zero issues.",
+                        "default": False,
+                    },
+                },
+                "required": ["repo"],
+            },
+        },
+    ),
+    "publish_assemble": (
+        publish_assemble,
+        {
+            "description": (
+                "Audit and deterministically compile vetted per-folio transcriptions under "
+                "resources/<edition>/ into de-paginated multi-track Book Codex RST sources using "
+                "the repository's src/**/assemble.py (or fall back to structural folio auditing)."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "repo": {
+                        "type": "string",
+                        "description": "Absolute path to the target repository root.",
+                    },
+                    "edition": {
+                        "type": "string",
+                        "description": "Optional edition slug to assemble (assembles all registered editions if omitted).",
+                    },
+                    "check": {
+                        "type": "boolean",
+                        "description": "Dry-run audit and assembly without modifying docsrc/ files.",
+                        "default": False,
+                    },
+                    "notes_only": {
+                        "type": "boolean",
+                        "description": "Refresh GitHub provenance tables only when supported by the repo assembler.",
+                        "default": False,
+                    },
                 },
                 "required": ["repo"],
             },
