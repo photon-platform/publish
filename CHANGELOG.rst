@@ -2,6 +2,15 @@ changelog
 =========
 
 
+0.8.1
+=====
+*2026-11-30*
+
+- feat(agents,skills): Consolidate ``agents/scriptorium.md`` and ``agents/folio-curator.md`` into unified 2-mode ``agents/publish.md`` (``enable_mcp_tools: true``, Single-Repository Fence, explicit Docs/Deterministic vs. Scriptorium Vision modes).
+- feat(skills): Add ``skills/publish/SKILL.md`` covering Sphinx sites, portals, unified ``.. card:: :layout: hero`` book cards, ``:featured:`` bubbling, and all 9 ``publish`` CLI/MCP tools; refactor ``skills/scriptorium-codex/SKILL.md`` (18.9 KB -> ~3.5 KB router) with 4 phase guides under ``references/`` encoding Euclid-style Phase 3 folio-level interactive wiring before deterministic ``publish assemble``.
+- chore(uv): Add ``[dependency-groups] dev`` to ``pyproject.toml`` and ignore ``.venv`` / test caches in ``.gitignore`` for clean Tier 2 Python 3.13 offline testing.
+
+
 0.8.0
 =====
 *2026-11-30*

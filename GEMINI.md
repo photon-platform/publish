@@ -20,5 +20,6 @@ Unified Sphinx publishing engine, **Book Codex (`:layout: book`)** Digital Scrip
 
 ## Canonical Agent Customizations (`skills/` & `agents/`)
 
-- `skills/scriptorium-codex/SKILL.md`: Authoritative runbook for multimodal scan-image transcription (never relying on embedded PDF OCR), strict content/code separation (zero `py_file` in historical treatises), `publish folio`, 4-step Ink-to-Vector `.euclid-graphic` SVG calibration (`>= 95%` pixel overlap), and interactive `:layout: book` wiring.
-- `agents/scriptorium.md`: Digital Scriptorium philologist & geometric draughtsman subagent persona.
+- `agents/publish.md`: Unified 2-mode **PUBLISH** subagent (`enable_mcp_tools: true`, Single-Repo Scope Fence) consolidating general Sphinx publishing, deterministic folio assembly/auditing (zero binary vision), and Digital Scriptorium Book Codex workflows (replacing retired `scriptorium.md` and `folio-curator.md`).
+- `skills/publish/SKILL.md`: General Sphinx sites, portals, `global_conf`, unified homepage `:layout: hero` book cards & `:featured:` bubbling, and complete `publish` CLI + MCP tool reference.
+- `skills/scriptorium-codex/SKILL.md` + `references/{01-ingestion-and-mapping,02-transcription-and-apparatus,03-graphics-and-wiring,04-assembly-and-translation}.md`: Progressive-disclosure Book Codex runbook with Phase 3 folio-level interactive wiring vetted in `publish folio` before deterministic Phase 4 `publish assemble`.

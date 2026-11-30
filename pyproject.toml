@@ -33,6 +33,16 @@ dependencies = [
     #  "sphinxcontrib.bibtex",
 ]
 
+[dependency-groups]
+dev = [
+    "beautifulsoup4>=4.12",
+    "httpx>=0.27",
+    "pytest>=8.0",
+    "rich>=13.0",
+    "ruff>=0.6",
+    "sympy>=1.13",
+]
+
 [project.scripts]
 publish = "photon_platform.publish.__main__:run"
 publish-mcp = "photon_platform.publish.mcp_server:main"
