@@ -43,6 +43,7 @@ Functions
 
 .. autoapisummary::
 
+   photon_platform.publish.cards.parse_featured_value
    photon_platform.publish.cards.resolve_site_emblem
    photon_platform.publish.cards.resolve_document_card
    photon_platform.publish.cards.get_card_registry
@@ -60,6 +61,14 @@ Module Contents
 
 .. py:data:: BIB_FIELD_KEYS
    :value: ('work_type', 'editors', 'editor', 'translators', 'translator', 'publisher', 'place', 'series',...
+
+
+.. py:function:: parse_featured_value(val: Any) -> int | None
+
+   Parse `:featured:` frontmatter into an optional integer display priority.
+
+   Accepts `true`/`yes`/`home`/`book` (-> 1), positive integers (`1`, `2`, `3`),
+   or empty/false/no/0 (-> None).
 
 
 .. py:class:: Card
@@ -110,6 +119,12 @@ Module Contents
 
 
    .. py:attribute:: kicker
+      :type:  str
+      :value: ''
+
+
+
+   .. py:attribute:: hero_kicker
       :type:  str
       :value: ''
 
@@ -169,9 +184,27 @@ Module Contents
 
 
 
+   .. py:attribute:: media_style
+      :type:  str
+      :value: ''
+
+
+
    .. py:attribute:: social_image
       :type:  str
       :value: ''
+
+
+
+   .. py:attribute:: featured
+      :type:  int | None
+      :value: None
+
+
+
+   .. py:attribute:: highlights
+      :type:  list[dict[str, str]]
+      :value: []
 
 
 

@@ -28,7 +28,7 @@
       "type": "article",
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
-      "description": "feat(folio-assemble): Add reusable photon_platform.publish.folio_assemble module under src/ for deterministic folio-to-codex compilation with automatic cross-folio hyphenation and multi-folio (3+ page) paragraph healing, empty-comment…",
+      "description": "feat(cards,collections): Add unified homepage hero layout (:layout: hero on .. card:: and .. collection::), first-class :featured: curation attribute (supporting boolean or integer priority, :featured=true queries, and automatic…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",

@@ -237,7 +237,7 @@ Module Contents
    .. py:method:: run() -> list[docutils.nodes.Node]
 
 
-.. py:function:: render_card_html(builder: Any, fromdocname: str, card: photon_platform.publish.cards.Card, *, variant: str = 'banner', extra_class: str = '', note_label: str = 'In This Work', is_directory: bool = False) -> str
+.. py:function:: render_card_html(builder: Any, fromdocname: str, card: photon_platform.publish.cards.Card, *, variant: str = 'banner', extra_class: str = '', note_label: str = 'In This Work', is_directory: bool = False, is_hero: bool = False) -> str
 
    Render a `Card` using the unified `components/card.html` Jinja template.
 
