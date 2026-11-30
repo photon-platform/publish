@@ -65,6 +65,119 @@ def _split_list(val: Any) -> list[str]:
     return []
 
 
+_LANGUAGE_MAP: dict[str, str] = {
+    "en": "English",
+    "eng": "English",
+    "english": "English",
+    "la": "Latin",
+    "lat": "Latin",
+    "latin": "Latin",
+    "el": "Greek",
+    "grc": "Greek",
+    "gre": "Greek",
+    "greek": "Greek",
+    "ancient greek": "Greek",
+    "polytonic greek": "Greek",
+    "de": "German",
+    "deu": "German",
+    "ger": "German",
+    "german": "German",
+    "deutsch": "German",
+    "fr": "French",
+    "fra": "French",
+    "fre": "French",
+    "french": "French",
+    "français": "French",
+    "francais": "French",
+    "it": "Italian",
+    "ita": "Italian",
+    "italian": "Italian",
+    "italiano": "Italian",
+    "da": "Danish",
+    "dan": "Danish",
+    "danish": "Danish",
+    "dansk": "Danish",
+    "he": "Hebrew",
+    "heb": "Hebrew",
+    "hebrew": "Hebrew",
+    "ar": "Arabic",
+    "ara": "Arabic",
+    "arabic": "Arabic",
+    "es": "Spanish",
+    "spa": "Spanish",
+    "spanish": "Spanish",
+    "nl": "Dutch",
+    "nld": "Dutch",
+    "dutch": "Dutch",
+    "ru": "Russian",
+    "rus": "Russian",
+    "russian": "Russian",
+}
+
+_NON_LANGUAGE_TRACKS = {
+    "summary",
+    "notes",
+    "commentary",
+    "folio",
+    "folios",
+    "scan",
+    "scans",
+    "diagram",
+    "diagrams",
+    "chromatic",
+    "pseudocode",
+    "python",
+    "sympy",
+    "code",
+    "overview",
+    "apparatus",
+    "index",
+}
+
+
+def normalize_languages(raw: Any) -> list[str]:
+    """Normalize language codes/names into deduplicated canonical English names."""
+    items = _split_list(raw)
+    out: list[str] = []
+    for item in items:
+        low = re.sub(r"\s*\([^)]*\)", "", item).strip().lower()
+        if not low or low in _NON_LANGUAGE_TRACKS:
+            continue
+        mapped = _LANGUAGE_MAP.get(low)
+        if not mapped:
+            # Handle composite labels like "Classical Latin" or "Modern English"
+            for tok in low.split():
+                if tok in _LANGUAGE_MAP:
+                    mapped = _LANGUAGE_MAP[tok]
+                    break
+        if mapped and mapped not in out:
+            out.append(mapped)
+    return out
+
+
+def _infer_languages(meta: dict[str, Any], companion_tracks: list[dict[str, Any]] | None = None) -> list[str]:
+    """Resolve canonical human languages from `:languages:`, `:tracks:`, or companion tracks."""
+    explicit = normalize_languages(meta.get("languages"))
+    if explicit:
+        return explicit
+
+    found: list[str] = []
+    raw_tracks = str(meta.get("tracks") or "").strip()
+    if raw_tracks:
+        for seg in raw_tracks.split("|"):
+            label = seg.split(":", 1)[0].strip()
+            for lang in normalize_languages(label):
+                if lang not in found:
+                    found.append(lang)
+    if not found and companion_tracks:
+        for tr in companion_tracks:
+            label = str(tr.get("label") or tr.get("code") or "").strip()
+            for lang in normalize_languages(label):
+                if lang not in found:
+                    found.append(lang)
+    return found
+
+
 def parse_featured_value(val: Any) -> int | None:
     """Parse `:featured:` frontmatter into an optional integer display priority.
 
@@ -183,6 +296,8 @@ class Card:
     series: str = ""
     native_title: str = ""
     languages: list[str] = field(default_factory=list)
+    kinds: list[str] = field(default_factory=list)
+    topics: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
     categories: list[str] = field(default_factory=list)
     date: str = ""
@@ -266,6 +381,10 @@ class Card:
                 facets[key] = val
         if self.languages:
             facets["languages"] = list(self.languages)
+        if self.kinds:
+            facets["kinds"] = list(self.kinds)
+        if self.topics:
+            facets["topics"] = list(self.topics)
         if self.tags:
             facets["tags"] = list(self.tags)
         if self.categories:
@@ -292,13 +411,14 @@ class Card:
         docname = str(raw.get("docname") or "")
         card_id = f"{inventory}:{docname}" if inventory and docname else str(raw.get("id") or docname)
         kicker = str(raw.get("kicker") or "")
-        if not kicker and site_info:
+        hero_kicker = str(raw.get("hero_kicker") or "")
+        if site_info:
             org_name = site_info.get("org_name") or site_info.get("org") or ""
             repo_name = site_info.get("repo_name") or site_info.get("repo") or inventory
-            if org_name and repo_name:
-                kicker = f"{org_name} • {repo_name}"
-            else:
-                kicker = str(org_name or repo_name)
+            default_kicker = f"{org_name} • {repo_name}" if (org_name and repo_name) else str(org_name or repo_name)
+            # Heal manifests where a book's long hero_kicker previously overwrote card.kicker
+            if not kicker or (hero_kicker and kicker == hero_kicker and default_kicker):
+                kicker = default_kicker
 
         emblem = str(raw.get("emblem") or site_info.get("emblem") or "")
         desc = str(raw.get("description") or "")
@@ -312,7 +432,7 @@ class Card:
             url=str(raw.get("url") or facets.get("site_url") or ""),
             subtitle=str(raw.get("subtitle") or facets.get("native_title") or facets.get("lifespan") or ""),
             kicker=kicker,
-            hero_kicker=str(raw.get("hero_kicker") or ""),
+            hero_kicker=hero_kicker,
             description=desc,
             description_html=f"<p>{desc}</p>" if desc else "",
             description_source="remote",
@@ -337,7 +457,9 @@ class Card:
             era=str(facets.get("era") or ""),
             series=str(facets.get("series") or ""),
             native_title=str(facets.get("native_title") or ""),
-            languages=_split_list(facets.get("languages")),
+            languages=normalize_languages(facets.get("languages")),
+            kinds=_split_list(facets.get("kinds")),
+            topics=_split_list(facets.get("topics")),
             tags=_split_list(facets.get("tags")),
             categories=_split_list(facets.get("categories")),
             date=str(facets.get("date") or ""),
@@ -395,6 +517,8 @@ class Card:
                 "series": self.series,
                 "native_title": self.native_title,
                 "languages": self.languages,
+                "kinds": self.kinds,
+                "topics": self.topics,
                 "tags": self.tags,
                 "categories": self.categories,
                 "category": self.categories,
@@ -518,12 +642,29 @@ def resolve_site_emblem(env: Any, meta: dict[str, Any] | None = None) -> tuple[s
 
 
 def _resolve_card_kicker(env: Any, meta: dict[str, Any]) -> str:
-    explicit = str(meta.get("kicker") or "").strip()
+    explicit = str(meta.get("org_kicker") or "").strip()
     if explicit:
         return explicit
     cfg = getattr(env, "config", None)
-    org_name = str(getattr(cfg, "org_name", "") or "").strip() if cfg else ""
-    repo_name = str(getattr(cfg, "repo_name", "") or getattr(cfg, "repo", "") or "").strip() if cfg else ""
+    raw_cfg = getattr(cfg, "_raw_config", None) or {} if cfg else {}
+    html_ctx = getattr(cfg, "html_context", None) or {} if cfg else {}
+    org_name = str(
+        (getattr(cfg, "org_name", "") if cfg else "")
+        or raw_cfg.get("org_name")
+        or html_ctx.get("org_name")
+        or (getattr(cfg, "org", "") if cfg else "")
+        or raw_cfg.get("org")
+        or ""
+    ).strip()
+    repo_name = str(
+        (getattr(cfg, "repo_name", "") if cfg else "")
+        or raw_cfg.get("repo_name")
+        or html_ctx.get("repo_name")
+        or (getattr(cfg, "repo", "") if cfg else "")
+        or raw_cfg.get("repo")
+        or html_ctx.get("github_repo")
+        or ""
+    ).strip()
     if org_name and repo_name and org_name.lower() != repo_name.lower():
         return f"{org_name} • {repo_name}"
     return org_name or repo_name
@@ -788,7 +929,9 @@ def resolve_document_card(
         era=str(meta.get("era") or "").strip(),
         series=str(meta.get("series") or "").strip(),
         native_title=str(meta.get("native_title") or "").strip(),
-        languages=_split_list(meta.get("languages")),
+        languages=_infer_languages(meta, companion_tracks),
+        kinds=_split_list(meta.get("kinds") or meta.get("kind")),
+        topics=_split_list(meta.get("topics") or meta.get("topic")),
         tags=_split_list(meta.get("tags")),
         categories=categories,
         date=str(meta.get("date") or "").strip(),
@@ -847,6 +990,10 @@ def _merge_inherited_card(local: Card, canonical: Card) -> None:
             setattr(local, attr, getattr(canonical, attr))
     if not local.languages and canonical.languages:
         local.languages = list(canonical.languages)
+    if not local.kinds and canonical.kinds:
+        local.kinds = list(canonical.kinds)
+    if not local.topics and canonical.topics:
+        local.topics = list(canonical.topics)
     if canonical.bib:
         merged_bib = dict(canonical.bib)
         merged_bib.update(local.bib)
@@ -986,6 +1133,74 @@ class CardRegistry:
         self._manifests[inventory] = None
         return None
 
+    def _apply_site_meta(self, inventory: str, docname: str, card: Card) -> None:
+        """Apply optional central portal taxonomy/metadata from `conf.py`'s `card_site_meta`."""
+        cfg = getattr(self.env, "config", None)
+        all_meta = getattr(cfg, "card_site_meta", None) or {}
+        if not isinstance(all_meta, dict) or not all_meta:
+            return
+
+        site_meta = all_meta.get(inventory)
+        if isinstance(site_meta, dict):
+            if site_meta.get("github_url"):
+                card.github_url = str(site_meta["github_url"]).strip()
+
+            if card.type == "project":
+                if site_meta.get("kinds"):
+                    card.kinds = _split_list(site_meta["kinds"])
+                if site_meta.get("topics"):
+                    card.topics = _split_list(site_meta["topics"])
+                if site_meta.get("languages"):
+                    card.languages = normalize_languages(site_meta["languages"])
+                if site_meta.get("era"):
+                    card.era = str(site_meta["era"]).strip()
+                proj_desc = str(site_meta.get("project_description") or site_meta.get("description") or "").strip()
+                if proj_desc:
+                    cleaned = _clean_plain_text(proj_desc)
+                    card.description = cleaned
+                    card.description_html = f"<p>{cleaned}</p>"
+                    card.description_source = "central"
+            elif card.type == "book":
+                work_slug = docname.split("/", 1)[0] if "/" in docname else docname
+                works_map = site_meta.get("works") if isinstance(site_meta.get("works"), dict) else {}
+                work_meta = works_map.get(work_slug) if isinstance(works_map, dict) else None
+                work_meta = work_meta if isinstance(work_meta, dict) else {}
+
+                book_kinds = work_meta.get("kinds") or work_meta.get("kind") or site_meta.get("book_kinds") or site_meta.get("book_kind")
+                if book_kinds:
+                    card.kinds = _split_list(book_kinds)
+
+                book_topics = work_meta.get("topics") or site_meta.get("topics")
+                if book_topics:
+                    card.topics = _split_list(book_topics)
+
+                work_langs = normalize_languages(work_meta.get("languages"))
+                if work_langs:
+                    card.languages = work_langs
+                elif not card.languages and site_meta.get("languages"):
+                    card.languages = normalize_languages(site_meta["languages"])
+
+                book_era = work_meta.get("era") or site_meta.get("era")
+                if book_era:
+                    card.era = str(book_era).strip()
+
+        # Optional exact `inventory:docname` override
+        exact = all_meta.get(f"{inventory}:{docname}")
+        if isinstance(exact, dict):
+            if exact.get("kinds"):
+                card.kinds = _split_list(exact["kinds"])
+            if exact.get("topics"):
+                card.topics = _split_list(exact["topics"])
+            if exact.get("languages"):
+                card.languages = normalize_languages(exact["languages"])
+            if exact.get("era"):
+                card.era = str(exact["era"]).strip()
+            if exact.get("description"):
+                cleaned = _clean_plain_text(str(exact["description"]))
+                card.description = cleaned
+                card.description_html = f"<p>{cleaned}</p>"
+                card.description_source = "central"
+
     def _hydrate_inventory(self, inventory: str) -> dict[str, Card]:
         if inventory in self._cards_by_inv:
             return self._cards_by_inv[inventory]
@@ -997,9 +1212,11 @@ class CardRegistry:
                 if isinstance(raw_card, dict):
                     raw_copy = dict(raw_card)
                     raw_copy.setdefault("docname", docname)
-                    hydrated[docname] = Card.from_manifest_dict(
+                    card = Card.from_manifest_dict(
                         raw_copy, inventory=inventory, site_info=site_info
                     )
+                    self._apply_site_meta(inventory, docname, card)
+                    hydrated[docname] = card
         self._cards_by_inv[inventory] = hydrated
         return hydrated
 
@@ -1364,6 +1581,7 @@ def setup(app: Any) -> dict[str, Any]:
     """Register unified Card resolution and `cards.json` export with Sphinx."""
     app.add_config_value("card_emblem", "", "html")
     app.add_config_value("card_sites", {}, "env")
+    app.add_config_value("card_site_meta", {}, "env")
     app.connect("builder-inited", _attach_registry_to_builder)
     app.connect("source-read", _escape_frontmatter_initials)
     app.connect("env-updated", build_all_cards)

@@ -560,3 +560,134 @@ Treatise root.
     assert manifest["cards"]["mysterium/index"]["media_style"] == "inverted-plate"
     assert manifest["cards"]["mysterium/ch1/index"]["featured"] == 1
     assert app.env.publish_cards["mysterium/index"].highlights[0]["title"] == "Chapter I"
+    # Kicker on manifest stays GEOMETOR • kepler while hero_kicker holds the book scope line
+    assert manifest["cards"]["mysterium/index"]["kicker"] == "GEOMETOR • kepler"
+    assert manifest["cards"]["mysterium/index"]["hero_kicker"] == "1596 · Tübingen · 23 Chapters"
+
+
+def test_central_site_meta_and_track_language_inference(tmp_path: Path) -> None:
+    """Verify track language auto-inference, stale kicker healing, and central `card_site_meta`
+    enriching federated directory cards without leaking raw bibliographic `:series:`."""
+    # 1. Sister site (`plato`) with `:tracks:`, raw publisher `:series:`, and `:kicker:`
+    p_src = tmp_path / "plato" / "docsrc"
+    p_out = tmp_path / "plato" / "docs"
+    (p_src / "meno").mkdir(parents=True)
+    (p_src / "conf.py").write_text(
+        f"""
+org = "geometor"
+org_name = "GEOMETOR"
+repo = "plato"
+repo_name = "plato"
+project = "Plato"
+html_baseurl = "https://geometor.github.io/plato"
+extensions = [
+    "photon_platform.publish.cards",
+    "photon_platform.publish.directives.collection",
+]
+html_theme = "foundation"
+html_theme_path = [{_themes_dir()!r}]
+""",
+        encoding="utf-8",
+    )
+    (p_src / "index.rst").write_text(
+        """\
+Plato of Athens
+===============
+
+Long prose introduction that central portal taxonomy can replace for concise project cards.
+
+.. toctree::
+
+   meno/index
+""",
+        encoding="utf-8",
+    )
+    (p_src / "meno" / "index.rst").write_text(
+        """\
+:type: book
+:author: Plato of Athens
+:year: -385
+:kicker: Dialogue · Stephanus 75d–87b · 4 Tracks
+:series: Oxford Classical Texts · Critical Edition
+:tracks: English: index | Greek: meno-el | Summary: summary | Notes: notes
+:description: Socrates demonstrates doubling the square through recollection.
+
+Meno
+====
+
+Dialogue root.
+""",
+        encoding="utf-8",
+    )
+    _build_sphinx(p_src, p_out, tmp_path / "plato" / ".doctrees")
+
+    plato_manifest = json.loads((p_out / "cards.json").read_text(encoding="utf-8"))
+    meno_raw = plato_manifest["cards"]["meno/index"]
+    assert meno_raw["kicker"] == "GEOMETOR • plato"
+    assert meno_raw["hero_kicker"] == "Dialogue · Stephanus 75d–87b · 4 Tracks"
+    assert meno_raw["facets"]["languages"] == ["English", "Greek"]
+
+    # Simulate an older stale manifest where `kicker == hero_kicker`
+    meno_raw["kicker"] = meno_raw["hero_kicker"]
+    (p_out / "cards.json").write_text(json.dumps(plato_manifest), encoding="utf-8")
+
+    # 2. Portal site (`portal`) pulling `plato` via `card_sites` + central `card_site_meta`
+    g_src = tmp_path / "portal" / "docsrc"
+    g_out = tmp_path / "portal" / "docs"
+    g_src.mkdir(parents=True)
+    (g_src / "conf.py").write_text(
+        f"""
+org = "geometor"
+org_name = "GEOMETOR"
+repo = "portal"
+repo_name = "portal"
+project = "Portal"
+extensions = [
+    "photon_platform.publish.cards",
+    "photon_platform.publish.directives.collection",
+]
+card_sites = {{"plato": "https://geometor.github.io/plato"}}
+card_site_meta = {{
+    "plato": {{
+        "kinds": ["Books", "People"],
+        "book_kind": "Book",
+        "topics": ["Knowledge", "Euclidean"],
+        "languages": ["grc", "en"],
+        "project_description": "Plato • Meno, Republic, Timaeus • semantic digital archive",
+    }}
+}}
+html_theme = "foundation"
+html_theme_path = [{_themes_dir()!r}]
+""",
+        encoding="utf-8",
+    )
+    (g_src / "index.rst").write_text(
+        """\
+Portal
+======
+
+.. collection::
+   :template: collection/directory.html
+
+   *:type=book
+
+.. collection::
+   :template: collection/directory.html
+
+   *:type=project
+""",
+        encoding="utf-8",
+    )
+    _build_sphinx(g_src, g_out, tmp_path / "portal" / ".doctrees")
+    portal_html = (g_out / "index.html").read_text(encoding="utf-8")
+
+    # Stale kicker healed back to GEOMETOR • plato
+    assert "GEOMETOR • plato" in portal_html
+    assert "Dialogue · Stephanus 75d–87b" not in portal_html
+    # Clean multi-value data attributes emitted; raw publisher series NOT in data-era
+    assert 'data-kinds="Book"' in portal_html
+    assert 'data-kinds="Books|People"' in portal_html
+    assert 'data-topics="Knowledge|Euclidean"' in portal_html
+    assert 'data-languages="English|Greek"' in portal_html
+    assert 'data-era="Oxford Classical Texts' not in portal_html
+    assert "Plato • Meno, Republic, Timaeus • semantic digital archive" in portal_html

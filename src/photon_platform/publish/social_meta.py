@@ -762,7 +762,12 @@ def generate_social_banner(
     return True
 
 
-def generate_repo_social_banners(repo_root: str | Path, force: bool = False) -> dict[str, Any]:
+def generate_repo_social_banners(
+    repo_root: str | Path,
+    force: bool = False,
+    *,
+    description_override: str = "",
+) -> dict[str, Any]:
     """Generate `docsrc/_static/social/banner.png` and per-book `<book_slug>.png` for a repository."""
     from .directives.collection import peek_metadata
 
@@ -814,7 +819,7 @@ def generate_repo_social_banners(repo_root: str | Path, force: bool = False) -> 
     overline = "the works of" if has_works_overline else ""
 
     # Find first clean descriptive sentence
-    subtitle = idx_meta.get("description", "")
+    subtitle = description_override.strip() or idx_meta.get("description", "")
     if not subtitle:
         for para in re.split(r"\n\s*\n", idx_text):
             if para.startswith((" ", "\t")):
@@ -877,20 +882,30 @@ def generate_repo_social_banners(repo_root: str | Path, force: bool = False) -> 
     # Also generate a 1280x640 GitHub repository social preview banner (`github.png`)
     gh_subtitle = subtitle
     gh_overline = "semantic digital archive" if has_works_overline else ""
-    readme_rst = root / "README.rst"
-    if readme_rst.is_file():
-        r_txt = readme_rst.read_text(encoding="utf-8", errors="ignore")
-        m_desc = re.search(r"^\*\*([^*]+•[^*]+)\*\*\s*$", r_txt, re.M)
-        if m_desc:
-            raw_desc = m_desc.group(1).strip()
-            parts_desc = [p.strip() for p in raw_desc.split("•")]
-            if parts_desc and parts_desc[-1].lower() == "semantic digital archive":
-                gh_overline = "semantic digital archive"
-                parts_desc = parts_desc[:-1]
-            if len(parts_desc) >= 2:
-                gh_subtitle = " • ".join(parts_desc[1:])
-            elif parts_desc:
-                gh_subtitle = parts_desc[0]
+    if description_override.strip():
+        parts_ov = [p.strip() for p in description_override.strip().split("•")]
+        if parts_ov and parts_ov[-1].lower() == "semantic digital archive":
+            gh_overline = "semantic digital archive"
+            parts_ov = parts_ov[:-1]
+        if len(parts_ov) >= 2:
+            gh_subtitle = " • ".join(parts_ov[1:])
+        elif parts_ov:
+            gh_subtitle = parts_ov[0]
+    else:
+        readme_rst = root / "README.rst"
+        if readme_rst.is_file():
+            r_txt = readme_rst.read_text(encoding="utf-8", errors="ignore")
+            m_desc = re.search(r"^\*\*([^*]+•[^*]+)\*\*\s*$", r_txt, re.MULTILINE)
+            if m_desc:
+                raw_desc = m_desc.group(1).strip()
+                parts_desc = [p.strip() for p in raw_desc.split("•")]
+                if parts_desc and parts_desc[-1].lower() == "semantic digital archive":
+                    gh_overline = "semantic digital archive"
+                    parts_desc = parts_desc[:-1]
+                if len(parts_desc) >= 2:
+                    gh_subtitle = " • ".join(parts_desc[1:])
+                elif parts_desc:
+                    gh_subtitle = parts_desc[0]
     gh_banner = social_dir / "github.png"
     if generate_social_banner(
         gh_banner,

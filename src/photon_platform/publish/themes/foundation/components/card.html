@@ -14,7 +14,9 @@
 {%- set primary_href = article.site_url or article.url or (pathto(article.docname) if article.docname else '#') -%}
 {%- set opens_external = bool(article.site_url or article.is_remote) if bool is defined else (true if (article.site_url or article.is_remote) else false) -%}
 {%- set langs_str = (article.languages | join('|')) if (article.languages is iterable and article.languages is not string) else (article.languages or '') -%}
-{%- set eras_str = article.era or article.series or '' -%}
+{%- set kinds_str = (article.kinds | join('|')) if (article.kinds is iterable and article.kinds is not string) else (article.kinds or '') -%}
+{%- set topics_str = (article.topics | join('|')) if (article.topics is iterable and article.topics is not string) else (article.topics or '') -%}
+{%- set eras_str = article.era or '' -%}
 {%- set death_num = article.death_year_sort if (article.death_year_sort is defined and article.death_year_sort is not none) else (article.death_year if (article.death_year is defined and article.death_year is not none and article.death_year != '') else '') -%}
 {%- set year_num = article.year_sort if (article.year_sort is defined and article.year_sort is not none) else (article.year if (article.year is defined and article.year is not none and article.year != '') else '') -%}
 {%- set year_disp = article.year_display or article.year_label or article.year or '' -%}
@@ -33,9 +35,11 @@
          data-death-year="{{ death_num | e }}"
          data-year="{{ year_num | e }}"
          data-published-at="{{ pub_str | e }}"
+         data-kinds="{{ kinds_str | e }}"
+         data-topics="{{ topics_str | e }}"
          data-languages="{{ langs_str | e }}"
          data-era="{{ eras_str | e }}"
-         data-search="{{ ((article.title or '') ~ ' ' ~ (article.author or '') ~ ' ' ~ (article.native_title or '') ~ ' ' ~ year_disp ~ ' ' ~ (article.edition_year or '') ~ ' ' ~ (article.era or '') ~ ' ' ~ (article.series or '') ~ ' ' ~ (article.description or article.excerpt or '') ~ ' ' ~ langs_str) | striptags | e }}">
+         data-search="{{ ((article.title or '') ~ ' ' ~ (article.author or '') ~ ' ' ~ (article.native_title or '') ~ ' ' ~ year_disp ~ ' ' ~ (article.edition_year or '') ~ ' ' ~ (article.era or '') ~ ' ' ~ (article.series or '') ~ ' ' ~ (article.description or article.excerpt or '') ~ ' ' ~ kinds_str ~ ' ' ~ topics_str ~ ' ' ~ langs_str) | striptags | e }}">
   <div class="content card-inner">
 {%- if has_media %}
     <figure class="card-media{% if hero_svg %} excerpt-svg{% endif %}{% if media_style == 'inverted-plate' %} card-media--inverted{% elif media_style == 'matted-plate' %} card-media--matted{% endif %}"{% if article.excerpt_figure_width and not is_hr %} style="width: {{ article.excerpt_figure_width }};"{% endif %}>
@@ -146,6 +150,12 @@
         <div class="card-tags collection-directory-tags">
 {%-       for lang in article.languages %}
           <span class="card-tag collection-directory-tag">{{ lang }}</span>
+{%-       endfor %}
+        </div>
+{%-     elif is_dir and article.topics %}
+        <div class="card-tags collection-directory-tags">
+{%-       for topic in article.topics[:2] %}
+          <span class="card-tag collection-directory-tag">{{ topic }}</span>
 {%-       endfor %}
         </div>
 {%-     endif %}

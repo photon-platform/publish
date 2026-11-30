@@ -2,6 +2,15 @@ changelog
 =========
 
 
+0.8.2
+=====
+*2026-11-30*
+
+- feat(cards,directory): Add central ``card_site_meta`` enrichment config, multi-value ``kinds`` and ``topics`` Card facets, and automatic ``:tracks:`` / companion-track language normalization in ``cards.py``; upgrade ``card.html`` and ``collection_directory.js`` with multi-facet ``Kind:``, ``Topic:``, and ``Language:`` filter rows while keeping raw bibliographic ``:series:`` out of ``data-era``.
+- fix(cards): Keep ``card.kicker`` strictly as ``ORG • repo`` (never overwritten by book ``:kicker:`` / ``hero_kicker``) and heal stale remote manifests where ``kicker == hero_kicker``.
+- feat(social): Add optional ``description_override`` to ``generate_repo_social_banners`` so coordinated repository descriptions drive ``banner.png`` and ``github.png`` previews cleanly.
+
+
 0.8.1
 =====
 *2026-11-30*
