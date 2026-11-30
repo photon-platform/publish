@@ -444,3 +444,117 @@ def test_inventory_sources_unwraps_sphinx_normalized_intersphinx_mapping(tmp_pat
     assert sources["catalog"][0] == "https://geometor.github.io/catalog"
     assert sources["euclid"][0] == "https://geometor.github.io/euclid"
     assert sources["raw_pair"][0] == "https://geometor.github.io/aristotle"
+
+
+def test_book_hero_layout_featured_highlights_and_media_style(tmp_path: Path) -> None:
+    """Verify `:type: book` + `:layout: hero` collection, automatic `:featured:` child highlights,
+    `:media_style: inverted-plate`, and `.. collection:: :featured:` bubbling."""
+    src = tmp_path / "kepler" / "docsrc"
+    out = tmp_path / "kepler" / "docs"
+    (src / "mysterium" / "ch1").mkdir(parents=True)
+    (src / "strena").mkdir(parents=True)
+    (src / "conf.py").write_text(
+        f"""
+org = "geometor"
+org_name = "GEOMETOR"
+repo = "kepler"
+repo_name = "kepler"
+project = "Johannes Kepler"
+html_baseurl = "https://geometor.github.io/kepler"
+extensions = [
+    "photon_platform.publish.cards",
+    "photon_platform.publish.directives.card",
+    "photon_platform.publish.directives.collection",
+]
+html_theme = "foundation"
+html_theme_path = [{_themes_dir()!r}]
+""",
+        encoding="utf-8",
+    )
+    (src / "index.rst").write_text(
+        """\
+Johannes Kepler
+===============
+
+Books in This Collection
+------------------------
+
+.. collection::
+   :type: book
+   :layout: hero
+   :sort: year
+
+Featured Highlights
+-------------------
+
+.. collection::
+   :featured:
+""",
+        encoding="utf-8",
+    )
+    (src / "mysterium" / "index.rst").write_text(
+        """\
+:type: book
+:year: 1596
+:kicker: 1596 · Tübingen · 23 Chapters
+:native_title: Mysterium Cosmographicum
+:media_style: inverted-plate
+:description: Kepler's defense of Copernicus nesting the five Platonic solids between planetary spheres.
+
+The Cosmographic Mystery
+========================
+
+.. toctree::
+   :hidden:
+
+   ch1/index
+""",
+        encoding="utf-8",
+    )
+    (src / "mysterium" / "ch1" / "index.rst").write_text(
+        """\
+:featured: 1
+:featured_title: Chapter I
+:description: Reasons why Copernicus is to be preferred.
+
+Chapter I — Reasons for Copernicus
+==================================
+
+Opening chapter text.
+""",
+        encoding="utf-8",
+    )
+    (src / "strena" / "index.rst").write_text(
+        """\
+:type: book
+:year: 1611
+:kicker: 1611 · Frankfurt · 4 Sections
+:native_title: Strena seu de Nive Sexangula
+:description: A New Year's treatise on hexagonal snow crystals and densest sphere packing.
+
+On the Six-Cornered Snowflake
+=============================
+
+Treatise root.
+""",
+        encoding="utf-8",
+    )
+
+    app = _build_sphinx(src, out, tmp_path / "kepler" / ".doctrees")
+    home_html = (out / "index.html").read_text(encoding="utf-8")
+
+    # Hero collection renders both books chronologically without switcher controls
+    assert "layout-hero" in home_html
+    assert "card--hero" in home_html
+    assert "1596 · Tübingen · 23 Chapters" in home_html
+    assert "The Cosmographic Mystery" in home_html
+    assert "On the Six-Cornered Snowflake" in home_html
+    assert home_html.index("The Cosmographic Mystery") < home_html.index("On the Six-Cornered Snowflake")
+    # Automatic `:featured:` child highlight bubbled into Mysterium hero footer
+    assert "Highlights:" in home_html
+    assert "Chapter I" in home_html
+    # Featured collection also picked up ch1
+    manifest = json.loads((out / "cards.json").read_text(encoding="utf-8"))
+    assert manifest["cards"]["mysterium/index"]["media_style"] == "inverted-plate"
+    assert manifest["cards"]["mysterium/ch1/index"]["featured"] == 1
+    assert app.env.publish_cards["mysterium/index"].highlights[0]["title"] == "Chapter I"

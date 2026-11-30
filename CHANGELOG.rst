@@ -2,6 +2,14 @@ changelog
 =========
 
 
+0.7.1
+=====
+*2026-11-30*
+
+- feat(cards,collections): Add unified homepage hero layout (``:layout: hero`` on ``.. card::`` and ``.. collection::``), first-class ``:featured:`` curation attribute (supporting boolean or integer priority, ``*:featured=true`` queries, and automatic book-subtree highlight bubbling), ``:highlights:`` option, and ``:media_style:`` (``inverted-plate`` / ``matted-plate`` / ``vector``) for consistent nocturnal archival plates.
+- fix(cards,theme): Always inline hero SVGs for ``type=book``, ``type=project``, and ``:featured:`` cards even on large >250-page codices so ``.euclid-graphic`` inherits dark-mode ``--geom-fg``; unify listing card alignment onto a single strict left rail with 18px inline kicker seals, bottom-pinned footers, and 3-line description clamps; suppress layout-switcher controls on ``.layout-hero`` collections.
+
+
 0.7.0
 =====
 *2026-11-29*

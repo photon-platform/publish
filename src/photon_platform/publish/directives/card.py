@@ -87,10 +87,18 @@ class CardDirective(SphinxDirective):
     has_content = True
     option_spec: ClassVar[dict[str, Any]] = {
         "variant": lambda arg: directives.choice(
-            arg, ("vertical", "banner", "compact", "inline")
+            arg, ("hero", "vertical", "banner", "compact", "inline")
+        ),
+        "layout": lambda arg: directives.choice(
+            arg, ("hero", "vertical", "banner", "compact", "inline")
         ),
         "title": directives.unchanged,
         "description": directives.unchanged,
+        "kicker": directives.unchanged,
+        "highlights": directives.unchanged,
+        "media-style": lambda arg: directives.choice(
+            arg, ("vector", "inverted-plate", "matted-plate")
+        ),
         "note-label": directives.unchanged,
         "class": directives.unchanged,
     }
@@ -169,6 +177,7 @@ def render_card_html(
     extra_class: str = "",
     note_label: str = "In This Work",
     is_directory: bool = False,
+    is_hero: bool = False,
 ) -> str:
     """Render a `Card` using the unified `components/card.html` Jinja template."""
 
@@ -189,8 +198,64 @@ def render_card_html(
         extra_class=extra_class,
         note_label=note_label,
         is_directory=is_directory,
+        is_hero=is_hero or variant == "hero",
         pathto=pathto,
     )
+
+
+def _resolve_highlight_entries(app: Any, raw_highlights: str, fromdocname: str) -> list[dict[str, str]]:
+    """Parse comma-separated highlight specs (`Label <target>` or `docname` or Sphinx `:ref:` label)."""
+    import re as _re
+
+    env = app.env
+    std = env.domains.get("std") if hasattr(env, "domains") else None
+    labels = getattr(std, "labels", {}) if std is not None else {}
+    anonlabels = getattr(std, "anonlabels", {}) if std is not None else {}
+    cached_cards = getattr(env, "publish_cards", None) or {}
+    out: list[dict[str, str]] = []
+
+    for part in (raw_highlights or "").split(","):
+        spec = part.strip()
+        if not spec:
+            continue
+        explicit_label = ""
+        m = _re.match(r"^(.+?)\s*<([^>]+)>$", spec)
+        if m:
+            explicit_label = m.group(1).strip()
+            target = m.group(2).strip()
+        else:
+            target = spec
+
+        docname = ""
+        anchor = ""
+        if target in labels:
+            docname, anchor, lbl_title = labels[target]
+            if not explicit_label:
+                explicit_label = lbl_title
+        elif target in anonlabels:
+            docname, anchor = anonlabels[target]
+        else:
+            cand = target.lstrip("/")
+            if cand in (env.found_docs or ()):
+                docname = cand
+            elif f"{cand}/index" in (env.found_docs or ()):
+                docname = f"{cand}/index"
+            elif fromdocname and "/" in fromdocname:
+                rel = os.path.normpath(f"{fromdocname.rsplit('/', 1)[0]}/{cand}").replace(os.sep, "/")
+                if rel in (env.found_docs or ()):
+                    docname = rel
+
+        if not docname:
+            continue
+        card_obj = cached_cards.get(docname)
+        title_node = (getattr(env, "titles", {}) or {}).get(docname)
+        title = (
+            explicit_label
+            or (card_obj.title if card_obj else "")
+            or (title_node.astext().strip() if title_node is not None else docname.split("/")[-1])
+        )
+        out.append({"title": title, "docname": docname, "anchor": anchor, "url": ""})
+    return out
 
 
 def process_cards(app: Any, doctree: nodes.document, fromdocname: str) -> None:
@@ -203,7 +268,7 @@ def process_cards(app: Any, doctree: nodes.document, fromdocname: str) -> None:
     for node in list(doctree.findall(PendingCard)):
         address = str(node.get("address") or "").strip()
         options = node.get("options") or {}
-        variant = options.get("variant", "banner")
+        variant = options.get("layout") or options.get("variant") or "banner"
         extra_class = options.get("class", "")
         note_label = options.get("note-label", "In This Work")
 
@@ -224,12 +289,22 @@ def process_cards(app: Any, doctree: nodes.document, fromdocname: str) -> None:
         if options.get("description"):
             card_copy.description = options["description"]
             card_copy.description_html = f"<p>{html.escape(options['description'])}</p>"
+        if options.get("kicker"):
+            card_copy.hero_kicker = options["kicker"]
+        if options.get("media-style"):
+            card_copy.media_style = options["media-style"]
+        if options.get("highlights"):
+            parsed_hl = _resolve_highlight_entries(app, options["highlights"], fromdocname)
+            if parsed_hl:
+                card_copy.highlights = parsed_hl
 
         if len(node.children) > 0:
             parts = [render_node_html(builder, child) for child in node.children]
             card_copy.local_note_html = "".join(parts).strip()
 
+        is_hero = variant == "hero"
         variant_layout = {
+            "hero": "layout-hero",
             "vertical": "layout-cards",
             "banner": "layout-banners",
             "compact": "layout-list",
@@ -243,6 +318,7 @@ def process_cards(app: Any, doctree: nodes.document, fromdocname: str) -> None:
             variant=variant,
             extra_class=extra_class,
             note_label=note_label,
+            is_hero=is_hero,
         )
         wrapped = (
             f'<div class="card-embed collection {variant_layout} {html.escape(extra_class)}">'

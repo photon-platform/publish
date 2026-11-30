@@ -171,6 +171,8 @@ class CollectionDirective(SphinxDirective):
         'docs': directives.unchanged,
         'cards': directives.unchanged,
         'from-roles': directives.unchanged,
+        'layout': lambda arg: directives.choice(arg, ('hero', 'cards', 'banners', 'list')),
+        'featured': directives.unchanged,
     }
 
 
@@ -194,6 +196,7 @@ class CollectionDirective(SphinxDirective):
         reverse = 'reverse' in self.options
         max_depth = self.options.get('depth', 1)
         recursive = 'recursive' in self.options
+        want_featured = 'featured' in self.options
         
         docnames = []
         excluded_dirs = {'.git', '__pycache__', '.doctrees', '_static', '_templates'}
@@ -242,6 +245,24 @@ class CollectionDirective(SphinxDirective):
                     cand_norm = os.path.normpath(cand).replace(os.sep, '/')
                 resolved_docs.append(cand_norm)
             docnames = resolved_docs
+        elif want_featured and not collection_type:
+            from ..cards import parse_featured_value
+
+            featured_pairs = []
+            for root, dirs, files in os.walk(env.srcdir):
+                dirs[:] = [d for d in dirs if d not in excluded_dirs and not d.startswith('.')]
+                for filename in sorted(files):
+                    if filename.endswith('.rst'):
+                        path = os.path.join(root, filename)
+                        docname = os.path.splitext(os.path.relpath(path, env.srcdir))[0]
+                        if docname == env.docname:
+                            continue
+                        meta = peek_metadata(path)
+                        fval = parse_featured_value(meta.get('featured'))
+                        if fval is not None:
+                            featured_pairs.append((fval, docname))
+            featured_pairs.sort(key=lambda x: (x[0], x[1]))
+            docnames = [d for _prio, d in featured_pairs]
         elif collection_type == 'header':
             # Scan GLOBAL source directory for header items
             # We must use peek_metadata because env.metadata might not be populated yet
@@ -311,7 +332,20 @@ class CollectionDirective(SphinxDirective):
                             container_depths[sub_dir_path] = cur_depth
 
             # Filter by :type: early before claiming docnames in toctree
-            if collection_type:
+            if collection_type == 'book':
+                _non_book_dirs = {
+                    'about', 'usage', 'log', 'demos', 'modules', 'todos',
+                    'people', 'sources', 'bibliography', 'glossary', 'refs',
+                }
+                def _is_book_root(d: str) -> bool:
+                    if not d.endswith('/index') or d.count('/') != 1:
+                        return False
+                    if d.split('/', 1)[0] in _non_book_dirs:
+                        return False
+                    em = get_early_meta(d)
+                    return em.get('type') == 'book' or em.get('layout') == 'book' or bool(em.get('book_title'))
+                docnames = [d for d in docnames if _is_book_root(d)]
+            elif collection_type:
                 docnames = [
                     d for d in docnames
                     if get_early_meta(d).get('type') == collection_type
@@ -468,6 +502,8 @@ def process_collections(app: Any, doctree: nodes.document, fromdocname: str) -> 
         limit = options.get('limit')
         title = options.get('title')
         collection_class = options.get('class', '')
+        collection_layout = options.get('layout', '')
+        want_featured = 'featured' in options
         hidden = 'hidden' in options
         from_roles = (options.get('from-roles') or '').strip().lower()
 
@@ -480,24 +516,29 @@ def process_collections(app: Any, doctree: nodes.document, fromdocname: str) -> 
 
         for docname in docnames:
             meta = _normalize_log_meta(docname, dict(env.metadata.get(docname, {})))
-            if not collection_type or meta.get('type') == collection_type:
-                if docname not in env.titles and docname not in cached_cards:
-                    continue
-                card = cached_cards.get(docname)
-                if card is None:
-                    card = resolve_document_card(env, builder, docname, registry=registry)
-                item = card.to_template_dict()
-                seen_ids.add(card.id)
-                for lbl in card.labels:
-                    seen_ids.add(lbl)
-                if card.card_ref:
-                    seen_ids.add(card.card_ref)
-                collection_items.append(item)
+            if docname not in env.titles and docname not in cached_cards:
+                continue
+            card = cached_cards.get(docname)
+            if card is None:
+                card = resolve_document_card(env, builder, docname, registry=registry)
+            if collection_type and card.type != collection_type and meta.get('type') != collection_type:
+                continue
+            if want_featured and card.featured is None:
+                continue
+            item = card.to_template_dict()
+            seen_ids.add(card.id)
+            for lbl in card.labels:
+                seen_ids.add(lbl)
+            if card.card_ref:
+                seen_ids.add(card.card_ref)
+            collection_items.append(item)
 
         # Resolve explicit remote card addresses / wildcard queries (`euclid:heath/index`, `*:type=book`)
         for ref in remote_refs:
             for rcard in registry.query(ref):
                 if collection_type and rcard.type != collection_type:
+                    continue
+                if want_featured and rcard.featured is None:
                     continue
                 if rcard.id in seen_ids:
                     continue
@@ -533,7 +574,9 @@ def process_collections(app: Any, doctree: nodes.document, fromdocname: str) -> 
                     seen_ids.add(lbl)
                     collection_items.append(rcard.to_template_dict())
 
-        if sort_key:
+        if want_featured and not sort_key:
+            collection_items.sort(key=lambda x: (safe_numeric(x.get('featured'), 999), str(x.get('title', ''))))
+        elif sort_key:
             if sort_key in YEAR_SORT_KEYS:
                 collection_items.sort(
                     key=lambda x: chronological_sort_key(
@@ -594,6 +637,7 @@ def process_collections(app: Any, doctree: nodes.document, fromdocname: str) -> 
                 'articles': collection_items,
                 'tree': outline_tree,
                 'class': collection_class,
+                'layout': collection_layout,
                 'directory_kind': options.get('directory_kind', ''),
             },
             'pathto': pathto,

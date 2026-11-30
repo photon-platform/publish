@@ -65,6 +65,30 @@ def _split_list(val: Any) -> list[str]:
     return []
 
 
+def parse_featured_value(val: Any) -> int | None:
+    """Parse `:featured:` frontmatter into an optional integer display priority.
+
+    Accepts `true`/`yes`/`home`/`book` (-> 1), positive integers (`1`, `2`, `3`),
+    or empty/false/no/0 (-> None).
+    """
+    if val is None or val is False:
+        return None
+    if val is True:
+        return 1
+    if isinstance(val, int):
+        return val if val > 0 else None
+    s = str(val).strip().lower()
+    if not s or s in ("false", "no", "off", "0", "none"):
+        return None
+    if s in ("true", "yes", "on", "home", "book"):
+        return 1
+    try:
+        num = int(s)
+        return num if num > 0 else None
+    except ValueError:
+        return 1
+
+
 def _clean_plain_text(text: str, max_len: int = 240) -> str:
     """Normalize whitespace and strip leaked RST/Markdown emphasis for crisp card copy."""
     txt = re.sub(r"\s+", " ", (text or "").strip())
@@ -123,6 +147,7 @@ class Card:
     url: str = ""
     subtitle: str = ""
     kicker: str = ""
+    hero_kicker: str = ""
     description: str = ""
     description_html: str = ""
     description_source: str = "empty"
@@ -134,7 +159,12 @@ class Card:
     image_alt: str = ""
     image_width: str = ""
     image_svg: str = ""
+    media_style: str = ""
     social_image: str = ""
+
+    # Editorial curation & bubbling
+    featured: int | None = None
+    highlights: list[dict[str, str]] = field(default_factory=list)
 
     # Facets & links
     author: str = ""
@@ -190,6 +220,8 @@ class Card:
             data["subtitle"] = self.subtitle
         if self.kicker:
             data["kicker"] = self.kicker
+        if self.hero_kicker:
+            data["hero_kicker"] = self.hero_kicker
         if self.description:
             data["description"] = self.description
         if self.description_source:
@@ -200,6 +232,10 @@ class Card:
             data["image"] = _absolute_asset_url(base_url, self.image)
         if self.image_alt:
             data["image_alt"] = self.image_alt
+        if self.media_style:
+            data["media_style"] = self.media_style
+        if self.featured is not None:
+            data["featured"] = self.featured
         if self.social_image:
             data["social_image"] = _absolute_asset_url(base_url, self.social_image)
 
@@ -276,12 +312,15 @@ class Card:
             url=str(raw.get("url") or facets.get("site_url") or ""),
             subtitle=str(raw.get("subtitle") or facets.get("native_title") or facets.get("lifespan") or ""),
             kicker=kicker,
+            hero_kicker=str(raw.get("hero_kicker") or ""),
             description=desc,
             description_html=f"<p>{desc}</p>" if desc else "",
             description_source="remote",
             emblem=emblem,
             image=str(raw.get("image") or ""),
             image_alt=str(raw.get("image_alt") or raw.get("title") or ""),
+            media_style=str(raw.get("media_style") or ""),
+            featured=parse_featured_value(raw.get("featured")),
             social_image=str(raw.get("social_image") or ""),
             author=str(facets.get("author") or ""),
             author_doc=str(facets.get("author_doc") or ""),
@@ -324,6 +363,7 @@ class Card:
                 "title": self.title,
                 "subtitle": self.subtitle,
                 "kicker": self.kicker,
+                "hero_kicker": self.hero_kicker,
                 "description": self.description,
                 "description_source": self.description_source,
                 "excerpt": self.description,
@@ -335,6 +375,9 @@ class Card:
                 "excerpt_figure_alt": self.image_alt or self.title,
                 "excerpt_figure_width": self.image_width or "",
                 "excerpt_svg_content": self.image_svg or "",
+                "media_style": self.media_style,
+                "featured": self.featured,
+                "highlights": list(self.highlights),
                 "social_image": self.social_image,
                 "author": self.author,
                 "author_doc": self.author_doc,
@@ -610,45 +653,18 @@ def resolve_document_card(
     image_width = ""
     image_svg = ""
 
-    # Support :image: and :card_image: alongside existing :featured_image:
+    # Support :card_image: and :image: with priority over legacy :featured_image:
     media_meta = dict(meta)
     for img_key in ("card_image", "image"):
-        if media_meta.get(img_key) and not media_meta.get("featured_image"):
+        if media_meta.get(img_key):
             media_meta["featured_image"] = media_meta[img_key]
             break
 
-    fig_info = _resolve_representative_figure(env, builder, docname, media_meta, doctree)
-    if fig_info:
-        image_uri = str(fig_info.get("uri") or "")
-        image_alt = str(fig_info.get("alt") or card_title)
-        image_width = str(fig_info.get("width") or "")
-        if inline_hero_svg and fig_info.get("svg_disk_path"):
-            image_svg = _read_inline_svg(Path(fig_info["svg_disk_path"]), as_thumbnail=True)
-
-    # Companion tracks
-    companion_tracks: list[dict[str, Any]] = []
-    with contextlib.suppress(Exception):
-        from .book import detect_companion_tracks
-
-        tracks = detect_companion_tracks(env, docname)
-        if len(tracks) > 1:
-            companion_tracks = tracks
-
-    # Chronology & facets
-    raw_year_sort = meta.get("year_sort") if meta.get("year_sort") not in (None, "") else meta.get("year")
-    parsed_year = parse_year_sort_value(raw_year_sort)
-    year_disp = format_year_display(meta.get("year"), meta.get("year_label"))
-    parsed_death = parse_year_sort_value(meta.get("death_year"))
-
-    # Structured bibliography fields
-    bib: dict[str, Any] = {}
-    for bk in BIB_FIELD_KEYS:
-        if meta.get(bk) not in (None, ""):
-            bib[bk] = meta[bk]
-
-    # Normalize entity type
+    # Normalize entity type and featured flag early so book/project/featured SVGs always inline
     cfg = getattr(env, "config", None)
     master_doc = getattr(cfg, "master_doc", "index") if cfg else "index"
+    featured_val = parse_featured_value(meta.get("featured"))
+    media_style = str(meta.get("media_style") or meta.get("card_media_style") or "").strip().lower()
     entity_type = str(meta.get("type") or "").strip()
     _non_book_top_dirs = {
         "about",
@@ -681,6 +697,36 @@ def resolve_document_card(
         else:
             entity_type = "article"
 
+    fig_info = _resolve_representative_figure(env, builder, docname, media_meta, doctree)
+    if fig_info:
+        image_uri = str(fig_info.get("uri") or "")
+        image_alt = str(fig_info.get("alt") or card_title)
+        image_width = str(fig_info.get("width") or "")
+        should_inline_svg = inline_hero_svg or entity_type in ("book", "project") or featured_val is not None
+        if should_inline_svg and fig_info.get("svg_disk_path"):
+            image_svg = _read_inline_svg(Path(fig_info["svg_disk_path"]), as_thumbnail=True)
+
+    # Companion tracks
+    companion_tracks: list[dict[str, Any]] = []
+    with contextlib.suppress(Exception):
+        from .book import detect_companion_tracks
+
+        tracks = detect_companion_tracks(env, docname)
+        if len(tracks) > 1:
+            companion_tracks = tracks
+
+    # Chronology & facets
+    raw_year_sort = meta.get("year_sort") if meta.get("year_sort") not in (None, "") else meta.get("year")
+    parsed_year = parse_year_sort_value(raw_year_sort)
+    year_disp = format_year_display(meta.get("year"), meta.get("year_label"))
+    parsed_death = parse_year_sort_value(meta.get("death_year"))
+
+    # Structured bibliography fields
+    bib: dict[str, Any] = {}
+    for bk in BIB_FIELD_KEYS:
+        if meta.get(bk) not in (None, ""):
+            bib[bk] = meta[bk]
+
     subtitle = str(
         meta.get("card_subtitle")
         or meta.get("subtitle")
@@ -688,6 +734,21 @@ def resolve_document_card(
         or meta.get("book_subtitle")
         or ""
     ).strip()
+
+    hero_kicker = str(meta.get("hero_kicker") or meta.get("kicker") or meta.get("card_kicker") or "").strip()
+    if not hero_kicker and entity_type == "book":
+        hk_parts: list[str] = []
+        if year_disp:
+            hk_parts.append(year_disp)
+        if meta.get("place"):
+            hk_parts.append(str(meta["place"]).strip())
+        if meta.get("edition_year") and str(meta["edition_year"]).strip() != year_disp:
+            hk_parts.append(f"Ed. {str(meta['edition_year']).strip()}")
+        if meta.get("series"):
+            hk_parts.append(str(meta["series"]).strip())
+        elif meta.get("era"):
+            hk_parts.append(str(meta["era"]).strip())
+        hero_kicker = " · ".join(p for p in hk_parts if p)
 
     categories = _split_list(meta.get("categories") or meta.get("category"))
     card_ref = str(meta.get("card_ref") or "").strip()
@@ -699,6 +760,7 @@ def resolve_document_card(
         type=entity_type,
         subtitle=subtitle,
         kicker=_resolve_card_kicker(env, meta),
+        hero_kicker=hero_kicker,
         description=description,
         description_html=description_html,
         description_source=description_source,
@@ -708,6 +770,8 @@ def resolve_document_card(
         image_alt=image_alt,
         image_width=image_width,
         image_svg=image_svg,
+        media_style=media_style,
+        featured=featured_val,
         social_image=str(meta.get("social_image") or "").strip(),
         author=str(meta.get("author") or "").strip(),
         author_doc=str(meta.get("author_doc") or "").strip(),
@@ -1057,6 +1121,11 @@ class CardRegistry:
 
         if expr == "*":
             return list(cards_map.values())
+        if expr.startswith("featured="):
+            want = expr.split("=", 1)[1].strip().lower()
+            if want in ("true", "1", "yes"):
+                return [c for c in cards_map.values() if c.featured is not None]
+            return [c for c in cards_map.values() if c.featured is None]
         if expr.startswith("type="):
             want_type = expr.split("=", 1)[1].strip()
             if want_type == "book":
@@ -1194,6 +1263,30 @@ def build_all_cards(app: Any, env: Any) -> None:
         cards[docname] = card
         if card.description_source in ("fallback", "empty"):
             uncurated.append(docname)
+
+    # Auto-attach `:featured:` descendant highlights to each local Book Codex root
+    featured_docs = [
+        (c.featured, d, c)
+        for d, c in cards.items()
+        if c.featured is not None and c.type != "book"
+    ]
+    featured_docs.sort(key=lambda t: (t[0] if t[0] is not None else 999, t[1]))
+    for book_doc, book_card in cards.items():
+        if book_card.type != "book" or not book_doc.endswith("/index"):
+            continue
+        book_prefix = book_doc[:-5]  # trailing '/'
+        hl: list[dict[str, str]] = []
+        for _prio, d, c in featured_docs:
+            if d.startswith(book_prefix) and d != book_doc:
+                hl.append(
+                    {
+                        "title": str(c.meta.get("featured_title") or c.title),
+                        "docname": d,
+                        "url": c.url,
+                    }
+                )
+        if hl:
+            book_card.highlights = hl
 
     env.publish_cards = cards
     env.publish_cards_stats = {

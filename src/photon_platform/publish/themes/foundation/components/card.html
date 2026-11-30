@@ -1,14 +1,16 @@
 {# Canonical 4-slot semantic Card component (`photon-platform/publish`).
-   Driven purely via CSS into vertical cards, horizontal banners, compact list rows,
-   searchable directory cards, standalone `.. card::` embeds, and 1280x640 social banners.
+   Driven purely via CSS into homepage book heroes (`card--hero`), vertical listing cards,
+   horizontal banners, compact list rows, searchable directories, standalone `.. card::` embeds,
+   and 1280x640 social banners.
 
    Expected context:
      - `article` (Card.to_template_dict())
      - `pathto(uri, resource=False)`
-     - optional: `is_directory` (bool), `is_social` (bool), `note_label` (str), `extra_class` (str)
+     - optional: `is_directory` (bool), `is_social` (bool), `is_hero` (bool), `note_label` (str), `extra_class` (str)
 #}
 {%- set is_dir = is_directory | default(false) -%}
 {%- set is_soc = is_social | default(false) -%}
+{%- set is_hr = is_hero | default(false) -%}
 {%- set primary_href = article.site_url or article.url or (pathto(article.docname) if article.docname else '#') -%}
 {%- set opens_external = bool(article.site_url or article.is_remote) if bool is defined else (true if (article.site_url or article.is_remote) else false) -%}
 {%- set langs_str = (article.languages | join('|')) if (article.languages is iterable and article.languages is not string) else (article.languages or '') -%}
@@ -21,8 +23,10 @@
 {%- set hero_svg = article.excerpt_svg_content or '' -%}
 {%- set emblem_src = article.emblem or '' -%}
 {%- set emblem_svg = article.emblem_svg or '' -%}
-{%- set show_medallion = (is_soc or article.is_remote) and (emblem_svg or emblem_src) -%}
-<article class="card excerpt{% if is_dir %} collection-directory-card{% endif %}{% if is_soc %} card--social{% endif %}{% if extra_class %} {{ extra_class }}{% endif %}"
+{%- set show_medallion = (is_soc or article.is_remote) and not is_hr and (emblem_svg or emblem_src) -%}
+{%- set media_style = article.media_style or '' -%}
+{%- set has_media = bool(hero_svg or hero_src) if bool is defined else (true if (hero_svg or hero_src) else false) -%}
+<article class="card excerpt{% if is_dir %} collection-directory-card{% endif %}{% if is_soc %} card--social{% endif %}{% if is_hr %} card--hero{% if not has_media %} card--no-media{% endif %}{% endif %}{% if extra_class %} {{ extra_class }}{% endif %}"
          data-card-id="{{ (article.id or article.docname or '') | e }}"
          data-card-type="{{ (article.type or 'article') | e }}"
          data-title="{{ (article.title or '') | e }}"
@@ -33,55 +37,69 @@
          data-era="{{ eras_str | e }}"
          data-search="{{ ((article.title or '') ~ ' ' ~ (article.author or '') ~ ' ' ~ (article.native_title or '') ~ ' ' ~ year_disp ~ ' ' ~ (article.edition_year or '') ~ ' ' ~ (article.era or '') ~ ' ' ~ (article.series or '') ~ ' ' ~ (article.description or article.excerpt or '') ~ ' ' ~ langs_str) | striptags | e }}">
   <div class="content card-inner">
-{%- if hero_svg or hero_src %}
-    <figure class="card-media{% if hero_svg %} excerpt-svg{% endif %}"{% if article.excerpt_figure_width %} style="width: {{ article.excerpt_figure_width }};"{% endif %}>
+{%- if has_media %}
+    <figure class="card-media{% if hero_svg %} excerpt-svg{% endif %}{% if media_style == 'inverted-plate' %} card-media--inverted{% elif media_style == 'matted-plate' %} card-media--matted{% endif %}"{% if article.excerpt_figure_width and not is_hr %} style="width: {{ article.excerpt_figure_width }};"{% endif %}>
       <a href="{{ primary_href | e }}"{% if opens_external %} target="_blank" rel="noopener"{% endif %}{% if article.excerpt_figure_alt %} aria-label="{{ article.excerpt_figure_alt | e }}"{% endif %}>
 {%-   if hero_svg %}
         {{ hero_svg | safe }}
 {%-   else %}
-        <img src="{{ pathto(hero_src, 1) }}" alt="{{ (article.excerpt_figure_alt or article.title) | e }}" {% if is_soc %}loading="eager" decoding="sync"{% else %}loading="lazy" decoding="async"{% endif %} />
+        <img src="{{ pathto(hero_src, 1) }}" alt="{{ (article.excerpt_figure_alt or article.title) | e }}" {% if is_soc or is_hr %}loading="eager" decoding="sync"{% else %}loading="lazy" decoding="async"{% endif %} />
 {%-   endif %}
       </a>
     </figure>
 {%- endif %}
     <section class="card-main">
       <header class="card-header">
-{%- if show_medallion %}
+{%- if is_soc and show_medallion %}
         <span class="card-medallion card-medallion--header" title="{{ (article.kicker or article.title) | e }}">
 {%-   if emblem_svg %}
           {{ emblem_svg | safe }}
 {%-   else %}
-          <img src="{{ pathto(emblem_src, 1) }}" alt="" {% if is_soc %}loading="eager" decoding="sync"{% else %}loading="lazy" decoding="async"{% endif %} />
+          <img src="{{ pathto(emblem_src, 1) }}" alt="" loading="eager" decoding="sync" />
 {%-   endif %}
         </span>
 {%- endif %}
         <div class="card-header-text">
-{%- if is_soc or article.is_remote %}
+{%- if is_hr %}
+{%-   if article.hero_kicker %}
+          <div class="card-kicker card-kicker--hero">{{ article.hero_kicker }}</div>
+{%-   endif %}
+{%- elif is_soc or article.is_remote %}
           <div class="card-kicker">
+{%-   if not is_soc and show_medallion %}
+            <span class="card-seal-inline" title="{{ (article.kicker or article.title) | e }}">
+{%-     if emblem_svg %}
+              {{ emblem_svg | safe }}
+{%-     else %}
+              <img src="{{ pathto(emblem_src, 1) }}" alt="" loading="lazy" decoding="async" />
+{%-     endif %}
+            </span>
+{%-   endif %}
 {%-   if article.kicker %}
             <span class="card-kicker-org">{{ article.kicker }}</span>
 {%-   endif %}
-{%-   if not is_soc and article.type and article.type not in ('article', 'project_record', 'book_record', 'social') %}
+{%-   if not is_soc and article.type and article.type not in ('article', 'project_record', 'book_record', 'social', 'book', 'project') %}
             <span class="card-type-badge">{{ article.type }}</span>
 {%-   endif %}
           </div>
 {%- endif %}
           <h2 class="card-title"><a href="{{ primary_href | e }}"{% if opens_external %} target="_blank" rel="noopener"{% endif %}>{{ article.title }}</a></h2>
-{%- if article.native_title %}
+{%- if article.native_title and article.native_title != article.title %}
           <p class="card-subtitle collection-directory-native"><em>{{ article.native_title }}</em></p>
 {%- elif article.subtitle and article.subtitle != article.title and article.subtitle != article.lifespan %}
           <p class="card-subtitle"><em>{{ article.subtitle }}</em></p>
 {%- endif %}
         </div>
       </header>
-{%- if is_dir or article.author or article.lifespan or article.death_label or year_disp or article.era or article.series %}
+{%- if not is_hr and (is_dir or article.author or article.lifespan or article.death_label or year_disp or article.era or article.series) %}
       <div class="card-meta collection-directory-meta">
-{%-   if article.author %}<span>{% if article.author_doc %}<a href="{{ pathto(article.author_doc) }}">{{ article.author }}</a>{% else %}{{ article.author }}{% endif %}</span>{% endif %}
-{%-   if article.lifespan %}<span>{{ article.lifespan }}</span>{% endif %}
-{%-   if article.death_label and article.death_label != article.lifespan %}<span>Date: <strong>{{ article.death_label }}</strong></span>{% endif %}
-{%-   if year_disp %}<span>{{ year_disp }}</span>{% endif %}
-{%-   if article.era %}<span>{{ article.era }}</span>{% endif %}
-{%-   if article.series %}<span>{{ article.series }}</span>{% endif %}
+{%-   set meta_ns = namespace(has_prev=false) -%}
+{%-   if article.author %}<span>{% if article.author_doc %}<a href="{{ pathto(article.author_doc) }}">{{ article.author }}</a>{% else %}{{ article.author }}{% endif %}</span>{% set meta_ns.has_prev = true %}{% endif %}
+{%-   if article.lifespan %}{% if meta_ns.has_prev %}<span class="card-meta-sep" aria-hidden="true">&middot;</span>{% endif %}<span>{{ article.lifespan }}</span>{% set meta_ns.has_prev = true %}{% endif %}
+{%-   if article.death_label and article.death_label != article.lifespan %}{% if meta_ns.has_prev %}<span class="card-meta-sep" aria-hidden="true">&middot;</span>{% endif %}<span>{{ article.death_label }}</span>{% set meta_ns.has_prev = true %}{% endif %}
+{%-   if year_disp %}{% if meta_ns.has_prev %}<span class="card-meta-sep" aria-hidden="true">&middot;</span>{% endif %}<span>{{ year_disp }}</span>{% set meta_ns.has_prev = true %}{% endif %}
+{%-   if article.era %}{% if meta_ns.has_prev %}<span class="card-meta-sep" aria-hidden="true">&middot;</span>{% endif %}<span>{{ article.era }}</span>{% set meta_ns.has_prev = true %}{% endif %}
+{%-   if article.series %}{% if meta_ns.has_prev %}<span class="card-meta-sep" aria-hidden="true">&middot;</span>{% endif %}<span>{{ article.series }}</span>{% endif %}
       </div>
 {%- endif %}
 {%- if article.excerpt_text or article.local_note_html %}
@@ -97,48 +115,65 @@
 {%-   endif %}
       </div>
 {%- endif %}
-{%- if article.languages and not is_soc %}
-      <div class="card-tags collection-directory-tags">
-{%-   for lang in article.languages %}
-        <span class="card-tag collection-directory-tag">{{ lang }}</span>
-{%-   endfor %}
-      </div>
-{%- endif %}
-{%- if article.companion_tracks and article.companion_tracks | length > 1 and not is_soc %}
+{%- if is_hr %}
+      <footer class="card-hero-footer">
+        <a class="card-primary-link" href="{{ primary_href | e }}"{% if opens_external %} target="_blank" rel="noopener"{% endif %}>{% if article.type == 'book' %}Open Book{% else %}Explore{% endif %} &rarr;</a>
+{%-   if article.highlights %}
+        <div class="card-highlights" role="navigation" aria-label="Highlights">
+          <span class="card-highlights-label">Highlights:</span>
+{%-     for hl in article.highlights %}
+{%-       if not loop.first %}<span class="card-highlights-sep" aria-hidden="true">&middot;</span>{% endif %}
+{%-       set hl_href = hl.url or (pathto(hl.docname) ~ ('#' ~ hl.anchor if hl.anchor else '') if hl.docname else '#') %}
+          <a href="{{ hl_href | e }}">{{ hl.title }}</a>
+{%-     endfor %}
+        </div>
+{%-   endif %}
+      </footer>
+{%- elif not is_soc %}
+{%-   if article.companion_tracks and article.companion_tracks | length > 1 %}
       <nav class="excerpt-tracks" aria-label="Tracks">
-{%-   for tr in article.companion_tracks %}
-{%-     if not loop.first %}
+{%-     for tr in article.companion_tracks %}
+{%-       if not loop.first %}
         <span class="excerpt-track-sep">&middot;</span>
-{%-     endif %}
+{%-       endif %}
         <a class="excerpt-track-link" href="{{ pathto(tr.docname) }}">{{ tr.label }}</a>
-{%-   endfor %}
+{%-     endfor %}
       </nav>
-{%- endif %}
-{%- if is_dir and not is_soc %}
-      <nav class="excerpt-tracks collection-directory-links" aria-label="Record links">
-{%-   if article.site_url %}
-        <a class="excerpt-track-link" href="{{ article.site_url | e }}" target="_blank" rel="noopener">Open Site &rarr;</a>
-        <span class="excerpt-track-sep">&middot;</span>
 {%-   endif %}
-{%-   if article.docname and not article.is_remote %}
-        <a class="excerpt-track-link" href="{{ pathto(article.docname) }}">Record</a>
-{%-   elif article.url %}
-        <a class="excerpt-track-link" href="{{ article.url | e }}" target="_blank" rel="noopener">Canonical Record</a>
+{%-   if is_dir or article.languages %}
+      <div class="card-listing-footer">
+{%-     if article.languages %}
+        <div class="card-tags collection-directory-tags">
+{%-       for lang in article.languages %}
+          <span class="card-tag collection-directory-tag">{{ lang }}</span>
+{%-       endfor %}
+        </div>
+{%-     endif %}
+{%-     if is_dir %}
+        <div class="excerpt-tracks collection-directory-links" role="navigation" aria-label="Record links">
+{%-       if article.site_url %}
+          <a class="excerpt-track-link" href="{{ article.site_url | e }}" target="_blank" rel="noopener">Open &rarr;</a>
+{%-       elif article.docname and not article.is_remote %}
+          <a class="excerpt-track-link" href="{{ pathto(article.docname) }}">Open &rarr;</a>
+{%-       elif article.url %}
+          <a class="excerpt-track-link" href="{{ article.url | e }}" target="_blank" rel="noopener">Open &rarr;</a>
+{%-       endif %}
+{%-       if article.github_url %}
+          <span class="excerpt-track-sep">&middot;</span>
+          <a class="excerpt-track-link" href="{{ article.github_url | e }}" target="_blank" rel="noopener">GitHub</a>
+{%-       endif %}
+        </div>
+{%-     endif %}
+      </div>
 {%-   endif %}
-{%-   if article.github_url %}
-        <span class="excerpt-track-sep">&middot;</span>
-        <a class="excerpt-track-link" href="{{ article.github_url | e }}" target="_blank" rel="noopener">GitHub</a>
-{%-   endif %}
-      </nav>
-{%- endif %}
-{%- if is_soc and (article.url or article.site_url) %}
+{%- elif is_soc and (article.url or article.site_url) %}
       <footer class="card-footer card-social-footer">
         <span class="card-social-domain">{{ (article.site_url or article.url) | replace('https://', '') | replace('http://', '') }}</span>
       </footer>
 {%- endif %}
     </section>
   </div>
-{%- if not is_dir and not is_soc and (article.date or article.author or article.category or article.categories or article.tags) %}
+{%- if not is_dir and not is_soc and not is_hr and (article.date or article.author or article.category or article.categories or article.tags) %}
   <footer class="card-footer">
 {%-   set meta = article %}
 {%    include "article/_nav_meta.html" %}
