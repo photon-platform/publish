@@ -30,7 +30,7 @@
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
       "kicker": "PHOTON • publish",
-      "description": "feat(book,theme,folio-assemble): Remove inline folio links from Book Codex reading prose and move source-folio links into the bottom navigation bar (book_folios context + nav.book-footer-folios in book_layout.html / _geometor.scss — one…",
+      "description": "docs(scriptorium-codex): Codify the Zero Sketch/Trace SVG & Real 3D Polyhedra Rendering policy in skills/scriptorium-codex/references/03-graphics-and-wiring.md — never trace or sketch archival graphics into SVG; use clean mathematical…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
