@@ -534,6 +534,141 @@ def _shorten_leaf_crumb_label(raw_title: str) -> str:
     return short
 
 
+def _load_structure_map_pages(env: Any) -> Dict[Tuple[str, str], str]:
+    """Load and cache ``(edition_slug_or_empty, folio_id) -> printed_page`` from ``resources/*/structure_map.json``."""
+    import json as _json
+    from pathlib import Path as _Path
+
+    cache_attr = "_photon_structure_map_pages_cache"
+    if env is not None:
+        cached = getattr(env, cache_attr, None)
+        if isinstance(cached, dict):
+            return cached
+
+    pages: Dict[Tuple[str, str], str] = {}
+    srcdir = getattr(env, "srcdir", None) if env is not None else None
+    if srcdir:
+        res_dir = _Path(str(srcdir)).resolve().parent / "resources"
+        if res_dir.is_dir():
+            for smap_path in sorted(res_dir.glob("*/structure_map.json")):
+                ed_slug = smap_path.parent.name.lower()
+                try:
+                    raw = _json.loads(smap_path.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    continue
+                folios_dict = raw.get("folios") if isinstance(raw, dict) else None
+                if not isinstance(folios_dict, dict):
+                    continue
+                for fid, entry in folios_dict.items():
+                    if not isinstance(entry, dict):
+                        continue
+                    pg = str(entry.get("page") or "").strip()
+                    if pg:
+                        pages[(ed_slug, str(fid).strip())] = pg
+                        pages.setdefault(("", str(fid).strip()), pg)
+
+    if env is not None:
+        try:
+            setattr(env, cache_attr, pages)
+        except Exception:
+            pass
+    return pages
+
+
+def _build_book_folios(
+    env: Any,
+    pagename: str,
+    *,
+    page_meta: Dict[str, Any],
+    unit_index_meta: Dict[str, Any],
+    doctree_folios: List[Dict[str, str]],
+    lead_folio: str,
+    lead_page: str,
+) -> List[Dict[str, str]]:
+    """Build ordered, deduplicated source folio link records for the Book Codex bottom navigation bar."""
+    from .directives.elements import format_folio_display
+    from .folio_links import resolve_folio_url
+
+    raw_entries: List[Tuple[str, str, str]] = []
+    seen_ids: Set[str] = set()
+
+    def _add(fid: str, pg: str = "", explicit_url: str = "") -> None:
+        clean_id = (fid or "").strip()
+        if not clean_id or clean_id in seen_ids:
+            return
+        seen_ids.add(clean_id)
+        raw_entries.append((clean_id, (pg or "").strip(), (explicit_url or "").strip()))
+
+    # 1. Explicit frontmatter `:folios:` on this page
+    own_folios_str = str(page_meta.get("folios") or "").strip()
+    if own_folios_str:
+        for tok in re.split(r"[,;]+", own_folios_str):
+            _add(tok)
+
+    # 2. Any folio_node entries collected from this page's own doctree
+    collected = list(doctree_folios)
+    if not collected and isinstance(page_meta.get("_collected_folios"), list):
+        collected = list(page_meta["_collected_folios"])
+    for item in collected:
+        _add(
+            str(item.get("id") or ""),
+            str(item.get("page") or ""),
+            str(item.get("url") or ""),
+        )
+
+    # 3. Companion tracks (summary/notes) inherit sibling unit `index.rst` `:folios:` when they declare none of their own
+    if not raw_entries:
+        unit_folios_str = str(unit_index_meta.get("folios") or "").strip()
+        if unit_folios_str:
+            for tok in re.split(r"[,;]+", unit_folios_str):
+                _add(tok)
+
+    # 4. Fallback to singular `:folio:` when neither `:folios:` nor doctree folio nodes were present
+    if not raw_entries and lead_folio:
+        _add(lead_folio, lead_page)
+
+    if not raw_entries:
+        return []
+
+    smap_pages = _load_structure_map_pages(env)
+    doc_first_seg = pagename.split("/", 1)[0].lower() if "/" in pagename else ""
+
+    results: List[Dict[str, str]] = []
+    for fid, pg, explicit_url in raw_entries:
+        if ":" in fid:
+            ed_pref, bare_fid = fid.rsplit(":", 1)
+            ed_key = ed_pref.strip().lower()
+            short_fid = bare_fid.strip()
+        else:
+            ed_key = doc_first_seg
+            short_fid = fid
+        short_fid = re.sub(r"^(?:folio|fol\.|f\.)\s+", "", short_fid, flags=re.IGNORECASE).strip()
+
+        resolved_pg = (
+            pg
+            or smap_pages.get((ed_key, short_fid), "")
+            or smap_pages.get(("", short_fid), "")
+            or (lead_page if fid == lead_folio and len(raw_entries) == 1 else "")
+        )
+        url = explicit_url or resolve_folio_url(env, pagename, fid) or ""
+        _lbl, title_base = format_folio_display(fid, resolved_pg, masthead=False)
+        suffix = (
+            " PNG"
+            if url.lower().endswith(".png")
+            else (" JPG" if url.lower().endswith((".jpg", ".jpeg")) else "")
+        )
+        results.append(
+            {
+                "id": fid,
+                "label": short_fid or fid,
+                "page": resolved_pg,
+                "url": url,
+                "title": title_base + suffix,
+            }
+        )
+    return results
+
+
 def resolve_book_context(
     env: Any,
     pagename: str,
@@ -618,34 +753,30 @@ def resolve_book_context(
     folio = str(page_meta.get("folio") or unit_index_meta.get("folio") or "").strip()
     page_num = str(page_meta.get("page") or unit_index_meta.get("page") or "").strip()
 
-    # Promote leading folio_node (before first body paragraph) to masthead & mark in_masthead=True
+    # Collect ALL folio_node elements on Book Codex pages and move them to the bottom nav bar
+    doctree_folios: List[Dict[str, str]] = []
     if doctree is not None and nodes is not None and hasattr(doctree, "findall"):
-        first_para = next(iter(doctree.findall(nodes.paragraph)), None)
         for el in doctree.findall(nodes.Element):
             if el.__class__.__name__ == "folio_node":
-                # Check if this folio_node precedes the first prose paragraph (or matches masthead folio)
                 el_fid = str(el.get("folio_id") or "").strip()
                 el_pg = str(el.get("page") or "").strip()
-                is_leading = False
-                if first_para is None:
-                    is_leading = True
-                else:
-                    # Walk document order to check if el comes before first_para
-                    for walk_el in doctree.findall(nodes.Element):
-                        if walk_el is el:
-                            is_leading = True
-                            break
-                        if walk_el is first_para:
-                            is_leading = False
-                            break
-                if is_leading and not folio and el_fid:
-                    folio = el_fid
-                    if not page_num and el_pg:
-                        page_num = el_pg
-                    el["in_masthead"] = True
-                elif folio and el_fid == folio:
-                    el["in_masthead"] = True
-                break
+                el_url = str(el.get("url") or "").strip()
+                if el_fid:
+                    doctree_folios.append({"id": el_fid, "page": el_pg, "url": el_url})
+                    if not folio:
+                        folio = el_fid
+                        if not page_num and el_pg:
+                            page_num = el_pg
+                    if folio and el_fid == folio:
+                        el["in_masthead"] = True
+                el["in_footer"] = True
+
+    if not folio:
+        folios_meta_raw = str(page_meta.get("folios") or unit_index_meta.get("folios") or "").strip()
+        if folios_meta_raw:
+            first_tok = re.split(r"[,;]+", folios_meta_raw, maxsplit=1)[0].strip()
+            if first_tok:
+                folio = first_tok
 
     canonical_id = str(
         page_meta.get("canonical_id") or unit_index_meta.get("canonical_id") or ""
@@ -720,7 +851,19 @@ def resolve_book_context(
 
     from .folio_links import resolve_folio_url
 
-    folio_url = resolve_folio_url(env, pagename, folio) if folio else None
+    book_folios = _build_book_folios(
+        env,
+        pagename,
+        page_meta=page_meta,
+        unit_index_meta=unit_index_meta,
+        doctree_folios=doctree_folios,
+        lead_folio=folio,
+        lead_page=page_num,
+    )
+    folio_url = (
+        (book_folios[0]["url"] if book_folios and book_folios[0]["id"] == folio else "")
+        or (resolve_folio_url(env, pagename, folio) if folio else None)
+    )
     book_short_title = (
         str(root_doc_meta.get("breadcrumb_title") or root_doc_meta.get("nav_title") or "").strip()
         or _shorten_book_home_label(str(book_title or ""))
@@ -741,6 +884,7 @@ def resolve_book_context(
         "book_outline_data_js": outline_data_js,
         "folio": folio,
         "folio_url": folio_url or "",
+        "book_folios": book_folios,
         "page": page_num,
         "canonical_id": canonical_id,
         "original_id": original_id,
@@ -843,32 +987,31 @@ def resolve_book_doctree(app: Any, doctree: Any, fromdocname: str) -> None:
                         fn_node["ids"].append(tid)
                 parent.remove(prev)
 
-    # Promote leading folio_node (preceding first body paragraph) to masthead & mark in_masthead=True
+    # Collect all folio_node elements for the bottom navigation bar and suppress inline visual pills
     env = getattr(app, "env", None)
     if env is not None and hasattr(doctree, "findall"):
         doc_meta = env.metadata.setdefault(fromdocname, {}) if hasattr(env, "metadata") else {}
         fm_folio = str(doc_meta.get("folio") or "").strip()
-        first_para = next(iter(doctree.findall(nodes.paragraph)), None)
+        collected_folios: List[Dict[str, str]] = []
+        seen_fids: Set[str] = set()
         for el in doctree.findall(nodes.Element):
             if el.__class__.__name__ == "folio_node":
                 el_fid = str(el.get("folio_id") or "").strip()
                 el_pg = str(el.get("page") or "").strip()
-                is_leading = first_para is None
-                if not is_leading:
-                    for walk_el in doctree.findall(nodes.Element):
-                        if walk_el is el:
-                            is_leading = True
-                            break
-                        if walk_el is first_para:
-                            break
-                if is_leading and not fm_folio and el_fid:
-                    doc_meta["folio"] = el_fid
-                    if el_pg and not doc_meta.get("page"):
-                        doc_meta["page"] = el_pg
+                el_url = str(el.get("url") or "").strip()
+                if el_fid and el_fid not in seen_fids:
+                    seen_fids.add(el_fid)
+                    collected_folios.append({"id": el_fid, "page": el_pg, "url": el_url})
+                    if not fm_folio:
+                        fm_folio = el_fid
+                        doc_meta["folio"] = el_fid
+                        if el_pg and not doc_meta.get("page"):
+                            doc_meta["page"] = el_pg
+                if fm_folio and el_fid == fm_folio:
                     el["in_masthead"] = True
-                elif fm_folio and el_fid == fm_folio:
-                    el["in_masthead"] = True
-                break
+                el["in_footer"] = True
+        if collected_folios:
+            doc_meta["_collected_folios"] = collected_folios
 
     if getattr(getattr(app, "builder", None), "name", "") != "epub":
         return

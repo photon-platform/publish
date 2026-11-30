@@ -15,11 +15,12 @@ Because graphics and interactive `:g:`/`:eq:`/`:just:`/`.. assertion::` wiring a
   ```
   *(Or MCP `publish_assemble`.)*
 - What `folio_assemble` handles automatically:
-  1. Heals cross-folio hyphenated word breaks and multi-folio (3+ page) paragraphs so `.. folio::` milestones never split words.
-  2. Guards block quotes immediately following `.. folio::` milestones.
-  3. Preserves all folio-level interactive wiring (`:g:`, `:eq:`, `:just:`, `.. enunciation::`, `.. assertion::`, `.. picture::`) intact.
-  4. Syncs calibrated `<NNNN>.g<k>.svg` vectors and **curated artwork `<NNNN>.g<k>.png` plates** into unit folders—automatically inverting monochrome artworks to crisp white-on-black (`invert_archival_plate`), corner-matting tonal portraits (`matte_dark_portrait`), stripping superseded routine diagram `.. picture:: *.g*.png` directives, and pruning redundant diagram `.png` files from `docsrc/`.
-  5. Generates GitHub PR scholar-audit provenance tables in each unit's `notes.rst` linking directly to `<NNNN>.png`, `<NNNN>.rst`, and `<NNNN>.notes.rst`.
+  1. Heals cross-folio hyphenated word breaks and multi-folio (3+ page) paragraphs into seamless, unbroken reading prose, emitting all source folios in page frontmatter (`:folio:` + `:folios:`) rather than inline `.. folio::` body breaks (`emit_inline_folios=False` default).
+  2. Moves all source-folio links cleanly into the Book Codex **bottom navigation bar** (`.book-footer-folios` — one clickable link per source folio for the page) while suppressing inline visual folio pills in reading prose.
+  3. Provides `migrate_inline_folios_to_frontmatter(...)` to remove legacy inline `.. folio::` directives from English or primary tracks while restoring any hyphenated words broken across them.
+  4. Preserves all folio-level interactive wiring (`:g:`, `:eq:`, `:just:`, `.. enunciation::`, `.. assertion::`, `.. picture::`) intact.
+  5. Syncs calibrated `<NNNN>.g<k>.svg` vectors and **curated artwork `<NNNN>.g<k>.png` plates** into unit folders—automatically inverting monochrome artworks to crisp white-on-black (`invert_archival_plate`), corner-matting tonal portraits (`matte_dark_portrait`), stripping superseded routine diagram `.. picture:: *.g*.png` directives, and pruning redundant diagram `.png` files from `docsrc/`.
+  6. Generates GitHub PR scholar-audit provenance tables in each unit's `notes.rst` linking directly to `<NNNN>.png`, `<NNNN>.rst`, and `<NNNN>.notes.rst`.
 
 ---
 

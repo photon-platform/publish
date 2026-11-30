@@ -18,6 +18,7 @@ _TRACK_SUFFIX_RE = re.compile(r"(?:^|[._/-])(el|grc|en|la|de|it|fr|heath)$", re.
 _DIRECTIVE_FOLIO_RE = re.compile(r"^\s*\.\.\s+folio::\s*(.+?)\s*$", re.MULTILINE)
 _DIRECTIVE_URL_OPT_RE = re.compile(r"^\s*:url:\s*(\S+)", re.MULTILINE)
 _FRONTMATTER_FOLIO_RE = re.compile(r"^:folio:\s*(.+?)\s*$", re.MULTILINE)
+_FRONTMATTER_FOLIOS_RE = re.compile(r"^:folios:\s*(.+?)\s*$", re.MULTILINE)
 
 _LANG_ALIASES: dict[str, tuple[str, ...]] = {
     "el": ("el", "grc"),
@@ -423,14 +424,28 @@ def audit_repo_folio_links(repo_root: Path, env: Any = None) -> FolioAuditReport
             docname = rst_path.relative_to(docsrc).with_suffix("").as_posix()
             text = rst_path.read_text(encoding="utf-8", errors="replace")
 
-            # Frontmatter :folio: (only top field list before first blank-separated heading)
-            head_chunk = text[:1500]
+            # Frontmatter :folio: and :folios: (only top field list before first section underline)
+            head_chunk = text[:3000]
+            fm_fids: list[str] = []
+            seen_fm_fids: set[str] = set()
             for m_fm in _FRONTMATTER_FOLIO_RE.finditer(head_chunk):
-                # Ensure it's at start of file field list (no preceding section underline)
                 prefix = head_chunk[: m_fm.start()]
                 if re.search(r"^[=\-~^\"`#*+]{3,}\s*$", prefix, re.MULTILINE):
                     continue
                 fid = m_fm.group(1).strip()
+                if fid and fid not in seen_fm_fids:
+                    seen_fm_fids.add(fid)
+                    fm_fids.append(fid)
+            for m_fms in _FRONTMATTER_FOLIOS_RE.finditer(head_chunk):
+                prefix = head_chunk[: m_fms.start()]
+                if re.search(r"^[=\-~^\"`#*+]{3,}\s*$", prefix, re.MULTILINE):
+                    continue
+                for part in re.split(r"[,;]+", m_fms.group(1)):
+                    fid = part.strip()
+                    if fid and fid not in seen_fm_fids:
+                        seen_fm_fids.add(fid)
+                        fm_fids.append(fid)
+            for fid in fm_fids:
                 badges_total += 1
                 url = resolve_folio_url(env, docname, fid, project_root=repo_root)
                 if url:

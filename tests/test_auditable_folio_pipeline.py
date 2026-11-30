@@ -163,12 +163,27 @@ def test_folio_assemble_heals_hyphens_and_emits_clean_milestones(tmp_path: Path)
         order=1,
         anchor="strena-sec-01-la",
     )
+    assert ":folio: strena:0025" in assembled
+    assert ":folios: strena:0025, strena:0026" in assembled
+    assert ".. folio::" not in assembled
     assert "sexangula forma in coelo." in assembled
     assert "sex-\n" not in assembled
-    assert ".. folio:: strena:0025\n   :page: p. 3" in assembled
-    assert ".. folio:: strena:0026\n   :page: p. 4" in assembled
-    assert assembled.index("sexangula forma") < assembled.index(".. folio:: strena:0026")
-    assert assembled.index(".. folio:: strena:0026") < assembled.index("Secundus paragraphus")
+    assert "Secundus paragraphus incipit hic." in assembled
+
+    # Legacy inline-milestone mode remains opt-in
+    assembled_inline = assemble_unit_folios(
+        [r1, r2],
+        edition_slug="strena",
+        heading="Section I",
+        canonical_id="§ 1",
+        order=1,
+        anchor="strena-sec-01-la",
+        emit_inline_folios=True,
+    )
+    assert ".. folio:: strena:0025\n   :page: p. 3" in assembled_inline
+    assert ".. folio:: strena:0026\n   :page: p. 4" in assembled_inline
+    assert assembled_inline.index("sexangula forma") < assembled_inline.index(".. folio:: strena:0026")
+    assert assembled_inline.index(".. folio:: strena:0026") < assembled_inline.index("Secundus paragraphus")
 
     prov = render_provenance_table(
         [r1, r2],
@@ -183,7 +198,7 @@ def test_folio_assemble_heals_hyphens_and_emits_clean_milestones(tmp_path: Path)
 
 
 def test_assemble_three_folio_spanning_paragraph(tmp_path: Path) -> None:
-    """A single paragraph spanning 3+ folios heals every boundary before flushing milestones."""
+    """A single paragraph spanning 3+ folios heals every boundary into unbroken prose with :folios: frontmatter."""
     fdir = tmp_path / "resources" / "book" / "folios"
     fdir.mkdir(parents=True)
     (fdir / "0001.rst").write_text(
@@ -197,10 +212,11 @@ def test_assemble_three_folio_spanning_paragraph(tmp_path: Path) -> None:
     )
     recs = [parse_folio_rst(fdir / f"{i:04d}.rst") for i in (1, 2, 3)]
     compiled = assemble_unit_folios(recs, edition_slug="book", heading="Caput I")
+    assert ":folio: book:0001" in compiled
+    assert ":folios: book:0001, book:0002, book:0003" in compiled
+    assert ".. folio::" not in compiled
     assert "nec unquam media pagina demonstravit." in compiled
-    assert compiled.index("demonstravit.") < compiled.index(".. folio:: book:0002")
-    assert compiled.index(".. folio:: book:0002") < compiled.index(".. folio:: book:0003")
-    assert compiled.index(".. folio:: book:0003") < compiled.index("Secundus paragraphus.")
+    assert "Secundus paragraphus." in compiled
 
 
 def test_audit_edition_structure_and_book_audit_checks(tmp_path: Path) -> None:
@@ -323,6 +339,7 @@ def test_assemble_separates_blockquote_following_folio_directive(tmp_path: Path)
         canonical_id="I",
         order=1,
         track_type="la",
+        emit_inline_folios=True,
     )
     assert ".. folio:: demo:0002\n   :page: p. 2\n\n..\n\n   Indented equation or verse line." in out
 
@@ -522,3 +539,136 @@ def test_list_structure_map_guard_and_disjoint_multiwitness_parity(tmp_path: Pat
 
     rep = audit_repo_books(tmp_path)
     assert rep.track_folio_parity_mismatches == []
+
+
+def test_footer_folio_links_migration_and_auditing(tmp_path: Path) -> None:
+    """Inline folios migrate cleanly to `:folios:` with hyphen healing, render in footer nav, and pass audits."""
+    from docutils import nodes
+
+    from photon_platform.publish.book import resolve_book_context
+    from photon_platform.publish.directives.elements import folio_node
+    from photon_platform.publish.folio_assemble import migrate_inline_folios_to_frontmatter
+    from photon_platform.publish.folio_links import audit_repo_folio_links
+
+    # 1. Migration removes inline .. folio:: directives, heals split hyphenations & paragraphs, records :folios:
+    legacy_rst = (
+        ":layout: book\n"
+        ":folio: 0001\n\n"
+        "Chapter I\n"
+        "=========\n\n"
+        ".. folio:: 0001\n"
+        "   :page: 1\n\n"
+        "A sentence with a hyphen-\n\n"
+        ".. folio:: 0002\n"
+        "   :page: 2\n\n"
+        "ated word and mid-sentence\n\n"
+        ".. folio:: 0003\n"
+        "   :page: 3\n\n"
+        "continuation.\n\n"
+        "..\n\n"
+        "   Indented quotation block.\n"
+    )
+    migrated = migrate_inline_folios_to_frontmatter(legacy_rst)
+    assert ":folio: 0001" in migrated
+    assert ":folios: 0001, 0002, 0003" in migrated
+    assert ".. folio::" not in migrated
+    assert "A sentence with a hyphenated word and mid-sentence continuation." in migrated
+    assert "   Indented quotation block." in migrated
+
+    # 2. Build tiny mock repo with scans, structure_map.json, and :folios: frontmatter
+    res_dir = tmp_path / "resources" / "treatise"
+    fdir = res_dir / "folios"
+    fdir.mkdir(parents=True)
+    for fid in ("0001", "0002", "0003"):
+        (fdir / f"{fid}.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    (res_dir / "structure_map.json").write_text(
+        json.dumps(
+            {
+                "edition": "treatise",
+                "folios": {
+                    "0001": {"kind": "body", "page": "1"},
+                    "0002": {"kind": "body", "page": "2"},
+                    "0003": {"kind": "body", "page": "3"},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    unit = tmp_path / "docsrc" / "treatise" / "ch_01"
+    unit.mkdir(parents=True)
+    (tmp_path / "docsrc" / "treatise" / "index.rst").write_text(
+        ":layout: book\n:book_title: Treatise\n\nTreatise\n========\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "docsrc" / "treatise" / "summary.rst").write_text(":layout: book\n\nSum\n===\n", encoding="utf-8")
+    (unit / "index.rst").write_text(migrated, encoding="utf-8")
+    (unit / "la.rst").write_text(
+        ":type: la\n:layout: book\n:folio: 0001\n:folios: 0001, 0002, 0003\n\nCaput I\n=======\n\nTextus.\n",
+        encoding="utf-8",
+    )
+    (unit / "summary.rst").write_text(":layout: book\n\nSum\n===\n", encoding="utf-8")
+
+    # 3. `resolve_book_context` populates `book_folios` (all 3 resolved URLs + structure_map page tooltips)
+    env = SimpleNamespace(
+        srcdir=str(tmp_path / "docsrc"),
+        config=SimpleNamespace(
+            master_doc="index",
+            org="geometor",
+            repo="demo",
+            folio_base_url="",
+            html_context={"github_user": "geometor", "github_repo": "demo", "github_version": "main"},
+        ),
+        found_docs={"index", "treatise/index", "treatise/ch_01/index", "treatise/ch_01/la", "treatise/ch_01/summary"},
+        metadata={
+            "treatise/index": {"layout": "book", "book_title": "Treatise"},
+            "treatise/ch_01/index": {"layout": "book", "folio": "0001", "folios": "0001, 0002, 0003"},
+            "treatise/ch_01/summary": {"layout": "book"},
+        },
+        titles={"treatise/index": nodes.title(text="Treatise"), "treatise/ch_01/index": nodes.title(text="Ch I")},
+    )
+    ctx = resolve_book_context(env, "treatise/ch_01/index")
+    assert [bf["label"] for bf in ctx["book_folios"]] == ["0001", "0002", "0003"]
+    assert all(bf["url"].endswith(f"/{bf['label']}.png") for bf in ctx["book_folios"])
+    assert "p. 2" in ctx["book_folios"][1]["title"]
+
+    # Companion summary track inherits unit's `:folios:` cleanly
+    ctx_sum = resolve_book_context(env, "treatise/ch_01/summary")
+    assert [bf["label"] for bf in ctx_sum["book_folios"]] == ["0001", "0002", "0003"]
+
+    # Legacy doctree folio_nodes are moved to footer (in_footer=True) and collected cleanly
+    dt = nodes.document("", nodes.title(text="Legacy"))
+    fn1 = folio_node()
+    fn1["folio_id"] = "0001"
+    fn1["page"] = "1"
+    fn2 = folio_node()
+    fn2["folio_id"] = "0002"
+    fn2["page"] = "2"
+    dt += fn1
+    dt += fn2
+    env.metadata["treatise/ch_01/legacy"] = {"layout": "book"}
+    ctx_leg = resolve_book_context(env, "treatise/ch_01/legacy", doctree=dt)
+    assert fn1.get("in_footer") is True and fn2.get("in_footer") is True
+    assert [bf["label"] for bf in ctx_leg["book_folios"]] == ["0001", "0002"]
+
+    # 4. `audit_repo_folio_links` resolves all :folios: entries (0 directives, 6 badges = 3 EN + 3 LA)
+    fl_rep = audit_repo_folio_links(tmp_path)
+    assert fl_rep.directives_total == 0
+    assert fl_rep.badges_total == 6
+    assert fl_rep.badges_resolved == 6
+    assert fl_rep.unresolved_badges == []
+
+    # 5. `audit_repo_books` checks EN/LA parity via `:folios:` with zero mismatches
+    book_rep = audit_repo_books(tmp_path)
+    assert book_rep.track_folio_parity_mismatches == []
+    assert book_rep.split_words_across_folios == []
+
+    # And catches parity drift when LA omits a folio from `:folios:`
+    (unit / "la.rst").write_text(
+        ":type: la\n:layout: book\n:folio: 0001\n:folios: 0001, 0002\n\nCaput I\n=======\n\nTextus.\n",
+        encoding="utf-8",
+    )
+    book_rep_drift = audit_repo_books(tmp_path)
+    assert len(book_rep_drift.track_folio_parity_mismatches) == 1
+    assert book_rep_drift.track_folio_parity_mismatches[0]["en_folios"] == ["0001", "0002", "0003"]
+    assert book_rep_drift.track_folio_parity_mismatches[0]["orig_folios"] == ["0001", "0002"]

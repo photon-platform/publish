@@ -78,7 +78,30 @@
             <a class="book-nav-btn" href="{{ next.link|e }}" title="{{ next.title|striptags|e }}"><span class="nav-label">Next</span> &rarr;</a>
 {%-   endif %}
           </div>
+{%-   if book_folios %}
+          <nav class="book-footer-folios" aria-label="Source Folios">
+            <span class="book-footer-folios-label">{% if book_folios|length == 1 %}Folio{% else %}Folios{% endif %}</span>
+{%-     for bf in book_folios %}
+{%-       if bf.url %}
+            <a class="book-footer-folio-link" href="{{ bf.url|e }}" target="_blank" rel="noopener" title="{{ bf.title|e }}" data-folio="{{ bf.id|e }}">{{ bf.label }}</a>
+{%-       else %}
+            <span class="book-footer-folio-link is-unlinked" title="{{ bf.title|e }}" data-folio="{{ bf.id|e }}">{{ bf.label }}</span>
+{%-       endif %}
+{%-     endfor %}
+          </nav>
+{%-   endif %}
         </div>
+{%- elif book_folios %}
+        <nav class="book-footer-folios" aria-label="Source Folios">
+          <span class="book-footer-folios-label">{% if book_folios|length == 1 %}Folio{% else %}Folios{% endif %}</span>
+{%-   for bf in book_folios %}
+{%-     if bf.url %}
+          <a class="book-footer-folio-link" href="{{ bf.url|e }}" target="_blank" rel="noopener" title="{{ bf.title|e }}" data-folio="{{ bf.id|e }}">{{ bf.label }}</a>
+{%-     else %}
+          <span class="book-footer-folio-link is-unlinked" title="{{ bf.title|e }}" data-folio="{{ bf.id|e }}">{{ bf.label }}</span>
+{%-     endif %}
+{%-   endfor %}
+        </nav>
 {%- endif %}
       </footer>
 {%- if book_has_outline and not is_outline_page %}
