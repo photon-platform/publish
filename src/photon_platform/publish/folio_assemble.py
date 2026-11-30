@@ -781,10 +781,10 @@ def sync_unit_graphics(
         src_dir = rec.json_path.parent
         for gfx in rec.graphics:
             src_svg = src_dir / gfx.svg_file
-            if src_svg.is_file():
+            if gfx.svg_file and src_svg.is_file():
                 shutil.copy2(src_svg, unit_dir / gfx.svg_file)
                 copied.append(gfx.svg_file)
-            elif gfx.kind in ("diagram", "plate", "geometric", "table"):
+            elif gfx.kind in ("diagram", "geometric"):
                 missing_svg.append(f"{rec.folio_id}:{gfx.svg_file}")
 
             src_png = src_dir / gfx.file
@@ -936,7 +936,7 @@ def audit_edition_structure(edition_dir: Path) -> dict[str, Any]:
                 total_graphics += 1
                 if not gfx.png_exists:
                     missing_crops.append(f"{fid}:{gfx.file}")
-                if not gfx.svg_exists and gfx.kind in ("diagram", "plate", "geometric"):
+                if not gfx.svg_exists and gfx.kind in ("diagram", "geometric"):
                     missing_svgs.append(f"{fid}:{gfx.svg_file}")
 
     return {

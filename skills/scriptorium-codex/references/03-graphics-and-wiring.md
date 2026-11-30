@@ -10,6 +10,10 @@ Every original woodcut, copperplate, marginal sketch, folding plate, and geometr
 
 - **Routine geometric constructions** (`"type": "diagram"`, `"publish_png": false`): pair with a calibrated theme-adaptive interactive SVG (`<NNNN>.g<k>.svg`) — during `publish assemble`, `docsrc/` publishes **only the vector SVG** (stripping superseded `.g<k>.png` embeds and pruning stale `.g<k>.png` copies from `docsrc/`).
 - **Exceptional works of art** (`"type"` in `artwork | plate | engraving | woodcut | ornament | score | title_page | plate_sheet | portrait`, `"publish_png": true`): carried into `docsrc/` by `publish assemble` and automatically inverted to crisp **white-on-black** (`invert_archival_plate`) for our default dark theme (set `"invert_png": false` on tonal portraits and polychrome plates so faces/colors keep natural polarity with transparent corner matting).
+- **Zero Sketch/Trace SVGs & Real 3D Polyhedra Rendering (Non-Negotiable)**:
+  - **NEVER attempt to "sketch" or raster-trace an archival graphic into SVG** (no Hough-line fragment dumps, no edge-detector polylines, no hand-sketched outlines of woodcuts, engravings, folding plates, or musical scores). For pure archival artworks, leave `"svg_file": ""` and present the crisp inverted/matted art plate PNG (`:class: archival-plate`).
+  - **2D Geometric Constructions**: ALWAYS produce genuine mathematical vector constructions using clean geometric primitives (circles, lines, 3-vertex segments, exact regular polygons, arcs, labeled vertices) — even when parametrically fitted to the figure's proportions.
+  - **3D Solids & Polyhedra**: NEVER draw hand-sketched 2D SVG approximations of 3D solids — render real 3D projections using **`geometor.polyhedra`** (`build_catalog_solid` + `geometor.polyhedra.render.svg3d.render_solid_svg`, or `ingetrazo`), paired with the inverted archival engraving where appropriate.
 
 ---
 
