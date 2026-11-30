@@ -176,7 +176,8 @@ With centre :g:`A <0255.g1:A>` and distance :g:`AB <0255.g1:/ A B />` let the ci
 Compile and verify the Sphinx HTML (and optional EPUB 3) codex inside the sandbox:
 
 ```bash
-publish audit-book
+publish assemble --check
+publish audit-book --strict
 publish build
 ```
 

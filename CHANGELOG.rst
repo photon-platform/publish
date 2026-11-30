@@ -2,6 +2,15 @@ changelog
 =========
 
 
+0.8.0
+=====
+*2026-11-30*
+
+- feat(cli,mcp,folio-assemble): Promote ``folio_assemble`` to first-class ``publish assemble`` CLI command and ``publish_assemble`` MCP tool (``folio_assemble.assemble_repo``), supporting multi-edition (``EDITIONS``), single-edition (``EDITION_SLUG``), repository ``.venv`` subprocess delegation when an assembler imports extra repo dependencies, and structural audit-only fallback.
+- feat(mcp): Add ``publish_audit_book`` MCP tool wrapping ``book_audit.audit_repo_books`` (supporting ``strict=true`` zero-advisory compliance checks).
+- fix(mcp,directives,sphinx): Eliminate warm-process ``publish_build`` MCP ``RecursionError`` by stashing original Docutils ``RSTState`` / ``BaseHTMLTranslator`` methods on target classes in ``directives/elements.py`` so ``importlib.reload()`` never self-wraps; isolate every in-process Sphinx HTML/EPUB build inside ``_isolated_sphinx_docutils`` (``patch_docutils`` + ``docutils_namespace`` + role-registry cleanup) to eliminate 113 spurious repeat-build ``[app.add_node]`` / ``[app.add_role]`` warnings; reload modified publish submodules deepest-first in ``mcp_server.py``.
+
+
 0.7.1
 =====
 *2026-11-30*

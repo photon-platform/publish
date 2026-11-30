@@ -44,15 +44,18 @@ def test_dollar_math_safety_net_and_parsed_picture_caption(tmp_path: Path) -> No
         encoding="utf-8",
     )
 
-    app = Sphinx(
-        srcdir=str(srcdir),
-        confdir=str(srcdir),
-        outdir=str(outdir),
-        doctreedir=str(doctreedir),
-        buildername="html",
-        warningiserror=False,
-    )
-    app.build()
+    from sphinx.util.docutils import docutils_namespace
+
+    with docutils_namespace():
+        app = Sphinx(
+            srcdir=str(srcdir),
+            confdir=str(srcdir),
+            outdir=str(outdir),
+            doctreedir=str(doctreedir),
+            buildername="html",
+            warningiserror=False,
+        )
+        app.build()
 
     html = (outdir / "index.html").read_text(encoding="utf-8")
     assert r'<span class="math notranslate nohighlight">\(A + B\)</span>' in html

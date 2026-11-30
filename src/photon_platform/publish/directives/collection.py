@@ -1299,11 +1299,11 @@ def setup(app: Any) -> Dict[str, Any]:
         A dictionary containing extension metadata.
 
     """
-    app.add_node(PendingCollection)
-    app.add_directive("collection", CollectionDirective)
-    app.add_directive("people-directory", PeopleDirectoryDirective)
-    app.add_directive("reference-directory", ReferenceDirectoryDirective)
-    app.add_directive("source-directory", SourceDirectoryDirective)
+    app.add_node(PendingCollection, override=True)
+    app.add_directive("collection", CollectionDirective, override=True)
+    app.add_directive("people-directory", PeopleDirectoryDirective, override=True)
+    app.add_directive("reference-directory", ReferenceDirectoryDirective, override=True)
+    app.add_directive("source-directory", SourceDirectoryDirective, override=True)
     app.connect('env-get-outdated', check_root_navigation_outdated)
     app.connect('env-updated', collect_metadata)
     app.connect('html-collect-pages', generate_taxonomy_pages)

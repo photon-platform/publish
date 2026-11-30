@@ -329,13 +329,13 @@ def process_cards(app: Any, doctree: nodes.document, fromdocname: str) -> None:
 
 
 def setup(app: Any) -> dict[str, Any]:
-    app.add_node(PendingCard)
-    app.add_node(PendingCitationFormats)
-    app.add_node(PendingBacklinks)
-    app.add_directive("summary", SummaryDirective)
-    app.add_directive("card", CardDirective)
-    app.add_directive("citation-formats", CitationFormatsDirective)
-    app.add_directive("backlinks", BacklinksDirective)
+    app.add_node(PendingCard, override=True)
+    app.add_node(PendingCitationFormats, override=True)
+    app.add_node(PendingBacklinks, override=True)
+    app.add_directive("summary", SummaryDirective, override=True)
+    app.add_directive("card", CardDirective, override=True)
+    app.add_directive("citation-formats", CitationFormatsDirective, override=True)
+    app.add_directive("backlinks", BacklinksDirective, override=True)
     app.connect("doctree-resolved", process_cards)
     return {
         "version": "0.1",

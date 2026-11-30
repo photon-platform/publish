@@ -2,6 +2,7 @@
 """
 from __future__ import annotations
 
+import contextlib
 import functools
 import http.server
 import io
@@ -13,11 +14,44 @@ import subprocess
 import sys
 import time
 import webbrowser
+from collections.abc import Iterator
 from typing import Any
 
 import click
 import sass
+from docutils.parsers.rst import roles as docutils_roles
 from sphinx.application import Sphinx
+from sphinx.util.docutils import (
+    additional_nodes,
+    docutils_namespace,
+    patch_docutils,
+    unregister_node,
+)
+
+
+def _reset_leaked_sphinx_nodes() -> None:
+    """Unregister any Sphinx nodes left behind by prior in-process Sphinx runs."""
+    for node in list(additional_nodes):
+        unregister_node(node)
+        additional_nodes.discard(node)
+
+
+@contextlib.contextmanager
+def _isolated_sphinx_docutils(conf_dir: str) -> Iterator[None]:
+    """Isolate Docutils node, directive, and role registries across warm in-process builds."""
+    saved_role_registry = dict(docutils_roles._role_registry)
+    saved_roles = dict(docutils_roles._roles)
+    docutils_roles._role_registry.pop("eq", None)
+    docutils_roles._roles.pop("eq", None)
+    _reset_leaked_sphinx_nodes()
+    try:
+        with patch_docutils(conf_dir), docutils_namespace():
+            yield
+    finally:
+        docutils_roles._role_registry.clear()
+        docutils_roles._role_registry.update(saved_role_registry)
+        docutils_roles._roles.clear()
+        docutils_roles._roles.update(saved_roles)
 
 
 class _ChDir:
@@ -194,20 +228,21 @@ def build(
 
     with _ChDir(project_root):
         sys.modules.pop("photon_platform.publish.global_conf", None)
-        app = Sphinx(
-            srcdir=src_dir,
-            confdir=conf_dir,
-            outdir=build_dir,
-            doctreedir=doctree_dir,
-            buildername="html",
-            confoverrides=confoverrides,
-            status=status_stream,
-            warning=warning_buf,
-            freshenv=clean,
-            warningiserror=False,
-            parallel=parallel,
-        )
-        app.build(force_all=clean)
+        with _isolated_sphinx_docutils(conf_dir):
+            app = Sphinx(
+                srcdir=src_dir,
+                confdir=conf_dir,
+                outdir=build_dir,
+                doctreedir=doctree_dir,
+                buildername="html",
+                confoverrides=confoverrides,
+                status=status_stream,
+                warning=warning_buf,
+                freshenv=clean,
+                warningiserror=False,
+                parallel=parallel,
+            )
+            app.build(force_all=clean)
 
     import re
     ansi_re = re.compile(r"\x1b\[[0-9;]*m")
@@ -608,18 +643,19 @@ def build_epub(
         warning_stream = io.StringIO() if quiet else sys.stderr
         with _ChDir(project_root):
             sys.modules.pop("photon_platform.publish.global_conf", None)
-            app = Sphinx(
-                srcdir=book_srcdir,
-                confdir=docsrc_dir,
-                outdir=epub_work_dir,
-                doctreedir=doctree_dir,
-                buildername="epub",
-                confoverrides=confoverrides,
-                status=status_stream,
-                warning=warning_stream,
-                warningiserror=False,
-            )
-            app.build()
+            with _isolated_sphinx_docutils(docsrc_dir):
+                app = Sphinx(
+                    srcdir=book_srcdir,
+                    confdir=docsrc_dir,
+                    outdir=epub_work_dir,
+                    doctreedir=doctree_dir,
+                    buildername="epub",
+                    confoverrides=confoverrides,
+                    status=status_stream,
+                    warning=warning_stream,
+                    warningiserror=False,
+                )
+                app.build()
 
         generated_epub = os.path.join(epub_work_dir, f"{slug}.epub")
         if os.path.isfile(generated_epub):

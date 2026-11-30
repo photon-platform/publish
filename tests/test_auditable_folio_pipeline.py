@@ -325,3 +325,65 @@ def test_assemble_separates_blockquote_following_folio_directive(tmp_path: Path)
         track_type="la",
     )
     assert ".. folio:: demo:0002\n   :page: p. 2\n\n..\n\n   Indented equation or verse line." in out
+
+
+def test_assemble_repo_single_multi_edition_and_cli(tmp_path: Path) -> None:
+    """`assemble_repo` and `publish assemble` CLI handle single-edition and multi-edition assemblers."""
+    from click.testing import CliRunner
+
+    from photon_platform.publish.app import cli
+    from photon_platform.publish.folio_assemble import assemble_repo
+
+    # 1. Single-edition repo
+    single = tmp_path / "single_repo"
+    (single / "src" / "demo_pkg").mkdir(parents=True)
+    (single / "src" / "demo_pkg" / "assemble.py").write_text(
+        "from pathlib import Path\n"
+        "EDITION_SLUG = 'vol_one'\n"
+        "def assemble_edition(repo_root=None, *, write=True):\n"
+        "    return {\n"
+        "        'edition': EDITION_SLUG,\n"
+        "        'audit': {'ok': True, 'content_folios': 2, 'total_scans': 2, 'total_graphics': 0},\n"
+        "        'units': [{'unit_id': 'u1', 'written': write}],\n"
+        "    }\n",
+        encoding="utf-8",
+    )
+    res_single = assemble_repo(single, check=True)
+    assert res_single["ok"] is True
+    assert res_single["mode"] == "check"
+    assert res_single["editions"][0]["edition"] == "vol_one"
+    assert res_single["editions"][0]["units"][0]["written"] is False
+
+    # 2. Multi-edition repo
+    multi = tmp_path / "multi_repo"
+    (multi / "src" / "demo_multi").mkdir(parents=True)
+    (multi / "src" / "demo_multi" / "assemble.py").write_text(
+        "EDITIONS = {'book_a': object(), 'book_b': object()}\n"
+        "def assemble_edition(edition_slug, *, repo_root=None, write=True):\n"
+        "    return {\n"
+        "        'edition': edition_slug,\n"
+        "        'audit': {'ok': True, 'content_folios': 3, 'total_scans': 4, 'total_graphics': 1},\n"
+        "        'units': [{'unit_id': f'{edition_slug}/u1', 'written': write}],\n"
+        "    }\n",
+        encoding="utf-8",
+    )
+    res_all = assemble_repo(multi, check=False)
+    assert res_all["ok"] is True
+    assert [e["edition"] for e in res_all["editions"]] == ["book_a", "book_b"]
+    assert res_all["editions"][0]["units"][0]["written"] is True
+
+    res_one = assemble_repo(multi, edition="book_b", check=True)
+    assert res_one["ok"] is True
+    assert [e["edition"] for e in res_one["editions"]] == ["book_b"]
+
+    res_bad = assemble_repo(multi, edition="missing", check=True)
+    assert res_bad["ok"] is False
+    assert "Unknown edition" in res_bad["error"]
+
+    # 3. Click CLI end-to-end
+    runner = CliRunner()
+    cli_res = runner.invoke(cli, ["assemble", "--repo", str(multi), "--check", "--json"])
+    assert cli_res.exit_code == 0, cli_res.output
+    parsed = json.loads(cli_res.output)
+    assert parsed["ok"] is True
+    assert len(parsed["editions"]) == 2

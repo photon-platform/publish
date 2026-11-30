@@ -49,6 +49,9 @@ Functions
    photon_platform.publish.folio_assemble.sync_unit_graphics
    photon_platform.publish.folio_assemble.render_provenance_table
    photon_platform.publish.folio_assemble.audit_edition_structure
+   photon_platform.publish.folio_assemble.discover_repo_assembler
+   photon_platform.publish.folio_assemble.discover_resource_editions
+   photon_platform.publish.folio_assemble.assemble_repo
 
 
 Module Contents
@@ -276,5 +279,25 @@ Module Contents
 .. py:function:: audit_edition_structure(edition_dir: pathlib.Path) -> dict[str, Any]
 
    Audit scan coverage, ``structure_map.json`` completeness, folio transcriptions, notes, and graphics.
+
+
+.. py:function:: discover_repo_assembler(repo_root: pathlib.Path) -> pathlib.Path | None
+
+   Locate a repository's ``src/<ns>/<pkg>/assemble.py`` module if present.
+
+
+.. py:function:: discover_resource_editions(repo_root: pathlib.Path) -> list[pathlib.Path]
+
+   Discover edition directories under ``resources/`` containing folio scans or ``structure_map.json``.
+
+
+.. py:function:: assemble_repo(repo_root: pathlib.Path | str, *, edition: str | None = None, check: bool = False, notes_only: bool = False, _allow_venv_fallback: bool = True) -> dict[str, Any]
+
+   Run a repository's auditable folio-to-codex assembler (or structural audit fallback).
+
+   Discovers ``src/**/assemble.py`` inside ``repo_root`` and invokes its ``assemble_edition``
+   entry point (handling both multi-edition repositories defining ``EDITIONS`` such as
+   ``geometor/kepler`` and single-edition repositories defining ``EDITION_SLUG``). If no
+   assembler module exists yet, falls back to auditing every ``resources/<edition>/`` scan tree.
 
 
