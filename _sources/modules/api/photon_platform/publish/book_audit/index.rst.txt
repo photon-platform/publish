@@ -5,7 +5,7 @@ photon_platform.publish.book_audit
 
 .. autoapi-nested-parse::
 
-   Book Codex hierarchy, track, collection, and apparatus compliance linter.
+   Book Codex hierarchy, track, collection, apparatus, and folio-traceability compliance linter.
 
 
 
@@ -35,43 +35,73 @@ Module Contents
 
 
    .. py:attribute:: book_roots
-      :type:  List[str]
+      :type:  list[str]
       :value: []
 
 
 
    .. py:attribute:: non_english_first_tracks
-      :type:  List[Dict[str, str]]
+      :type:  list[dict[str, str]]
       :value: []
 
 
 
    .. py:attribute:: legacy_track_filenames
-      :type:  List[str]
+      :type:  list[str]
       :value: []
 
 
 
    .. py:attribute:: nested_book_titles
-      :type:  List[str]
+      :type:  list[str]
       :value: []
 
 
 
    .. py:attribute:: duplicate_collection_toctree
-      :type:  List[str]
+      :type:  list[str]
       :value: []
 
 
 
    .. py:attribute:: duplicated_apparatus
-      :type:  List[str]
+      :type:  list[str]
       :value: []
 
 
 
    .. py:attribute:: redundant_track_lists_in_body
-      :type:  List[str]
+      :type:  list[str]
+      :value: []
+
+
+
+   .. py:attribute:: split_words_across_folios
+      :type:  list[str]
+      :value: []
+
+
+
+   .. py:attribute:: track_folio_parity_mismatches
+      :type:  list[dict[str, Any]]
+      :value: []
+
+
+
+   .. py:attribute:: non_book_embeds_in_tracks
+      :type:  list[str]
+      :value: []
+
+
+
+   .. py:attribute:: missing_summaries
+      :type:  list[str]
+      :value: []
+
+
+
+   .. py:attribute:: folio_layer_gaps
+      :type:  list[dict[str, Any]]
       :value: []
 
 
@@ -81,11 +111,16 @@ Module Contents
 
 
 
-   .. py:method:: to_dict() -> Dict[str, Any]
+   .. py:property:: advisory_count
+      :type: int
+
+
+
+   .. py:method:: to_dict() -> dict[str, Any]
 
 
 .. py:function:: audit_repo_books(repo_root: pathlib.Path) -> BookAuditReport
 
-   Audit a repository's docsrc/ against the canonical GEOMETOR Book Codex standard.
+   Audit a repository's docsrc/ and resources/ against the canonical GEOMETOR Book Codex standard.
 
 

@@ -1,0 +1,280 @@
+photon_platform.publish.folio_assemble
+======================================
+
+.. py:module:: photon_platform.publish.folio_assemble
+
+.. autoapi-nested-parse::
+
+   Reusable folio-to-codex assembly, de-pagination, and scholarly provenance primitives.
+
+   Operates on vetted per-folio assets under ``resources/<edition>/`` (``structure_map.json``,
+   ``<NNNN>.png``, ``<NNNN>.rst``, ``<NNNN>.notes.rst``, ``<NNNN>.json``, ``<NNNN>.g<k>.{png,svg}``)
+   and compiles clean, de-paginated multi-track Book Codex RST sources under ``docsrc/<edition>/``.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   photon_platform.publish.folio_assemble.NON_CONTENT_FOLIO_KINDS
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   photon_platform.publish.folio_assemble.FolioGraphic
+   photon_platform.publish.folio_assemble.FolioRecord
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   photon_platform.publish.folio_assemble.is_heading_block
+   photon_platform.publish.folio_assemble.is_blockquote
+   photon_platform.publish.folio_assemble.is_structural_block
+   photon_platform.publish.folio_assemble.parse_rst_frontmatter_and_blocks
+   photon_platform.publish.folio_assemble.load_folio_graphics
+   photon_platform.publish.folio_assemble.load_structure_map
+   photon_platform.publish.folio_assemble.parse_folio_rst
+   photon_platform.publish.folio_assemble.should_merge_folio_boundary
+   photon_platform.publish.folio_assemble.join_across_folio_boundary
+   photon_platform.publish.folio_assemble.format_folio_directive
+   photon_platform.publish.folio_assemble.assemble_unit_folios
+   photon_platform.publish.folio_assemble.sync_unit_graphics
+   photon_platform.publish.folio_assemble.render_provenance_table
+   photon_platform.publish.folio_assemble.audit_edition_structure
+
+
+Module Contents
+---------------
+
+.. py:data:: NON_CONTENT_FOLIO_KINDS
+   :type:  frozenset[str]
+
+.. py:class:: FolioGraphic
+
+   Single figure entry declared in ``<NNNN>.json``.
+
+
+   .. py:attribute:: id
+      :type:  str
+
+
+   .. py:attribute:: file
+      :type:  str
+
+
+   .. py:attribute:: svg_file
+      :type:  str
+
+
+   .. py:attribute:: bbox
+      :type:  list[int]
+      :value: []
+
+
+
+   .. py:attribute:: kind
+      :type:  str
+      :value: 'diagram'
+
+
+
+   .. py:attribute:: caption
+      :type:  str
+      :value: ''
+
+
+
+   .. py:attribute:: png_exists
+      :type:  bool
+      :value: False
+
+
+
+   .. py:attribute:: svg_exists
+      :type:  bool
+      :value: False
+
+
+
+.. py:class:: FolioRecord
+
+   Parsed per-folio transcription, metadata, notes, and graphics manifest.
+
+
+   .. py:attribute:: folio_id
+      :type:  str
+
+
+   .. py:attribute:: rst_path
+      :type:  pathlib.Path | None
+
+
+   .. py:attribute:: png_path
+      :type:  pathlib.Path | None
+
+
+   .. py:attribute:: notes_path
+      :type:  pathlib.Path | None
+
+
+   .. py:attribute:: json_path
+      :type:  pathlib.Path | None
+
+
+   .. py:attribute:: page
+      :type:  str
+      :value: ''
+
+
+
+   .. py:attribute:: book
+      :type:  str
+      :value: ''
+
+
+
+   .. py:attribute:: section
+      :type:  str
+      :value: ''
+
+
+
+   .. py:attribute:: title
+      :type:  str
+      :value: ''
+
+
+
+   .. py:attribute:: language
+      :type:  str
+      :value: 'la'
+
+
+
+   .. py:attribute:: status
+      :type:  str
+      :value: 'ok'
+
+
+
+   .. py:attribute:: unit
+      :type:  str
+      :value: ''
+
+
+
+   .. py:attribute:: kind
+      :type:  str
+      :value: 'body'
+
+
+
+   .. py:attribute:: signature
+      :type:  str
+      :value: ''
+
+
+
+   .. py:attribute:: frontmatter
+      :type:  dict[str, str]
+
+
+   .. py:attribute:: body_blocks
+      :type:  list[str]
+      :value: []
+
+
+
+   .. py:attribute:: footnote_blocks
+      :type:  list[str]
+      :value: []
+
+
+
+   .. py:attribute:: graphics
+      :type:  list[FolioGraphic]
+      :value: []
+
+
+
+.. py:function:: is_heading_block(block: str) -> bool
+
+   Return True if ``block`` is a 2-line (or overlined 3-line) RST heading.
+
+
+.. py:function:: is_blockquote(block: str) -> bool
+
+   Return True if every non-empty line in ``block`` is indented by >= 3 spaces.
+
+
+.. py:function:: is_structural_block(block: str) -> bool
+
+   Return True if ``block`` is a heading, directive, table, transition, or list item.
+
+
+.. py:function:: parse_rst_frontmatter_and_blocks(text: str) -> tuple[dict[str, str], list[str], list[str]]
+
+   Split a folio ``.rst`` file into ``(frontmatter, body_blocks, footnote_blocks)``.
+
+
+.. py:function:: load_folio_graphics(json_path: pathlib.Path, folio_id: str) -> list[FolioGraphic]
+
+   Read graphics manifest entries from ``<NNNN>.json`` if present.
+
+
+.. py:function:: load_structure_map(edition_dir: pathlib.Path) -> dict[str, Any]
+
+   Load ``structure_map.json`` from ``edition_dir`` if present.
+
+
+.. py:function:: parse_folio_rst(rst_path: pathlib.Path, *, structure_entry: dict[str, Any] | None = None) -> FolioRecord
+
+   Parse a single ``<NNNN>.rst`` folio transcription and discover sibling assets.
+
+
+.. py:function:: should_merge_folio_boundary(prev_block: str, next_block: str) -> bool
+
+   Return True if ``prev_block`` (end of folio N) continues directly into ``next_block`` (start of folio N+1).
+
+
+.. py:function:: join_across_folio_boundary(prev_block: str, next_block: str) -> str
+
+   Merge ``prev_block`` and ``next_block`` cleanly across a folio page break.
+
+
+.. py:function:: format_folio_directive(edition_slug: str, folio_id: str, page: str = '') -> str
+
+   Render a clean ``.. folio::`` directive block.
+
+
+.. py:function:: assemble_unit_folios(folios: list[FolioRecord], *, edition_slug: str, heading: str, canonical_id: str = '', order: int | None = None, track_type: str = 'la', rst_class: str = 'latin-source', anchor: str = '', skip_leading_headings: bool = True) -> str
+
+   Deterministically compile ordered ``FolioRecord`` instances into a single de-paginated RST unit.
+
+   Cross-folio split words and mid-sentence breaks are healed before emitting ``.. folio::``
+   milestones, so a ``.. folio::`` block directive never fractures a word or paragraph.
+
+
+.. py:function:: sync_unit_graphics(folios: list[FolioRecord], unit_dir: pathlib.Path) -> dict[str, list[str]]
+
+   Copy cropped PNGs and calibrated SVGs referenced by ``folios`` into ``unit_dir``.
+
+
+.. py:function:: render_provenance_table(folios: list[FolioRecord], *, repo_root: pathlib.Path, gh_org: str, gh_repo: str, gh_branch: str = 'main', unit_rel_docsrc: str = '') -> str
+
+   Generate a scholar-auditable RST provenance table linking every folio to GitHub scan, RST, and notes.
+
+
+.. py:function:: audit_edition_structure(edition_dir: pathlib.Path) -> dict[str, Any]
+
+   Audit scan coverage, ``structure_map.json`` completeness, folio transcriptions, notes, and graphics.
+
+

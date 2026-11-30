@@ -1,0 +1,535 @@
+
+
+<!DOCTYPE html>
+<html lang="en" data-content_root="../../../../../">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>photon_platform.publish.folio_assemble — Publish • PHOTON</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <link rel="canonical" href="https://photon-platform.github.io/publish/modules/api/photon_platform/publish/folio_assemble/" />
+  <meta name="description" content="Reusable folio-to-codex assembly, de-pagination, and scholarly provenance primitives." />
+  <meta property="og:site_name" content="PHOTON" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="photon_platform.publish.folio_assemble — Publish • PHOTON" />
+  <meta property="og:description" content="Reusable folio-to-codex assembly, de-pagination, and scholarly provenance primitives." />
+  <meta property="og:url" content="https://photon-platform.github.io/publish/modules/api/photon_platform/publish/folio_assemble/" />
+  <meta property="og:image" content="https://photon-platform.github.io/publish/_static/social/banner.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+  <meta property="og:image:alt" content="Publish — PHOTON" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="photon_platform.publish.folio_assemble — Publish • PHOTON" />
+  <meta name="twitter:description" content="Reusable folio-to-codex assembly, de-pagination, and scholarly provenance primitives." />
+  <meta name="twitter:image" content="https://photon-platform.github.io/publish/_static/social/banner.png" />
+  <meta name="twitter:image:alt" content="Publish — PHOTON" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..700&family=Fira+Sans+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600;1,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=ea5fcf70" />
+  <link rel="stylesheet" type="text/css" href="../../../../../_static/css/styles.css?v=74ac3328" />
+  <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
+  <link rel="stylesheet" type="text/css" href="../../../../../_static/css/geometor-svg.css?v=3b7c6bb1" />
+  <link rel="stylesheet" href="../../../../../_static/css/print.css" type="text/css" media="print" />
+  <link rel="icon" href="../../../../../_static/favicon.ico" />
+</head>
+
+<body class="book-theme-classical-serif">
+  <header>
+    <div class="logo">
+      <a href="../../../../../index.html" title="Home">
+        <img src="../../../../../_static/logo.png" class="logo" alt="PHOTON publish"/>
+        <div class="org-repo">
+          <span class="org">PHOTON</span>
+          <span class="sep" aria-hidden="true">&bull;</span>
+          <span class="repo">publish</span>
+        </div>
+      </a>
+    </div>
+    <nav aria-label="Header">
+      <input type="checkbox" id="nav-Header-toggle" >
+      <label for="nav-Header-toggle" >Header</label>
+      <ul>
+        <li>
+          <a href="../../../../../mission/index.html"  >mission</a>
+        </li>
+        <li>
+          <a href="../../../../../usage/index.html"  >usage</a>
+        </li>
+        <li>
+          <a href="../../../../../log/index.html"  >log</a>
+        </li>
+        <li>
+          <a href="../../../../index.html" class="is-active" aria-selected="true" >modules</a>
+        </li>
+        <li>
+          <a href="../../../../../refs/index.html"  >refs</a>
+        </li>
+      </ul>
+    </nav>
+    <div class="motto"></div>
+  </header>
+  <main class="book-main">
+    <article class="book-layout book-reading-pane">
+      <header class="book-header">
+        <div class="book-header-bar">
+          <nav class="book-breadcrumbs" aria-label="Breadcrumb">
+            <a class="book-section-home-link" href="../../../../index.html">modules</a>
+            <span class="book-crumb-sep" aria-hidden="true">/</span>
+            <a class="book-crumb-link" href="../../../index.html">API Reference</a>
+            <span class="book-crumb-sep" aria-hidden="true">/</span>
+            <span class="book-crumb-current" aria-current="page">photon_platform.publish.folio_assemble</span>
+          </nav>
+        </div>
+        <div class="book-header-nav">
+          <div class="book-nav-prev">
+            <a class="book-nav-btn" href="../directives/elements/index.html" title="photon_platform.publish.directives.elements">&larr; <span class="nav-label">Prev</span></a>
+          </div>
+          <div class="book-nav-center">
+          </div>
+          <div class="book-nav-next">
+            <a class="book-nav-btn" href="../folio_ingest/index.html" title="photon_platform.publish.folio_ingest"><span class="nav-label">Next</span> &rarr;</a>
+          </div>
+        </div>
+      </header>
+      <div class="content body book-content" role="main">
+        <section class="level-1" id="module-photon_platform.publish.folio_assemble">
+        <span id="photon-platform-publish-folio-assemble"></span><h1>photon_platform.publish.folio_assemble<a class="headerlink" href="#module-photon_platform.publish.folio_assemble" title="Link to this heading">¶</a></h1>
+        <p>Reusable folio-to-codex assembly, de-pagination, and scholarly provenance primitives.</p>
+        <p>Operates on vetted per-folio assets under <code class="docutils literal notranslate"><span class="pre">resources/&lt;edition&gt;/</span></code> (<code class="docutils literal notranslate"><span class="pre">structure_map.json</span></code>,
+        <code class="docutils literal notranslate"><span class="pre">&lt;NNNN&gt;.png</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;NNNN&gt;.rst</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;NNNN&gt;.notes.rst</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;NNNN&gt;.json</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;NNNN&gt;.g&lt;k&gt;.{png,svg}</span></code>)
+        and compiles clean, de-paginated multi-track Book Codex RST sources under <code class="docutils literal notranslate"><span class="pre">docsrc/&lt;edition&gt;/</span></code>.</p>
+        <section class="level-2" id="attributes">
+        <h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading">¶</a></h2>
+        <table class="autosummary longtable docutils align-default">
+        <tbody>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.NON_CONTENT_FOLIO_KINDS" title="photon_platform.publish.folio_assemble.NON_CONTENT_FOLIO_KINDS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NON_CONTENT_FOLIO_KINDS</span></code></a></p></td>
+        <td><p></p></td>
+        </tr>
+        </tbody>
+        </table>
+        </section>
+        <section class="level-2" id="classes">
+        <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">¶</a></h2>
+        <table class="autosummary longtable docutils align-default">
+        <tbody>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.FolioGraphic" title="photon_platform.publish.folio_assemble.FolioGraphic"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FolioGraphic</span></code></a></p></td>
+        <td><p>Single figure entry declared in <code class="docutils literal notranslate"><span class="pre">&lt;NNNN&gt;.json</span></code>.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.FolioRecord" title="photon_platform.publish.folio_assemble.FolioRecord"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FolioRecord</span></code></a></p></td>
+        <td><p>Parsed per-folio transcription, metadata, notes, and graphics manifest.</p></td>
+        </tr>
+        </tbody>
+        </table>
+        </section>
+        <section class="level-2" id="functions">
+        <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">¶</a></h2>
+        <table class="autosummary longtable docutils align-default">
+        <tbody>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.is_heading_block" title="photon_platform.publish.folio_assemble.is_heading_block"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_heading_block</span></code></a>(block) → bool</p></td>
+        <td><p>Return True if <code class="docutils literal notranslate"><span class="pre">block</span></code> is a 2-line (or overlined 3-line) RST heading.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.is_blockquote" title="photon_platform.publish.folio_assemble.is_blockquote"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_blockquote</span></code></a>(block) → bool</p></td>
+        <td><p>Return True if every non-empty line in <code class="docutils literal notranslate"><span class="pre">block</span></code> is indented by &gt;= 3 spaces.</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.is_structural_block" title="photon_platform.publish.folio_assemble.is_structural_block"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_structural_block</span></code></a>(block) → bool</p></td>
+        <td><p>Return True if <code class="docutils literal notranslate"><span class="pre">block</span></code> is a heading, directive, table, transition, or list item.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.parse_rst_frontmatter_and_blocks" title="photon_platform.publish.folio_assemble.parse_rst_frontmatter_and_blocks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_rst_frontmatter_and_blocks</span></code></a>(text) → tuple[dict[str, str], list[str], list[str]]</p></td>
+        <td><p>Split a folio <code class="docutils literal notranslate"><span class="pre">.rst</span></code> file into <code class="docutils literal notranslate"><span class="pre">(frontmatter,</span> <span class="pre">body_blocks,</span> <span class="pre">footnote_blocks)</span></code>.</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.load_folio_graphics" title="photon_platform.publish.folio_assemble.load_folio_graphics"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_folio_graphics</span></code></a>(json_path, folio_id) → list[FolioGraphic]</p></td>
+        <td><p>Read graphics manifest entries from <code class="docutils literal notranslate"><span class="pre">&lt;NNNN&gt;.json</span></code> if present.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.load_structure_map" title="photon_platform.publish.folio_assemble.load_structure_map"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_structure_map</span></code></a>(edition_dir) → dict[str, Any]</p></td>
+        <td><p>Load <code class="docutils literal notranslate"><span class="pre">structure_map.json</span></code> from <code class="docutils literal notranslate"><span class="pre">edition_dir</span></code> if present.</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.parse_folio_rst" title="photon_platform.publish.folio_assemble.parse_folio_rst"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_folio_rst</span></code></a>(rst_path, *[, structure_entry]) → FolioRecord</p></td>
+        <td><p>Parse a single <code class="docutils literal notranslate"><span class="pre">&lt;NNNN&gt;.rst</span></code> folio transcription and discover sibling assets.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.should_merge_folio_boundary" title="photon_platform.publish.folio_assemble.should_merge_folio_boundary"><code class="xref py py-obj docutils literal notranslate"><span class="pre">should_merge_folio_boundary</span></code></a>(prev_block, next_block) → bool</p></td>
+        <td><p>Return True if <code class="docutils literal notranslate"><span class="pre">prev_block</span></code> (end of folio N) continues directly into <code class="docutils literal notranslate"><span class="pre">next_block</span></code> (start of folio N+1).</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.join_across_folio_boundary" title="photon_platform.publish.folio_assemble.join_across_folio_boundary"><code class="xref py py-obj docutils literal notranslate"><span class="pre">join_across_folio_boundary</span></code></a>(prev_block, next_block) → str</p></td>
+        <td><p>Merge <code class="docutils literal notranslate"><span class="pre">prev_block</span></code> and <code class="docutils literal notranslate"><span class="pre">next_block</span></code> cleanly across a folio page break.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.format_folio_directive" title="photon_platform.publish.folio_assemble.format_folio_directive"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_folio_directive</span></code></a>(edition_slug, folio_id[, page]) → str</p></td>
+        <td><p>Render a clean <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">folio::</span></code> directive block.</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.assemble_unit_folios" title="photon_platform.publish.folio_assemble.assemble_unit_folios"><code class="xref py py-obj docutils literal notranslate"><span class="pre">assemble_unit_folios</span></code></a>(folios, *, edition_slug, heading) → str</p></td>
+        <td><p>Deterministically compile ordered <code class="docutils literal notranslate"><span class="pre">FolioRecord</span></code> instances into a single de-paginated RST unit.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.sync_unit_graphics" title="photon_platform.publish.folio_assemble.sync_unit_graphics"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sync_unit_graphics</span></code></a>(folios, unit_dir) → dict[str, list[str]]</p></td>
+        <td><p>Copy cropped PNGs and calibrated SVGs referenced by <code class="docutils literal notranslate"><span class="pre">folios</span></code> into <code class="docutils literal notranslate"><span class="pre">unit_dir</span></code>.</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.render_provenance_table" title="photon_platform.publish.folio_assemble.render_provenance_table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render_provenance_table</span></code></a>(folios, *, repo_root, gh_org, ...) → str</p></td>
+        <td><p>Generate a scholar-auditable RST provenance table linking every folio to GitHub scan, RST, and notes.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.folio_assemble.audit_edition_structure" title="photon_platform.publish.folio_assemble.audit_edition_structure"><code class="xref py py-obj docutils literal notranslate"><span class="pre">audit_edition_structure</span></code></a>(edition_dir) → dict[str, Any]</p></td>
+        <td><p>Audit scan coverage, <code class="docutils literal notranslate"><span class="pre">structure_map.json</span></code> completeness, folio transcriptions, notes, and graphics.</p></td>
+        </tr>
+        </tbody>
+        </table>
+        </section>
+        <section class="level-2" id="module-contents">
+        <h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">¶</a></h2>
+        <dl class="py data">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.NON_CONTENT_FOLIO_KINDS">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">NON_CONTENT_FOLIO_KINDS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#frozenset" title="(in Python v3.13)"><span class="pre">frozenset</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.NON_CONTENT_FOLIO_KINDS" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py class">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioGraphic">
+        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">FolioGraphic</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioGraphic" title="Link to this definition">¶</a></dt>
+        <dd><p>Single figure entry declared in <code class="docutils literal notranslate"><span class="pre">&lt;NNNN&gt;.json</span></code>.</p>
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioGraphic.id">
+        <span class="sig-name descname"><span class="pre">id</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioGraphic.id" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioGraphic.file">
+        <span class="sig-name descname"><span class="pre">file</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioGraphic.file" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioGraphic.svg_file">
+        <span class="sig-name descname"><span class="pre">svg_file</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioGraphic.svg_file" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioGraphic.bbox">
+        <span class="sig-name descname"><span class="pre">bbox</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#int" title="(in Python v3.13)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">[]</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioGraphic.bbox" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioGraphic.kind">
+        <span class="sig-name descname"><span class="pre">kind</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'diagram'</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioGraphic.kind" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioGraphic.caption">
+        <span class="sig-name descname"><span class="pre">caption</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">''</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioGraphic.caption" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioGraphic.png_exists">
+        <span class="sig-name descname"><span class="pre">png_exists</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioGraphic.png_exists" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioGraphic.svg_exists">
+        <span class="sig-name descname"><span class="pre">svg_exists</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioGraphic.svg_exists" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        </dd></dl>
+
+        <dl class="py class">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord">
+        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">FolioRecord</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord" title="Link to this definition">¶</a></dt>
+        <dd><p>Parsed per-folio transcription, metadata, notes, and graphics manifest.</p>
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.folio_id">
+        <span class="sig-name descname"><span class="pre">folio_id</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.folio_id" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.rst_path">
+        <span class="sig-name descname"><span class="pre">rst_path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.rst_path" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.png_path">
+        <span class="sig-name descname"><span class="pre">png_path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.png_path" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.notes_path">
+        <span class="sig-name descname"><span class="pre">notes_path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.notes_path" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.json_path">
+        <span class="sig-name descname"><span class="pre">json_path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.json_path" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.page">
+        <span class="sig-name descname"><span class="pre">page</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">''</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.page" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.book">
+        <span class="sig-name descname"><span class="pre">book</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">''</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.book" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.section">
+        <span class="sig-name descname"><span class="pre">section</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">''</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.section" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.title">
+        <span class="sig-name descname"><span class="pre">title</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">''</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.title" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.language">
+        <span class="sig-name descname"><span class="pre">language</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'la'</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.language" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.status">
+        <span class="sig-name descname"><span class="pre">status</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'ok'</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.status" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.unit">
+        <span class="sig-name descname"><span class="pre">unit</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">''</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.unit" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.kind">
+        <span class="sig-name descname"><span class="pre">kind</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'body'</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.kind" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.signature">
+        <span class="sig-name descname"><span class="pre">signature</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">''</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.signature" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.frontmatter">
+        <span class="sig-name descname"><span class="pre">frontmatter</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.frontmatter" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.body_blocks">
+        <span class="sig-name descname"><span class="pre">body_blocks</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">[]</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.body_blocks" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.footnote_blocks">
+        <span class="sig-name descname"><span class="pre">footnote_blocks</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">[]</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.footnote_blocks" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        <dl class="py attribute">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.FolioRecord.graphics">
+        <span class="sig-name descname"><span class="pre">graphics</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#photon_platform.publish.folio_assemble.FolioGraphic" title="photon_platform.publish.folio_assemble.FolioGraphic"><span class="pre">FolioGraphic</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">[]</span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.FolioRecord.graphics" title="Link to this definition">¶</a></dt>
+        <dd></dd></dl>
+
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.is_heading_block">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">is_heading_block</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">block</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.is_heading_block" title="Link to this definition">¶</a></dt>
+        <dd><p>Return True if <code class="docutils literal notranslate"><span class="pre">block</span></code> is a 2-line (or overlined 3-line) RST heading.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.is_blockquote">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">is_blockquote</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">block</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.is_blockquote" title="Link to this definition">¶</a></dt>
+        <dd><p>Return True if every non-empty line in <code class="docutils literal notranslate"><span class="pre">block</span></code> is indented by &gt;= 3 spaces.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.is_structural_block">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">is_structural_block</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">block</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.is_structural_block" title="Link to this definition">¶</a></dt>
+        <dd><p>Return True if <code class="docutils literal notranslate"><span class="pre">block</span></code> is a heading, directive, table, transition, or list item.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.parse_rst_frontmatter_and_blocks">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">parse_rst_frontmatter_and_blocks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#tuple" title="(in Python v3.13)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.parse_rst_frontmatter_and_blocks" title="Link to this definition">¶</a></dt>
+        <dd><p>Split a folio <code class="docutils literal notranslate"><span class="pre">.rst</span></code> file into <code class="docutils literal notranslate"><span class="pre">(frontmatter,</span> <span class="pre">body_blocks,</span> <span class="pre">footnote_blocks)</span></code>.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.load_folio_graphics">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">load_folio_graphics</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">json_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">folio_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#photon_platform.publish.folio_assemble.FolioGraphic" title="photon_platform.publish.folio_assemble.FolioGraphic"><span class="pre">FolioGraphic</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.load_folio_graphics" title="Link to this definition">¶</a></dt>
+        <dd><p>Read graphics manifest entries from <code class="docutils literal notranslate"><span class="pre">&lt;NNNN&gt;.json</span></code> if present.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.load_structure_map">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">load_structure_map</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">edition_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.load_structure_map" title="Link to this definition">¶</a></dt>
+        <dd><p>Load <code class="docutils literal notranslate"><span class="pre">structure_map.json</span></code> from <code class="docutils literal notranslate"><span class="pre">edition_dir</span></code> if present.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.parse_folio_rst">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">parse_folio_rst</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rst_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">structure_entry</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#photon_platform.publish.folio_assemble.FolioRecord" title="photon_platform.publish.folio_assemble.FolioRecord"><span class="pre">FolioRecord</span></a></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.parse_folio_rst" title="Link to this definition">¶</a></dt>
+        <dd><p>Parse a single <code class="docutils literal notranslate"><span class="pre">&lt;NNNN&gt;.rst</span></code> folio transcription and discover sibling assets.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.should_merge_folio_boundary">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">should_merge_folio_boundary</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">prev_block</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">next_block</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.should_merge_folio_boundary" title="Link to this definition">¶</a></dt>
+        <dd><p>Return True if <code class="docutils literal notranslate"><span class="pre">prev_block</span></code> (end of folio N) continues directly into <code class="docutils literal notranslate"><span class="pre">next_block</span></code> (start of folio N+1).</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.join_across_folio_boundary">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">join_across_folio_boundary</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">prev_block</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">next_block</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.join_across_folio_boundary" title="Link to this definition">¶</a></dt>
+        <dd><p>Merge <code class="docutils literal notranslate"><span class="pre">prev_block</span></code> and <code class="docutils literal notranslate"><span class="pre">next_block</span></code> cleanly across a folio page break.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.format_folio_directive">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">format_folio_directive</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">edition_slug</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">folio_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">page</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.format_folio_directive" title="Link to this definition">¶</a></dt>
+        <dd><p>Render a clean <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">folio::</span></code> directive block.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.assemble_unit_folios">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">assemble_unit_folios</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">folios</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#photon_platform.publish.folio_assemble.FolioRecord" title="photon_platform.publish.folio_assemble.FolioRecord"><span class="pre">FolioRecord</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">edition_slug</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">heading</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">canonical_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#int" title="(in Python v3.13)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">track_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'la'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rst_class</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'latin-source'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">anchor</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skip_leading_headings</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.assemble_unit_folios" title="Link to this definition">¶</a></dt>
+        <dd><p>Deterministically compile ordered <code class="docutils literal notranslate"><span class="pre">FolioRecord</span></code> instances into a single de-paginated RST unit.</p>
+        <p>Cross-folio split words and mid-sentence breaks are healed before emitting <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">folio::</span></code>
+        milestones, so a <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">folio::</span></code> block directive never fractures a word or paragraph.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.sync_unit_graphics">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">sync_unit_graphics</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">folios</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#photon_platform.publish.folio_assemble.FolioRecord" title="photon_platform.publish.folio_assemble.FolioRecord"><span class="pre">FolioRecord</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unit_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.sync_unit_graphics" title="Link to this definition">¶</a></dt>
+        <dd><p>Copy cropped PNGs and calibrated SVGs referenced by <code class="docutils literal notranslate"><span class="pre">folios</span></code> into <code class="docutils literal notranslate"><span class="pre">unit_dir</span></code>.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.render_provenance_table">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">render_provenance_table</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">folios</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#list" title="(in Python v3.13)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#photon_platform.publish.folio_assemble.FolioRecord" title="photon_platform.publish.folio_assemble.FolioRecord"><span class="pre">FolioRecord</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">repo_root</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">gh_org</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">gh_repo</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">gh_branch</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'main'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unit_rel_docsrc</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.render_provenance_table" title="Link to this definition">¶</a></dt>
+        <dd><p>Generate a scholar-auditable RST provenance table linking every folio to GitHub scan, RST, and notes.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.folio_assemble.audit_edition_structure">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.folio_assemble.</span></span><span class="sig-name descname"><span class="pre">audit_edition_structure</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">edition_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/library/pathlib.html#pathlib.Path" title="(in Python v3.13)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.publish.folio_assemble.audit_edition_structure" title="Link to this definition">¶</a></dt>
+        <dd><p>Audit scan coverage, <code class="docutils literal notranslate"><span class="pre">structure_map.json</span></code> completeness, folio transcriptions, notes, and graphics.</p>
+        </dd></dl>
+
+        </section>
+        </section>
+
+      </div>
+      <footer class="book-footer">
+        <div class="book-footer-ornament">&#10086;</div>
+        <div class="book-footer-nav">
+          <div class="book-nav-prev">
+            <a class="book-nav-btn" href="../directives/elements/index.html" title="photon_platform.publish.directives.elements">&larr; <span class="nav-label">Prev</span></a>
+          </div>
+          <div class="book-nav-center">
+            <a class="book-toc-link" href="../../../../index.html">modules</a>
+          </div>
+          <div class="book-nav-next">
+            <a class="book-nav-btn" href="../folio_ingest/index.html" title="photon_platform.publish.folio_ingest"><span class="nav-label">Next</span> &rarr;</a>
+          </div>
+        </div>
+      </footer>
+    </article>
+  </main>
+  <div class="asides">
+    <aside class="aside-search">
+      <h3>Search</h3>
+      <div id="searchbox" role="search">
+        <form id="rtd-search-form" class="wy-form search-form" action="../../../../../search.html" method="get">
+          <div class="search-field">
+            <input type="search" name="q" placeholder="Search docs..." aria-label="Search docs" autocomplete="off" />
+            <button type="submit" class="search-submit" aria-label="Search" title="Search">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </button>
+          </div>
+          <input type="hidden" name="check_keywords" value="yes" />
+          <input type="hidden" name="area" value="default" />
+        </form>
+      </div>
+    </aside>
+    <aside class="aside-recent-logs">
+      <h3>Recent Logs</h3>
+      <ul>
+        <li><a href="../../../../../log/26.333-205700/index.html">Auditable Archival Folio Pipeline & Per-Book Dashboards (v0.7.0)</a></li>
+        <li><a href="../../../../../log/26.333-070800/index.html">Unified Geometric SVG Stage & Folio Review Consolidation (v0.6.0)</a></li>
+        <li><a href="../../../../../log/26.332-063100/index.html">Unified Page Cards, Federated Collections & HTML Social Capture (v0.5.0)</a></li>
+        <li><a href="../../../../../log/26.302-183000/index.html">Unified Classical Scriptorium Theme & Collection Redesign</a></li>
+        <li><a href="../../../../../log/24.126-084512/index.html">add global_conf.py</a></li>
+      </ul>
+    </aside>
+    <aside class="aside-tags">
+      <h3>Tags</h3>
+      <ul>
+        <li><a href="../../../../../tags/bibliography.html">bibliography</a></li>
+        <li><a href="../../../../../tags/book-audit.html">book-audit</a></li>
+        <li><a href="../../../../../tags/cards.html">cards</a></li>
+        <li><a href="../../../../../tags/code.html">code</a></li>
+        <li><a href="../../../../../tags/codex.html">codex</a></li>
+        <li><a href="../../../../../tags/collection.html">collection</a></li>
+        <li><a href="../../../../../tags/collections.html">collections</a></li>
+        <li><a href="../../../../../tags/folio-assemble.html">folio-assemble</a></li>
+        <li><a href="../../../../../tags/folio-review.html">folio-review</a></li>
+        <li><a href="../../../../../tags/foundation-theme.html">foundation-theme</a></li>
+        <li><a href="../../../../../tags/introduction.html">introduction</a></li>
+        <li><a href="../../../../../tags/mathjax4.html">mathjax4</a></li>
+        <li><a href="../../../../../tags/navigation.html">navigation</a></li>
+        <li><a href="../../../../../tags/scriptorium-codex.html">scriptorium-codex</a></li>
+        <li><a href="../../../../../tags/social-banners.html">social-banners</a></li>
+        <li><a href="../../../../../tags/svg-stage.html">svg-stage</a></li>
+        <li><a href="../../../../../tags/taxonomy.html">taxonomy</a></li>
+        <li><a href="../../../../../tags/test.html">test</a></li>
+        <li><a href="../../../../../tags/usage.html">usage</a></li>
+      </ul>
+    </aside>
+    <aside class="aside-categories">
+      <h3>Categories</h3>
+      <ul>
+        <li><a href="../../../../../categories/architecture.html">architecture</a></li>
+        <li><a href="../../../../../categories/publish.html">publish</a></li>
+        <li><a href="../../../../../categories/theme.html">theme</a></li>
+      </ul>
+    </aside>
+    <aside class="aside-types">
+      <h3>Types</h3>
+      <ul>
+        <li><a href="../../../../../types/goal.html">goal</a></li>
+        <li><a href="../../../../../types/log.html">log</a></li>
+      </ul>
+    </aside>
+  </div>
+  <footer>
+    <div class="footer-nav">
+      <ul>
+        <li><a href="../../../../../about.html"  >about</a></li>
+        <li><a href="../../../../../connect.html"  >connect</a></li>
+        <li><a href="../../../../../todos/index.html"  >todos</a></li>
+        <li><a href="../../../../../changelog.html"  >Changelog</a></li>
+        <li><a href="../../../../../orphan.html"  >Orphan Page</a></li>
+        <li><a href="https://github.com/photon-platform/publish" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a href="https://github.com/photon-platform/publish/issues" target="_blank" rel="noopener">Support</a></li>
+      </ul>
+    </div>
+    <hr />
+    <div role="contentinfo">
+      <p>
+        &copy; Copyright 2026, PHOTON.
+      </p>
+    </div>
+  </footer>
+
+  <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
+  <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+  <script src="../../../../../_static/documentation_options.js?v=fe7df9b0"></script>
+  <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
+  <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+  <script src="../../../../../_static/js/collection_controls.js?v=35d67a15"></script>
+  <script src="../../../../../_static/js/collection_directory.js?v=0928c9d3"></script>
+  <script src="../../../../../_static/js/geometor-stage.js?v=7baf8423"></script>
+  <script src="../../../../../_static/js/geometor_interactive.js?v=171809dd"></script>
+  <script src="../../../../../_static/js/book_outline.js?v=aca1ae7c"></script>
+  <script src="../../../../../_static/js/search_highlight.js"></script>
+
+</body>
+</html>

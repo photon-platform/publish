@@ -28,7 +28,7 @@
       "type": "article",
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
-      "description": "feat(svg-stage): Bundle Explorer’s unified SVG stage and MathJax runtime assets (geometor-svg.css, geometor-stage.js, geometor-math.js) into the Foundation theme and auto-load them from directives/elements.py for zero-script inline…",
+      "description": "feat(folio-assemble): Add reusable photon_platform.publish.folio_assemble module under src/ for deterministic folio-to-codex compilation with automatic cross-folio hyphenation and multi-folio (3+ page) paragraph healing, empty-comment…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
@@ -182,6 +182,27 @@
         ]
       }
     },
+    "log/26.333-205700/index": {
+      "id": "log/26.333-205700/index",
+      "docname": "log/26.333-205700/index",
+      "type": "log",
+      "title": "Auditable Archival Folio Pipeline & Per-Book Dashboards (v0.7.0)",
+      "url": "https://photon-platform.github.io/publish/log/26.333-205700/",
+      "description": "photon-platform/publish v0.7.0 introduces the reusable folio_assemble compilation engine, dedicated per-book publish folio dashboards, container-level summary.rst auto-detection, and strict publish audit-book gates enforcing…",
+      "description_source": "summary",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "Auditable Archival Folio Pipeline & Per-Book Dashboards (v0.7.0)",
+      "facets": {
+        "author": "phi",
+        "date": "26.333-205700",
+        "tags": [
+          "folio-assemble",
+          "folio-review",
+          "book-audit",
+          "scriptorium-codex"
+        ]
+      }
+    },
     "log/index": {
       "id": "log/index",
       "docname": "log/index",
@@ -309,7 +330,7 @@
       "type": "article",
       "title": "photon_platform.publish.book_audit",
       "url": "https://photon-platform.github.io/publish/modules/api/photon_platform/publish/book_audit/",
-      "description": "Book Codex hierarchy, track, collection, and apparatus compliance linter.",
+      "description": "Book Codex hierarchy, track, collection, apparatus, and folio-traceability compliance linter.",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "photon_platform.publish.book_audit"
@@ -368,6 +389,17 @@
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "photon_platform.publish.directives"
+    },
+    "modules/api/photon_platform/publish/folio_assemble/index": {
+      "id": "modules/api/photon_platform/publish/folio_assemble/index",
+      "docname": "modules/api/photon_platform/publish/folio_assemble/index",
+      "type": "article",
+      "title": "photon_platform.publish.folio_assemble",
+      "url": "https://photon-platform.github.io/publish/modules/api/photon_platform/publish/folio_assemble/",
+      "description": "Reusable folio-to-codex assembly, de-pagination, and scholarly provenance primitives.",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "photon_platform.publish.folio_assemble"
     },
     "modules/api/photon_platform/publish/folio_ingest/index": {
       "id": "modules/api/photon_platform/publish/folio_ingest/index",
