@@ -1628,14 +1628,8 @@ def resolve_page_breadcrumbs(
     if original_id and original_id not in {canonical_id, clean_cid, terminal_title}:
         badges.append({"label": original_id, "cls": "folio-badge", "url": ""})
 
-    folio = str(context.get("folio") or "").strip()
-    page_num = str(context.get("page") or "").strip()
-    folio_url = str(context.get("folio_url") or "").strip()
-    if folio:
-        from photon_platform.publish.directives.elements import format_folio_display
-
-        flabel, ftitle = format_folio_display(folio, page_num, masthead=True)
-        badges.append({"label": flabel, "cls": "folio-badge", "url": folio_url, "title": ftitle})
+    # Source folio links live exclusively in the bottom navigation bar
+    # (``nav.book-footer-folios`` via ``book_folios``), not in the top header bar.
 
     if not is_book:
         meta = context.get("meta") or _get_doc_metadata(env, pagename)
