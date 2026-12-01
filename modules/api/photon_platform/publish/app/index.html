@@ -107,8 +107,8 @@
         <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.app.cli" title="photon_platform.publish.app.cli"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cli</span></code></a>()</p></td>
         <td><p>A tool to streamline and enhance the Sphinx documentation framework.</p></td>
         </tr>
-        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.app.build" title="photon_platform.publish.app.build"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build</span></code></a>(repo, clean_build, jobs, assemble, as_json)</p></td>
-        <td><p>Assembles Book Codex sources &amp; collections (when registered) and builds the Sphinx site.</p></td>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.app.build" title="photon_platform.publish.app.build"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build</span></code></a>(repo, clean_build, jobs, as_json)</p></td>
+        <td><p>Builds the Sphinx documentation (incremental by default; keep source assembly separate via <code class="docutils literal notranslate"><span class="pre">publish</span> <span class="pre">assemble</span></code>).</p></td>
         </tr>
         <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.app.clean" title="photon_platform.publish.app.clean"><code class="xref py py-obj docutils literal notranslate"><span class="pre">clean</span></code></a>(repo)</p></td>
         <td><p>Removes the docs/ build directory and generated autoapi files.</p></td>
@@ -156,8 +156,8 @@
 
         <dl class="py function">
         <dt class="sig sig-object py" id="photon_platform.publish.app.build">
-        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.app.</span></span><span class="sig-name descname"><span class="pre">build</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clean_build</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">jobs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">assemble</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">as_json</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#photon_platform.publish.app.build" title="Link to this definition">¶</a></dt>
-        <dd><p>Assembles Book Codex sources &amp; collections (when registered) and builds the Sphinx site.</p>
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.app.</span></span><span class="sig-name descname"><span class="pre">build</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clean_build</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">jobs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">as_json</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#photon_platform.publish.app.build" title="Link to this definition">¶</a></dt>
+        <dd><p>Builds the Sphinx documentation (incremental by default; keep source assembly separate via <code class="docutils literal notranslate"><span class="pre">publish</span> <span class="pre">assemble</span></code>).</p>
         </dd></dl>
 
         <dl class="py function">
@@ -348,7 +348,7 @@
 
   <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
   <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-  <script src="../../../../../_static/documentation_options.js?v=61ccb1f1"></script>
+  <script src="../../../../../_static/documentation_options.js?v=c5b435e8"></script>
   <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
   <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
   <script src="../../../../../_static/js/collection_controls.js?v=aec22690"></script>

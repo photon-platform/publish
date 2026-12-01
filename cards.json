@@ -30,7 +30,7 @@
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
       "kicker": "PHOTON • publish",
-      "description": "feat(publish,cli,mcp): Assemble every Book Codex from source on every publish build by default (assemble=True, CLI --assemble / --no-assemble, MCP publish_build / publish_build_batch), invoking assemble_repo() (or declarative…",
+      "description": "changed(publish,cli,mcp): Keep publish assemble strictly separate from publish build (publish build runs Sphinx only; publish assemble compiles the complete Book Codex from resources/ including declarative .. collection:: container pages…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",

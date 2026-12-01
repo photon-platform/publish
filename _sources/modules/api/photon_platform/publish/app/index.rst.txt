@@ -37,9 +37,9 @@ Module Contents
    A tool to streamline and enhance the Sphinx documentation framework.
 
 
-.. py:function:: build(repo, clean_build, jobs, assemble, as_json)
+.. py:function:: build(repo, clean_build, jobs, as_json)
 
-   Assembles Book Codex sources & collections (when registered) and builds the Sphinx site.
+   Builds the Sphinx documentation (incremental by default; keep source assembly separate via ``publish assemble``).
 
 
 .. py:function:: clean(repo)
