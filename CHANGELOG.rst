@@ -2,6 +2,13 @@ changelog
 =========
 
 
+0.12.1
+======
+*2026-12-01*
+
+- changed(publish,cli,mcp): Keep ``publish assemble`` strictly separate from ``publish build`` (``publish build`` runs Sphinx only; ``publish assemble`` compiles the complete Book Codex from ``resources/`` including declarative ``.. collection::`` container pages via ``structure_map.json["collections"]`` / ``sync_collection_containers``).
+
+
 0.12.0
 ======
 *2026-12-01*

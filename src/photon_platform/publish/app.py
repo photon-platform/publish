@@ -14,12 +14,11 @@ def cli():
 @click.option('--repo', default=None, help='Path to target repository root (default: current directory).')
 @click.option('--clean', 'clean_build', is_flag=True, help='Wipe .doctrees and regenerate autoapi from scratch.')
 @click.option('-j', '--jobs', default=None, type=int, help='Number of parallel Sphinx workers (default: auto up to 8).')
-@click.option('--assemble/--no-assemble', default=True, help='Assemble Book Codex sources & collections from resources/ before Sphinx when registered (default: enabled).')
 @click.option('--json', 'as_json', is_flag=True, help='Emit compact JSON build summary.')
-def build(repo, clean_build, jobs, assemble, as_json):
-    """Assembles Book Codex sources & collections (when registered) and builds the Sphinx site."""
+def build(repo, clean_build, jobs, as_json):
+    """Builds the Sphinx documentation (incremental by default; keep source assembly separate via ``publish assemble``)."""
     import json
-    res = publish.build(repo=repo, clean=clean_build, jobs=jobs, quiet=as_json, assemble=assemble)
+    res = publish.build(repo=repo, clean=clean_build, jobs=jobs, quiet=as_json)
     if as_json:
         click.echo(json.dumps(res, indent=2))
     if not res.get("ok"):
@@ -310,10 +309,13 @@ def assemble_cmd(repo, edition, check, notes_only, as_json):
     mode_label = res.get("mode", "assembled").upper()
     for ed in res.get("editions", []):
         audit = ed.get("audit") or {}
+        coll_cnt = ed.get("collections_count", len(ed.get("collections") or []))
+        coll_str = f"collections={coll_cnt}, " if coll_cnt else ""
         click.echo(
             f"[{mode_label}] {res['repo_name']}:{ed['edition']}: "
             f"{audit.get('content_folios', 0)}/{audit.get('total_scans', 0)} content folios, "
             f"graphics={audit.get('total_graphics', 0)}, "
+            f"{coll_str}"
             f"units={ed.get('units_count', 0)}, "
             f"audit_ok={audit.get('ok', False)}"
         )

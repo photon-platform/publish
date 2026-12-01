@@ -128,8 +128,8 @@ def test_assemble_repo_syncs_declarative_structure_map_collections(tmp_path: Pat
     assert direct[0]["changed"] is False
 
 
-def test_publish_build_auto_assembles_from_source(tmp_path: Path, monkeypatch) -> None:
-    """`publish.build(..., assemble=True)` runs `assemble_repo` before Sphinx; `assemble=False` skips it."""
+def test_publish_build_keeps_assembly_separate(tmp_path: Path, monkeypatch) -> None:
+    """`publish.build` stays strictly Sphinx-only and never auto-invokes `assemble_repo`; run `publish assemble` separately."""
     (tmp_path / ".git").mkdir()
     docsrc = tmp_path / "docsrc"
     docsrc.mkdir()
@@ -149,7 +149,6 @@ def test_publish_build_auto_assembles_from_source(tmp_path: Path, monkeypatch) -
         encoding="utf-8",
     )
 
-    # Stub Sphinx & sass so test executes instantly without full HTML build
     monkeypatch.setattr(publish, "build_sass", lambda force=False, quiet=False: None)
 
     class _FakeSphinx:
@@ -161,14 +160,13 @@ def test_publish_build_auto_assembles_from_source(tmp_path: Path, monkeypatch) -
 
     monkeypatch.setattr(publish, "Sphinx", _FakeSphinx)
 
-    # 1. With assemble=False: marker NOT written
-    res_no = publish.build(repo=str(tmp_path), quiet=True, assemble=False)
-    assert res_no["ok"] is True
-    assert "assembled" not in res_no
+    # 1. `publish.build` does NOT run assemble_edition automatically
+    res_build = publish.build(repo=str(tmp_path), quiet=True)
+    assert res_build["ok"] is True
+    assert "assembled" not in res_build
     assert not marker.exists()
 
-    # 2. With assemble=True (default): assembler runs automatically before Sphinx
-    res_yes = publish.build(repo=str(tmp_path), quiet=True)
-    assert res_yes["ok"] is True
-    assert res_yes["assembled"]["ok"] is True
+    # 2. Explicit `assemble_repo` builds from source when invoked separately
+    res_asm = assemble_repo(tmp_path, check=False)
+    assert res_asm["ok"] is True
     assert marker.read_text(encoding="utf-8") == "assembled"

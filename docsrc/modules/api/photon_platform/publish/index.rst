@@ -75,7 +75,7 @@ Package Contents
 
 
 .. py:data:: __version__
-   :value: '0.12.0'
+   :value: '0.12.1'
 
 
 .. py:data:: __licence__
