@@ -20,6 +20,12 @@ _INFRA_DIRS = {
     "demos",
     "studies",
     "sources",
+    "bibliography",
+    "concordance",
+    "glossary",
+    "tags",
+    "categories",
+    "types",
     "todos",
     "refs",
     "__pycache__",
@@ -35,6 +41,88 @@ _SPLIT_WORD_FOLIO_RE = re.compile(r"[A-Za-z\u00C0-\u024F\u0370-\u03FF]-\s*\n+\s*
 _DIRECTIVE_FOLIO_RE = re.compile(r"^\s*\.\.\s+folio::\s*(?:([\w.-]+):)?(\d{4})\b", re.MULTILINE)
 _FOLIO_TOKEN_RE = re.compile(r"^(?:([\w.-]+):)?(\d{4})\b")
 _LANG_TRACK_FILES = ("la.rst", "el.rst", "grc.rst", "de.rst", "fr.rst", "it.rst", "da.rst")
+
+_CONTRIVED_OUTLINE_RE = re.compile(
+    r"^(?:Proposition|Chapter|Section|Book)\s+Outline(?:\s*\([^)]*\))?\s*$",
+    re.MULTILINE,
+)
+_BULLET_LINK_RE = re.compile(
+    r"^\s*[-*]\s+.*?:(?:doc|ref):`([^`]+)`",
+    re.MULTILINE,
+)
+_APPARATUS_LINK_TARGETS = {
+    "bibliography",
+    "sources",
+    "concordance",
+    "people",
+    "persons",
+    "glossary",
+    "about",
+    "log",
+    "notes",
+    "summary",
+    "commentary",
+}
+_INLINE_ROLE_OR_CODE_RE = re.compile(
+    r"``[^`]+``|:[A-Za-z0-9_+-]+:`[^`]+`|\.\.\s+[^\n]+"
+)
+_UNLINKED_EUCLID_RE = re.compile(
+    r"(?:"
+    r"\b(?:Euclid(?:'s)?|Euc\.|Elements|Elem\.)\s*(?:,\s*)?(?:Book\s+|Bk\.?\s+|B\.?\s+)?(?:[IVX]+|\d+)\s*[.,:]\s*(?:(?:Prop\.?|Pr\.?|Def\.?|Post\.?|Ax\.?|C\.\s*N\.?)\s*)?\d+\b"
+    r"|\b(?:Euclid(?:'s)?|Euc\.|Elements|Elem\.)\s*,?\s*(?:Prop\.?|Pr\.?)\s*[IVX]+\.\s*\d+\b"
+    r"|\(\s*(?:B\.|Bk\.|Book)\s*(?:[IVX]+|\d+)\.?\s*(?:pr\.|prop\.|def\.|post\.|ax\.)\s*\d+\.?\s*\)"
+    r"|\(\s*(?:post|def|ax|c\.n)\.\s*\d+\.?\s*\)"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def _is_historical_printed_toc(rel: str, meta: dict[str, str]) -> bool:
+    """Return True when `rel` represents an authentic historical printed Table of Contents from the book."""
+    low = rel.lower()
+    if any(tok in low for tok in ("/contents/", "/table_of_contents/", "/toc/", "contents.rst")):
+        return True
+    if meta.get("type", "").strip().lower() in ("contents", "toc", "printed_toc"):
+        return True
+    return str(meta.get("historical_toc", "")).strip().lower() in ("true", "yes", "1")
+
+
+def _has_contrived_toc_alongside_collection(rel: str, text: str, meta: dict[str, str]) -> bool:
+    """Detect manual contrived Tables of Contents duplicating `.. collection::` on the same page."""
+    if ".. collection::" not in text:
+        return False
+    if _is_historical_printed_toc(rel, meta):
+        return False
+    if rel.rsplit("/", 1)[-1] in ("notes.rst", "commentary.rst", "summary.rst"):
+        return False
+    if "toc-outline" in text or _CONTRIVED_OUTLINE_RE.search(text):
+        return True
+
+    # Count bullet items linking to non-apparatus targets
+    non_apparatus_links = 0
+    for m in _BULLET_LINK_RE.finditer(text):
+        inner = m.group(1)
+        m_tgt = re.search(r"<([^>]+)>", inner)
+        tgt = (m_tgt.group(1) if m_tgt else inner).strip().strip("/").lower()
+        base = tgt.removesuffix("/index").rsplit("/", 1)[-1]
+        if base not in _APPARATUS_LINK_TARGETS and not tgt.startswith(("bibliography/", "sources/", "concordance/", "people/", "glossary/")):
+            non_apparatus_links += 1
+    if non_apparatus_links >= 4:
+        return True
+
+    return ".. list-table::" in text and len(re.findall(r":doc:`", text)) >= 4
+
+
+def _find_unlinked_euclid_refs(text: str) -> list[str]:
+    """Return plain-text Euclid references in `text` not already inside an RST role or directive."""
+    cleaned = _INLINE_ROLE_OR_CODE_RE.sub(" ", text)
+    # Strip frontmatter field-list lines and RST underlines
+    body_lines = [
+        ln for ln in cleaned.splitlines()
+        if not ln.lstrip().startswith(":")
+    ]
+    body = "\n".join(body_lines)
+    return [m.group(0).strip() for m in _UNLINKED_EUCLID_RE.finditer(body)]
 
 
 def _extract_track_folios(text: str) -> tuple[set[str], set[str]]:
@@ -88,6 +176,7 @@ class BookAuditReport:
     legacy_track_filenames: list[str] = field(default_factory=list)
     nested_book_titles: list[str] = field(default_factory=list)
     duplicate_collection_toctree: list[str] = field(default_factory=list)
+    contrived_toc_alongside_collection: list[str] = field(default_factory=list)
     duplicated_apparatus: list[str] = field(default_factory=list)
     redundant_track_lists_in_body: list[str] = field(default_factory=list)
     split_words_across_folios: list[str] = field(default_factory=list)
@@ -95,6 +184,8 @@ class BookAuditReport:
     non_book_embeds_in_tracks: list[str] = field(default_factory=list)
     missing_summaries: list[str] = field(default_factory=list)
     folio_layer_gaps: list[dict[str, Any]] = field(default_factory=list)
+    unlinked_euclid_refs: list[dict[str, Any]] = field(default_factory=list)
+    missing_card_excerpts: list[str] = field(default_factory=list)
 
     @property
     def issue_count(self) -> int:
@@ -103,6 +194,7 @@ class BookAuditReport:
             + len(self.legacy_track_filenames)
             + len(self.nested_book_titles)
             + len(self.duplicate_collection_toctree)
+            + len(self.contrived_toc_alongside_collection)
             + len(self.duplicated_apparatus)
             + len(self.redundant_track_lists_in_body)
             + len(self.split_words_across_folios)
@@ -114,10 +206,15 @@ class BookAuditReport:
     def advisory_count(self) -> int:
         return len(self.missing_summaries) + len(self.folio_layer_gaps)
 
+    @property
+    def unlinked_euclid_ref_total(self) -> int:
+        return sum(int(item.get("count", 0)) for item in self.unlinked_euclid_refs)
+
     def to_dict(self) -> dict[str, Any]:
         payload = asdict(self)
         payload["issue_count"] = self.issue_count
         payload["advisory_count"] = self.advisory_count
+        payload["unlinked_euclid_ref_total"] = self.unlinked_euclid_ref_total
         return payload
 
 
@@ -178,10 +275,26 @@ def audit_repo_books(repo_root: Path) -> BookAuditReport:
             toc_matches = [
                 m
                 for m in re.findall(r"^\s+([\w.-]+/index)\s*$", text, re.MULTILINE)
-                if m not in {"people/index", "sources/index", "about/index", "log/index", "modules/index"}
+                if m not in {"people/index", "sources/index", "bibliography/index", "concordance/index", "about/index", "log/index", "modules/index"}
             ]
             if toc_matches and ":docs:" not in text:
                 report.duplicate_collection_toctree.append(rel_no_ext)
+
+        # Contrived manual TOC duplicating .. collection:: (exempting authentic printed historical TOCs)
+        if _has_contrived_toc_alongside_collection(rel, text, meta):
+            report.contrived_toc_alongside_collection.append(rel_no_ext)
+
+        # Plain-text Euclid references that should use canonical InterSphinx links to geometor/euclid
+        if repo_root.name != "euclid":
+            euclid_hits = _find_unlinked_euclid_refs(text)
+            if euclid_hits:
+                report.unlinked_euclid_refs.append(
+                    {
+                        "doc": rel_no_ext,
+                        "count": len(euclid_hits),
+                        "examples": euclid_hits[:3],
+                    }
+                )
 
         # Manual "Parallel Reading Tracks" heading duplicating header track switcher
         if re.search(r"^Parallel Reading Tracks\s*$", text, re.MULTILINE):
@@ -232,6 +345,17 @@ def audit_repo_books(repo_root: Path) -> BookAuditReport:
 
             # Check EN vs. original-language folio provenance parity on leaf folders
             idx_text = idx_path.read_text(encoding="utf-8", errors="ignore")
+            idx_meta = _peek_meta(idx_text)
+            has_curated_excerpt = (
+                any(
+                    idx_meta.get(k)
+                    for k in ("excerpt", "description", "card_description", "summary")
+                )
+                or ".. enunciation::" in idx_text
+                or ".. summary::" in idx_text
+            )
+            if not has_curated_excerpt:
+                report.missing_card_excerpts.append(node_rel)
             en_editions, en_folios = _extract_track_folios(idx_text)
             for lang_fn in _LANG_TRACK_FILES:
                 lang_path = node_dir / lang_fn

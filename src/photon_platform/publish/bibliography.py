@@ -496,7 +496,12 @@ def _infer_backlink_kind_and_slug(docname: str, meta: dict[str, Any], card: Card
 
     if entity_type == "person" or "/people/" in f"/{docname}":
         return "person", _slugify(stem)
-    if entity_type in ("reference", "source", "source_record", "book", "book_record") or "/bibliography/" in f"/{docname}":
+    if (
+        entity_type in ("reference", "source", "source_record", "concordance", "book", "book_record")
+        or "/bibliography/" in f"/{docname}"
+        or "/sources/" in f"/{docname}"
+        or "/concordance/" in f"/{docname}"
+    ):
         return "cite", _slugify(stem)
     if entity_type == "term" or "/glossary/" in f"/{docname}":
         return "term", _slugify(stem)
@@ -722,7 +727,7 @@ def emit_bibliography_bib(app: Any, exception: Exception | None) -> None:
     bib_cards = [
         c
         for c in cards.values()
-        if c.type in ("reference", "book", "book_record", "source", "source_record")
+        if c.type in ("reference", "book", "book_record", "source", "source_record", "concordance")
     ]
     if not bib_cards:
         return

@@ -300,13 +300,22 @@ def _resolve_apparatus_link(
         return href, occ_id, title_text
 
     target_doc = None
-    record_dirs = {"person": "people", "cite": "bibliography", "term": "glossary"}
-    rec_dir = record_dirs.get(role_type)
-    if rec_dir:
-        if first_seg and f"{first_seg}/{rec_dir}/{slug}" in found_docs:
-            target_doc = f"{first_seg}/{rec_dir}/{slug}"
-        elif f"{rec_dir}/{slug}" in found_docs:
-            target_doc = f"{rec_dir}/{slug}"
+    record_dirs = {
+        "person": ("people",),
+        "cite": ("bibliography", "sources", "concordance"),
+        "term": ("glossary",),
+    }
+    rec_dirs = record_dirs.get(role_type, ())
+    matched_rec_dir = None
+    for rdir in rec_dirs:
+        if first_seg and f"{first_seg}/{rdir}/{slug}" in found_docs:
+            target_doc = f"{first_seg}/{rdir}/{slug}"
+            matched_rec_dir = rdir
+            break
+        if f"{rdir}/{slug}" in found_docs:
+            target_doc = f"{rdir}/{slug}"
+            matched_rec_dir = rdir
+            break
     if target_doc is None:
         if first_seg and f"{first_seg}/{base_doc}" in found_docs:
             target_doc = f"{first_seg}/{base_doc}"
@@ -323,7 +332,7 @@ def _resolve_apparatus_link(
             rel_uri = builder.get_relative_uri(current_docname, target_doc)
             # Standalone per-entity record pages link directly to the page (no redundant fragment needed
             # unless it's a monolithic bibliography/persons/glossary page)
-            if rec_dir and target_doc.endswith(f"/{slug}"):
+            if matched_rec_dir and target_doc.endswith(f"/{slug}"):
                 href = rel_uri
             else:
                 href = f"{rel_uri}#{anchor_prefix}-{slug}"

@@ -32,6 +32,32 @@ VALID_BOOKS = {
 }
 
 
+_ARABIC_TO_ROMAN = {
+    "1": "I",
+    "2": "II",
+    "3": "III",
+    "4": "IV",
+    "5": "V",
+    "6": "VI",
+    "7": "VII",
+    "8": "VIII",
+    "9": "IX",
+    "10": "X",
+    "11": "XI",
+    "12": "XII",
+    "13": "XIII",
+    "14": "XIV",
+    "15": "XV",
+}
+
+
+def _normalize_book_numeral(raw: str) -> str | None:
+    tok = (raw or "").strip().upper()
+    if tok in VALID_BOOKS:
+        return tok
+    return _ARABIC_TO_ROMAN.get(tok)
+
+
 def _get_current_book(env: Any) -> str | None:
     """Infer current Euclid book Roman numeral from Sphinx BuildEnvironment."""
     if not env:
@@ -40,10 +66,10 @@ def _get_current_book(env: Any) -> str | None:
     if hasattr(env, "metadata") and docname in env.metadata:
         bk = env.metadata[docname].get("book")
         if bk:
-            return str(bk).strip().upper()
-    m = re.search(r"(?:^|/)book_([ivxlcdm]+)(?:/|$)", docname, re.IGNORECASE)
+            return _normalize_book_numeral(str(bk)) or str(bk).strip().upper()
+    m = re.search(r"(?:^|/)book[-_]([ivxlcdm]+|\d+)(?:/|$)", docname, re.IGNORECASE)
     if m:
-        return m.group(1).upper()
+        return _normalize_book_numeral(m.group(1))
     return None
 
 
@@ -52,7 +78,7 @@ def infer_justification_target(
 ) -> str | None:
     """Infer canonical target ID(s) from justification display text when <target> is omitted."""
     s = (display or "").strip()
-    if s.startswith("[") and s.endswith("]"):
+    if (s.startswith("[") and s.endswith("]")) or (s.startswith("(") and s.endswith(")")):
         s = s[1:-1].strip()
     if not s or re.match(
         r"^(?:Q\.\s*\$?E\$?\.|[*]?id[*]?\.|above|from above|Part\s+\d|First part|Prop\.\s*D|Simson|Pappus|\(\d+\))",
@@ -64,6 +90,15 @@ def infer_justification_target(
     g_matches = re.findall(r"\bG\.(\d+)\b", s, re.IGNORECASE)
     if g_matches:
         return ", ".join(dict.fromkeys(f"G.{num}" for num in g_matches))
+
+    # Euclid Data propositions: "Data 1", "Euclid Data 12", "D.12"
+    m_data = re.match(
+        r"^(?:(?:Euclid(?:'s)?|Euc\.)\s+)?(?:Data|D\.)\s*(?:Prop\.?\s*)?(\d+)\.?$",
+        s,
+        re.IGNORECASE,
+    )
+    if m_data:
+        return f"D.{m_data.group(1)}"
 
     m_deff = re.search(
         r"\b([IVXLCDM]+)\.\s*Deff?\.\s*(III|II)(?:\.\s*(\d+))?",
@@ -77,19 +112,45 @@ def infer_justification_target(
         return f"{bk}.def.{sub}.{num}" if num else f"{bk}.def.{sub}"
 
     bk_default = (current_book or "I").upper()
-    m_post = re.match(r"^Post\.\s*(\d+)\.?$", s, re.IGNORECASE)
+    m_post = re.match(r"^(?:I\.\s*)?(?:Post\.?|Postulate)\s*(\d+)\.?$", s, re.IGNORECASE)
     if m_post:
         return f"I.post.{m_post.group(1)}"
-    m_cn = re.match(r"^C\.\s*N\.\s*(\d+)\.?$", s, re.IGNORECASE)
+    m_cn = re.match(
+        r"^(?:I\.\s*)?(?:C\.\s*N\.?|Ax\.?|Axiom|Common\s+Notion)\s*(\d+)\.?$",
+        s,
+        re.IGNORECASE,
+    )
     if m_cn:
         return f"I.cn.{m_cn.group(1)}"
-    m_def_bare = re.match(r"^Def\.\s*(\d+)\.?$", s, re.IGNORECASE)
+    m_def_bare = re.match(r"^(?:Def\.?|Definition)\s*(\d+)\.?$", s, re.IGNORECASE)
     if m_def_bare:
         return f"{bk_default}.def.{m_def_bare.group(1)}"
+    m_pr_bare = re.match(r"^(?:Pr\.?|Prop\.?|Proposition)\s*(\d+)(?:\s*,?\s*cor\.?)?\.?$", s, re.IGNORECASE)
+    if m_pr_bare:
+        return f"{bk_default}.{m_pr_bare.group(1)}"
+
+    # Historical Book + item forms: "B. 1. pr. 47.", "Book V, Def. 5", "Bk. I, Post. 3", "Book 1, Ax. 1"
+    m_book_item = re.search(
+        r"\b(?:Book|Bk\.?|B\.)\s*([IVXLCDM]+|\d+)\s*[.,:]?\s*"
+        r"(?:(Def\.?|Definition)|(Post\.?|Postulate)|(Ax\.?|Axiom|C\.\s*N\.?)|(Pr\.?|Prop\.?|Proposition))\s*(\d+)\b",
+        s,
+        re.IGNORECASE,
+    )
+    if m_book_item:
+        bk = _normalize_book_numeral(m_book_item.group(1))
+        if bk:
+            num = m_book_item.group(6)
+            if m_book_item.group(2):
+                return f"{bk}.def.{num}"
+            if m_book_item.group(3):
+                return f"I.post.{num}"
+            if m_book_item.group(4):
+                return f"I.cn.{num}"
+            return f"{bk}.{num}"
 
     results: list[str] = []
     pat = re.compile(
-        r"\b([IVXLCDM]+)\.\s*(?:(Def\.?)\s*(\d+)|(\d+)(?:\s*(?:,|and|or)\s*(\d+))?)",
+        r"\b([IVXLCDM]+)\s*[.,]\s*(?:(Def\.?)\s*(\d+)|(Post\.?)\s*(\d+)|(C\.\s*N\.?|Ax\.?)\s*(\d+)|(?:(?:Prop\.?|Pr\.?)\s*)?(\d+)(?:\s*(?:,|and|or)\s*(\d+))?)",
         re.IGNORECASE,
     )
     for m in pat.finditer(s):
@@ -98,10 +159,14 @@ def infer_justification_target(
             continue
         if m.group(2):
             results.append(f"{bk}.def.{m.group(3)}")
+        elif m.group(4):
+            results.append(f"I.post.{m.group(5)}")
+        elif m.group(6):
+            results.append(f"I.cn.{m.group(7)}")
         else:
-            results.append(f"{bk}.{m.group(4)}")
-            if m.group(5):
-                results.append(f"{bk}.{m.group(5)}")
+            results.append(f"{bk}.{m.group(8)}")
+            if m.group(9):
+                results.append(f"{bk}.{m.group(9)}")
     if results:
         return ", ".join(dict.fromkeys(results))
     return None
@@ -170,7 +235,16 @@ def _resolve_justification_href(translator: Any, target: str) -> str | None:
 
     candidates = [t.strip() for t in target.split(",") if t.strip()]
     for cand in candidates:
-        key = cand.lower()
+        explicit_inv: str | None = None
+        bare_cand = cand
+        if ":" in cand:
+            pref, rest = cand.split(":", 1)
+            pref_low = pref.strip().lower()
+            if pref_low in named_invs or pref_low in ("euclid", "elements"):
+                explicit_inv = pref_low
+                bare_cand = rest.strip()
+
+        key = bare_cand.lower()
         search_keys = [key]
         if key.startswith("viii.def."):
             search_keys.append("vii." + key[5:])
@@ -181,7 +255,31 @@ def _resolve_justification_href(translator: Any, target: str) -> str | None:
             if prefix.startswith("viii.def"):
                 search_keys.append("vii." + prefix[5:])
 
-        # 1. Resolve against local std domain labels first
+        def _lookup_in_invs(invs: list[dict[str, Any]]) -> str | None:
+            for sk in search_keys:
+                for inv in invs:
+                    std_labels = inv.get("std:label", {})
+                    if not isinstance(std_labels, dict):
+                        continue
+                    inv_item = std_labels.get(sk)
+                    if inv_item is None:
+                        for k_inv, v_inv in std_labels.items():
+                            if k_inv.lower() == sk:
+                                inv_item = v_inv
+                                break
+                    if inv_item is not None:
+                        uri = getattr(inv_item, "uri", None)
+                        if uri:
+                            return str(uri)
+            return None
+
+        # 0. Explicit inventory prefix (e.g., `euclid:I.47`) resolves directly in that inventory first
+        if explicit_inv and explicit_inv in named_invs and isinstance(named_invs[explicit_inv], dict):
+            explicit_uri = _lookup_in_invs([named_invs[explicit_inv]])
+            if explicit_uri:
+                return explicit_uri
+
+        # 1. Resolve against local std domain labels
         for sk in search_keys:
             target_docname: str | None = None
             label_id: str | None = None
@@ -197,21 +295,9 @@ def _resolve_justification_href(translator: Any, target: str) -> str | None:
                     continue
 
         # 2. Fallback: resolve against intersphinx inventories (e.g., geometor/euclid or geometor/elements)
-        for sk in search_keys:
-            for inv in inv_search_list:
-                std_labels = inv.get("std:label", {})
-                if not isinstance(std_labels, dict):
-                    continue
-                inv_item = std_labels.get(sk)
-                if inv_item is None:
-                    for k_inv, v_inv in std_labels.items():
-                        if k_inv.lower() == sk:
-                            inv_item = v_inv
-                            break
-                if inv_item is not None:
-                    uri = getattr(inv_item, "uri", None)
-                    if uri:
-                        return str(uri)
+        inv_uri = _lookup_in_invs(inv_search_list)
+        if inv_uri:
+            return inv_uri
     return None
 
 
@@ -284,7 +370,12 @@ def _lookup_single_enunciation(
     env: Any, book_slug: str, cand: str, max_chars: int = 180
 ) -> str | None:
     """Look up a single canonical Euclid ID in the enunciations registry or Sphinx metadata."""
-    key = (cand or "").strip().lower()
+    raw = (cand or "").strip()
+    if ":" in raw:
+        pref, rest = raw.split(":", 1)
+        if pref.strip().lower() in ("euclid", "elements"):
+            raw = rest.strip()
+    key = raw.lower()
     if not key:
         return None
     registry = _load_book_enunciations(env, book_slug or "heath")
@@ -296,7 +387,7 @@ def _lookup_single_enunciation(
         if sk in registry:
             canon_id, text = registry[sk]
             short_text = truncate_enunciation(text, max_chars=max_chars)
-            return f"{cand.strip()}: {short_text}"
+            return f"{canon_id}: {short_text}"
 
     # Fallback: check Sphinx metadata if dynamically populated during build
     if env is not None and hasattr(env, "metadata"):
@@ -304,7 +395,7 @@ def _lookup_single_enunciation(
             cid = str(meta.get("canonical_id", "")).strip()
             excerpt = str(meta.get("excerpt", "")).strip()
             if cid and excerpt and cid.lower() in search_keys:
-                return f"{cand.strip()}: {truncate_enunciation(excerpt, max_chars=max_chars)}"
+                return f"{cid}: {truncate_enunciation(excerpt, max_chars=max_chars)}"
     return None
 
 

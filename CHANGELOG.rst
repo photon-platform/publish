@@ -2,6 +2,16 @@ changelog
 =========
 
 
+0.11.0
+======
+*2026-12-01*
+
+- feat(roles,bibliography,cards,collection): Support the 3-way scholarly apparatus split (``bibliography/``, ``sources/``, ``concordance/``) end-to-end across ``:cite:`` resolution, bidirectional ``.. backlinks::``, ``bibliography.bib`` export, ``.. collection::`` book discovery, and ``book_audit._INFRA_DIRS`` (clearing false-positive ``legacy_track_filenames`` on apparatus records).
+- feat(elements): Enhance canonical ``geometor/euclid`` InterSphinx resolution in ``directives/elements.py``: support explicit ``euclid:`` / ``elements:`` prefixes in ``:just:`` (bypassing local label collisions), canonical-cased enunciation tooltips, hyphenated ``book-<roman>`` paths, and historical citation parsing (``(B. 1. pr. 47.)``, ``(post. 1.)``, ``(def. 15.)``, ``(ax. 1.)``, ``Euclid I.47``, ``Book V, Def. 5``, ``Data 12``).
+- feat(book-audit,cli): Add ``contrived_toc_alongside_collection`` strict compliance check (flagging ``.toc-outline``, manual outline sections, and bullet/list-table TOCs duplicating ``.. collection::``, while exempting authentic historical printed ``Contents`` pages) plus ``unlinked_euclid_refs`` and ``missing_card_excerpts`` diagnostic metrics in ``publish audit-book``.
+- docs(scriptorium-codex): Codify primary paper scans & original graphics for post-Renaissance books, GEOMETOR semantic English translation on ``index.rst`` (with historical translations on companion tracks), collection-first navigation, and canonical Euclid InterSphinx linking in ``skills/scriptorium-codex/SKILL.md``.
+
+
 0.10.4
 ======
 *2026-11-30*
