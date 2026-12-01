@@ -234,13 +234,16 @@ def audit_book_cmd(repo, strict, as_json):
         f"legacy_filenames={len(report.legacy_track_filenames)} | "
         f"nested_book_titles={len(report.nested_book_titles)} | "
         f"dup_coll_toc={len(report.duplicate_collection_toctree)} | "
+        f"contrived_toc={len(report.contrived_toc_alongside_collection)} | "
         f"dup_apparatus={len(report.duplicated_apparatus)} | "
         f"body_track_lists={len(report.redundant_track_lists_in_body)} | "
         f"split_folio_words={len(report.split_words_across_folios)} | "
         f"folio_parity={len(report.track_folio_parity_mismatches)} | "
         f"non_book_embeds={len(report.non_book_embeds_in_tracks)} | "
         f"missing_summaries={len(report.missing_summaries)} | "
-        f"folio_layer_gaps={len(report.folio_layer_gaps)}"
+        f"folio_layer_gaps={len(report.folio_layer_gaps)} | "
+        f"unlinked_euclid={report.unlinked_euclid_ref_total} | "
+        f"missing_excerpts={len(report.missing_card_excerpts)}"
     )
     for item in report.non_english_first_tracks[:5]:
         click.echo(f"  ! non-English-first track -> {item['doc']}: {item['tracks']}")
@@ -250,6 +253,8 @@ def audit_book_cmd(repo, strict, as_json):
         click.echo(f"  ! duplicated apparatus    -> {doc}")
     for doc in report.duplicate_collection_toctree[:5]:
         click.echo(f"  ! collection+toctree dup  -> {doc}")
+    for doc in report.contrived_toc_alongside_collection[:5]:
+        click.echo(f"  ! contrived TOC w/ coll   -> {doc}")
     for doc in report.redundant_track_lists_in_body[:5]:
         click.echo(f"  ! body track list         -> {doc}")
     for doc in report.split_words_across_folios[:5]:

@@ -336,7 +336,7 @@ class CollectionDirective(SphinxDirective):
             if collection_type == 'book':
                 _non_book_dirs = {
                     'about', 'usage', 'log', 'demos', 'modules', 'todos',
-                    'people', 'sources', 'bibliography', 'glossary', 'refs',
+                    'people', 'sources', 'bibliography', 'concordance', 'glossary', 'refs',
                 }
                 def _is_book_root(d: str) -> bool:
                     if not d.endswith('/index') or d.count('/') != 1:
@@ -553,7 +553,7 @@ def process_collections(app: Any, doctree: nodes.document, fromdocname: str) -> 
             if '/' in fromdocname:
                 parts = fromdocname.split('/')
                 # Scope to book root if inside `<book>/people/index` or `<book>/bibliography/index`
-                if len(parts) >= 2 and parts[0] not in ('people', 'bibliography', 'sources', 'glossary'):
+                if len(parts) >= 2 and parts[0] not in ('people', 'bibliography', 'sources', 'concordance', 'glossary'):
                     scope_prefix = parts[0] + '/'
 
             cited_keys: list[str] = []

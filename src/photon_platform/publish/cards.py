@@ -817,6 +817,7 @@ def resolve_document_card(
         "people",
         "sources",
         "bibliography",
+        "concordance",
         "glossary",
         "refs",
     }
