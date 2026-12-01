@@ -56,6 +56,9 @@ Functions
    photon_platform.publish.folio_assemble.sync_unit_graphics
    photon_platform.publish.folio_assemble.render_provenance_table
    photon_platform.publish.folio_assemble.audit_edition_structure
+   photon_platform.publish.folio_assemble.render_collection_container_rst
+   photon_platform.publish.folio_assemble.sync_collection_containers
+   photon_platform.publish.folio_assemble.assemble_collection_containers
    photon_platform.publish.folio_assemble.discover_repo_assembler
    photon_platform.publish.folio_assemble.discover_resource_editions
    photon_platform.publish.folio_assemble.assemble_repo
@@ -345,6 +348,26 @@ Module Contents
 .. py:function:: audit_edition_structure(edition_dir: pathlib.Path) -> dict[str, Any]
 
    Audit scan coverage, ``structure_map.json`` completeness, folio transcriptions, notes, and graphics.
+
+
+.. py:function:: render_collection_container_rst(spec: dict[str, Any]) -> str
+
+   Render a canonical Book Codex ``.. collection::`` container page from a declarative spec.
+
+   Generates clean frontmatter, optional Sphinx anchors, heading, rubric, title-page metadata,
+   epigraph, introductory prose, and a ``.. collection::`` directive (never a contrived manual
+   bullet TOC). Driven directly from ``structure_map.json["collections"]`` or an assembler's
+   declarative container registry so collection building is always part of source assembly.
+
+
+.. py:function:: sync_collection_containers(book_docsrc_dir: pathlib.Path, containers: list[dict[str, Any]], *, write: bool = True) -> list[dict[str, Any]]
+
+   Deterministically generate/check all ``.. collection::`` container ``index.rst`` pages.
+
+
+.. py:function:: assemble_collection_containers(edition_dir: pathlib.Path, book_docsrc_dir: pathlib.Path, *, write: bool = True) -> list[dict[str, Any]]
+
+   Read ``collections`` (or ``containers``) from ``structure_map.json`` and sync container pages.
 
 
 .. py:function:: discover_repo_assembler(repo_root: pathlib.Path) -> pathlib.Path | None

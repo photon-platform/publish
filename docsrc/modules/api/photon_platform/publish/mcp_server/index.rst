@@ -45,14 +45,14 @@ Functions
 Module Contents
 ---------------
 
-.. py:function:: publish_build(repo: str, clean: bool = False, jobs: int | None = None) -> dict[str, Any]
+.. py:function:: publish_build(repo: str, clean: bool = False, jobs: int | None = None, assemble: bool = True) -> dict[str, Any]
 
-   Build Sphinx HTML documentation for ``repo`` (incremental by default).
+   Assemble Book Codex sources & collections (when registered) and build Sphinx HTML for ``repo``.
 
 
-.. py:function:: publish_build_batch(repos: list[str], clean: bool = False, jobs: int | None = None) -> dict[str, Any]
+.. py:function:: publish_build_batch(repos: list[str], clean: bool = False, jobs: int | None = None, assemble: bool = True) -> dict[str, Any]
 
-   Build Sphinx HTML documentation across multiple repositories in a warm process.
+   Assemble and build Sphinx HTML documentation across multiple repositories in a warm process.
 
 
 .. py:function:: publish_clean(repo: str) -> dict[str, Any]

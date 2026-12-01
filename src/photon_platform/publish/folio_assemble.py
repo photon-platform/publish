@@ -963,6 +963,248 @@ def audit_edition_structure(edition_dir: Path) -> dict[str, Any]:
     }
 
 
+_CONTAINER_META_ORDER: tuple[str, ...] = (
+    "layout",
+    "type",
+    "navigation",
+    "order",
+    "nav_title",
+    "breadcrumb_title",
+    "title",
+    "book_title",
+    "book_subtitle",
+    "author",
+    "series",
+    "publisher",
+    "location",
+    "year",
+    "year_label",
+    "edition_year",
+    "languages",
+    "tracks",
+    "folios",
+    "folio",
+    "page",
+    "kicker",
+    "description",
+    "excerpt",
+    "card_image",
+    "featured_image",
+    "media_style",
+    "featured",
+)
+
+
+def render_collection_container_rst(spec: dict[str, Any]) -> str:
+    """Render a canonical Book Codex ``.. collection::`` container page from a declarative spec.
+
+    Generates clean frontmatter, optional Sphinx anchors, heading, rubric, title-page metadata,
+    epigraph, introductory prose, and a ``.. collection::`` directive (never a contrived manual
+    bullet TOC). Driven directly from ``structure_map.json["collections"]`` or an assembler's
+    declarative container registry so collection building is always part of source assembly.
+    """
+    title = str(spec.get("title") or "").strip()
+    if not title:
+        raise ValueError("Collection container spec requires a non-empty 'title'")
+
+    # Merge explicit `meta` dict with recognized top-level frontmatter fields
+    meta: dict[str, Any] = {}
+    raw_meta = spec.get("meta")
+    if isinstance(raw_meta, dict):
+        meta.update(raw_meta)
+    for k in _CONTAINER_META_ORDER:
+        if k in spec and k not in meta and spec[k] not in (None, ""):
+            meta[k] = spec[k]
+    meta.setdefault("layout", "book")
+
+    lines: list[str] = []
+    emitted: set[str] = set()
+    for k in _CONTAINER_META_ORDER:
+        val = meta.get(k)
+        if val not in (None, ""):
+            lines.append(f":{k}: {str(val).strip()}")
+            emitted.add(k)
+    for k, val in meta.items():
+        if k not in emitted and val not in (None, ""):
+            lines.append(f":{k}: {str(val).strip()}")
+
+    lines.append("")
+
+    anchors = spec.get("anchors") or []
+    if isinstance(anchors, str):
+        anchors = [anchors]
+    for anc in anchors:
+        clean_anc = str(anc).strip().lstrip("_").rstrip(":")
+        if clean_anc:
+            lines.append(f".. _{clean_anc}:")
+    if anchors:
+        lines.append("")
+
+    lines.append(title)
+    lines.append("=" * len(title))
+    lines.append("")
+
+    rubric = str(spec.get("rubric") or "").strip()
+    if rubric:
+        lines.append(f".. rubric:: {rubric}")
+        lines.append("")
+
+    tp_lines = spec.get("title_page_lines") or []
+    if tp_lines:
+        lines.append(".. container:: title-page")
+        lines.append("")
+        for tp in tp_lines:
+            tp_str = str(tp).strip()
+            if tp_str:
+                prefix = "" if tp_str.startswith("| ") else "| "
+                lines.append(f"   {prefix}{tp_str}")
+        lines.append("")
+
+    epigraph = spec.get("epigraph")
+    if isinstance(epigraph, dict):
+        quote_lines = epigraph.get("quotes") or (
+            [epigraph["quote"]] if epigraph.get("quote") else []
+        )
+        attribution = str(epigraph.get("attribution") or "").strip()
+        if quote_lines or attribution:
+            lines.append(".. epigraph::")
+            lines.append("")
+            for ql in quote_lines:
+                for sub in str(ql).splitlines():
+                    lines.append(f"   {sub}" if sub.strip() else "")
+                lines.append("")
+            if attribution:
+                lines.append(f"   — {attribution.lstrip('—- ')}")
+                lines.append("")
+    elif isinstance(epigraph, (list, tuple)) and epigraph:
+        lines.append(".. epigraph::")
+        lines.append("")
+        for el in epigraph:
+            lines.append(f"   {el}" if str(el).strip() else "")
+        lines.append("")
+
+    intro = spec.get("intro")
+    if isinstance(intro, str) and intro.strip():
+        lines.append(intro.strip())
+        lines.append("")
+    elif isinstance(intro, (list, tuple)):
+        for para in intro:
+            p_str = str(para).strip()
+            if p_str:
+                lines.append(p_str)
+                lines.append("")
+
+    if spec.get("separator_before_collection", bool(tp_lines or epigraph)):
+        lines.append("----")
+        lines.append("")
+
+    coll_heading = str(spec.get("collection_heading") or "").strip()
+    if coll_heading:
+        lines.append(coll_heading)
+        lines.append("-" * len(coll_heading))
+        lines.append("")
+
+    coll_opts = spec.get("collection")
+    if coll_opts is None:
+        coll_opts = {"sort": "order"}
+    if isinstance(coll_opts, dict):
+        lines.append(".. collection::")
+        for opt_k, opt_v in coll_opts.items():
+            if opt_k == "docs" and isinstance(opt_v, (list, tuple)):
+                lines.append(f"   :docs: {', '.join(str(x) for x in opt_v)}")
+            elif isinstance(opt_v, bool):
+                if opt_v:
+                    lines.append(f"   :{opt_k}:")
+            elif opt_v not in (None, ""):
+                lines.append(f"   :{opt_k}: {opt_v}")
+        lines.append("")
+
+    for extra in spec.get("extra_blocks") or []:
+        ex_str = str(extra).strip()
+        if ex_str:
+            lines.append(ex_str)
+            lines.append("")
+
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def sync_collection_containers(
+    book_docsrc_dir: Path,
+    containers: list[dict[str, Any]],
+    *,
+    write: bool = True,
+) -> list[dict[str, Any]]:
+    """Deterministically generate/check all ``.. collection::`` container ``index.rst`` pages."""
+    results: list[dict[str, Any]] = []
+    for spec in containers:
+        rel_dir = str(spec.get("path") or "").strip().strip("/")
+        if rel_dir in ("", ".", "index"):
+            target_path = book_docsrc_dir / "index.rst"
+            rel_label = "index.rst"
+        elif rel_dir.endswith(".rst"):
+            target_path = book_docsrc_dir / rel_dir
+            rel_label = rel_dir
+        else:
+            target_path = book_docsrc_dir / rel_dir / "index.rst"
+            rel_label = f"{rel_dir}/index.rst"
+
+        rendered = render_collection_container_rst(spec)
+        existing = target_path.read_text(encoding="utf-8") if target_path.is_file() else None
+        changed = existing != rendered
+        written = False
+        if write and changed:
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            target_path.write_text(rendered, encoding="utf-8")
+            written = True
+        results.append(
+            {
+                "path": rel_label,
+                "target": str(target_path),
+                "changed": changed,
+                "written": written,
+            }
+        )
+    return results
+
+
+def assemble_collection_containers(
+    edition_dir: Path,
+    book_docsrc_dir: Path,
+    *,
+    write: bool = True,
+) -> list[dict[str, Any]]:
+    """Read ``collections`` (or ``containers``) from ``structure_map.json`` and sync container pages."""
+    smap = load_structure_map(edition_dir)
+    containers = smap.get("collections") or smap.get("containers") or []
+    if not isinstance(containers, list) or not containers:
+        return []
+    return sync_collection_containers(book_docsrc_dir, containers, write=write)
+
+
+def _sync_declarative_collections_if_present(
+    root: Path,
+    ed_slug: str,
+    ed_result: dict[str, Any],
+    *,
+    write: bool,
+) -> None:
+    """Sync ``structure_map.json["collections"]`` automatically if the repo assembler did not already."""
+    if "collections" in ed_result:
+        return
+    ed_dir = root / "resources" / ed_slug
+    if not ed_dir.is_dir():
+        return
+    smap = load_structure_map(ed_dir)
+    containers = smap.get("collections") or smap.get("containers")
+    if not isinstance(containers, list) or not containers:
+        return
+    book_rel = str(smap.get("book_docsrc") or ed_slug).strip().strip("/")
+    book_dir = root / "docsrc" / book_rel
+    synced = sync_collection_containers(book_dir, containers, write=write)
+    ed_result["collections"] = synced
+    ed_result["collections_count"] = len(synced)
+
+
 def _json_safe(value: Any) -> Any:
     """Recursively convert ``Path``/tuple/set values into JSON-serializable primitives."""
     if isinstance(value, Path):
@@ -1247,7 +1489,9 @@ def assemble_repo(
                 if notes_only and "write_la" in params:
                     kwargs["write_la"] = False
                 res = assemble_fn(ed_slug, **kwargs)
-                editions_out.append(_normalize_edition_result(res, ed_slug))
+                norm = _normalize_edition_result(res, ed_slug)
+                _sync_declarative_collections_if_present(root, ed_slug, norm, write=not check)
+                editions_out.append(norm)
         else:
             registered_slug = str(getattr(mod, "EDITION_SLUG", "") or "")
             if edition and registered_slug and edition != registered_slug:
@@ -1271,7 +1515,10 @@ def assemble_repo(
                 res = assemble_fn(repo_root=root, **kwargs)
             else:
                 res = assemble_fn(root, **kwargs)
-            editions_out.append(_normalize_edition_result(res, registered_slug or root.name))
+            eff_slug = registered_slug or root.name
+            norm = _normalize_edition_result(res, eff_slug)
+            _sync_declarative_collections_if_present(root, eff_slug, norm, write=not check)
+            editions_out.append(norm)
 
         all_ok = bool(editions_out) and all(
             bool(item.get("audit", {}).get("ok")) for item in editions_out

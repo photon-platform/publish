@@ -63,25 +63,27 @@ def publish_build(
     repo: str,
     clean: bool = False,
     jobs: int | None = None,
+    assemble: bool = True,
 ) -> dict[str, Any]:
-    """Build Sphinx HTML documentation for ``repo`` (incremental by default)."""
+    """Assemble Book Codex sources & collections (when registered) and build Sphinx HTML for ``repo``."""
     _reload_modified_publish_modules()
-    return publish.build(repo=repo, clean=clean, jobs=jobs, quiet=True)
+    return publish.build(repo=repo, clean=clean, jobs=jobs, quiet=True, assemble=assemble)
 
 
 def publish_build_batch(
     repos: list[str],
     clean: bool = False,
     jobs: int | None = None,
+    assemble: bool = True,
 ) -> dict[str, Any]:
-    """Build Sphinx HTML documentation across multiple repositories in a warm process."""
+    """Assemble and build Sphinx HTML documentation across multiple repositories in a warm process."""
     _reload_modified_publish_modules()
     t0 = time.perf_counter()
     results: list[dict[str, Any]] = []
     succeeded = 0
     failed = 0
     for r in repos:
-        res = publish.build(repo=r, clean=clean, jobs=jobs, quiet=True)
+        res = publish.build(repo=r, clean=clean, jobs=jobs, quiet=True, assemble=assemble)
         results.append(res)
         if res.get("ok"):
             succeeded += 1
@@ -198,6 +200,11 @@ TOOL_REGISTRY: dict[str, tuple[Callable[..., dict[str, Any]], dict[str, Any]]] =
                         "description": "Optional number of parallel Sphinx workers (default: min(cpu_count, 8)).",
                         "minimum": 1,
                     },
+                    "assemble": {
+                        "type": "boolean",
+                        "description": "Assemble Book Codex sources & collections from resources/ before Sphinx when registered (default: true).",
+                        "default": True,
+                    },
                 },
                 "required": ["repo"],
             },
@@ -207,8 +214,8 @@ TOOL_REGISTRY: dict[str, tuple[Callable[..., dict[str, Any]], dict[str, Any]]] =
         publish_build_batch,
         {
             "description": (
-                "Build Sphinx HTML documentation across a list of repository root paths in a "
-                "single warm Python process, returning compact per-repo timing and warning summaries."
+                "Assemble Book Codex sources & collections (when registered) and build Sphinx HTML "
+                "documentation across a list of repository root paths in a single warm Python process."
             ),
             "inputSchema": {
                 "type": "object",
@@ -227,6 +234,11 @@ TOOL_REGISTRY: dict[str, tuple[Callable[..., dict[str, Any]], dict[str, Any]]] =
                         "type": "integer",
                         "description": "Optional number of parallel Sphinx workers.",
                         "minimum": 1,
+                    },
+                    "assemble": {
+                        "type": "boolean",
+                        "description": "Assemble Book Codex sources & collections from resources/ before Sphinx (default: true).",
+                        "default": True,
                     },
                 },
                 "required": ["repos"],
