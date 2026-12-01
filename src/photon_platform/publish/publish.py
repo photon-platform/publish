@@ -180,8 +180,9 @@ def build(
     clean: bool = False,
     jobs: int | None = None,
     quiet: bool = False,
+    assemble: bool = True,
 ) -> dict[str, Any]:
-    """Build the Sphinx HTML documentation (incremental by default; full wipe when clean=True)."""
+    """Build the Sphinx HTML documentation, assembling Book Codex sources & collections from resources/ first when registered."""
     t0 = time.perf_counter()
     project_root = find_git_root(repo)
     if not project_root:
@@ -196,6 +197,66 @@ def build(
         if not quiet:
             click.echo(msg, err=True)
         return {"ok": False, "repo": project_root, "error": msg}
+
+    assembled_summary: dict[str, Any] | None = None
+    if assemble:
+        from pathlib import Path
+
+        from .folio_assemble import (
+            assemble_repo,
+            discover_repo_assembler,
+            discover_resource_editions,
+            load_structure_map,
+            sync_collection_containers,
+        )
+
+        root_path = Path(project_root)
+        assembler_path = discover_repo_assembler(root_path)
+        if assembler_path is not None:
+            if not quiet:
+                rel_asm = assembler_path.relative_to(root_path).as_posix()
+                click.echo(f"Assembling book sources & collections via {rel_asm}...")
+            assembled_summary = assemble_repo(root_path, check=False)
+            if assembled_summary.get("error"):
+                err_msg = f"Assembly failed before Sphinx build: {assembled_summary['error']}"
+                if not quiet:
+                    click.echo(err_msg, err=True)
+                return {
+                    "ok": False,
+                    "repo": project_root,
+                    "error": err_msg,
+                    "assembled": assembled_summary,
+                }
+            if not quiet:
+                for ed in assembled_summary.get("editions", []):
+                    ed_name = ed.get("edition", "")
+                    ucount = ed.get("units_count", len(ed.get("units", [])))
+                    ccount = ed.get("collections_count", len(ed.get("collections", [])))
+                    c_part = f", collections={ccount}" if ccount else ""
+                    click.echo(f"  [ASSEMBLED] {ed_name}: units={ucount}{c_part}")
+        else:
+            # Even without a custom assemble.py, sync any declarative structure_map.json collections
+            synced_editions: list[dict[str, Any]] = []
+            for ed_dir in discover_resource_editions(root_path):
+                smap = load_structure_map(ed_dir)
+                containers = smap.get("collections") or smap.get("containers")
+                if isinstance(containers, list) and containers:
+                    book_rel = str(smap.get("book_docsrc") or ed_dir.name).strip().strip("/")
+                    synced = sync_collection_containers(root_path / "docsrc" / book_rel, containers, write=True)
+                    synced_editions.append(
+                        {"edition": ed_dir.name, "collections_count": len(synced), "collections": synced}
+                    )
+                    if not quiet:
+                        click.echo(
+                            f"Assembled declarative collections for {ed_dir.name}: {len(synced)} containers"
+                        )
+            if synced_editions:
+                assembled_summary = {
+                    "ok": True,
+                    "repo": str(root_path),
+                    "mode": "collections_only",
+                    "editions": synced_editions,
+                }
 
     build_sass(force=clean, quiet=quiet)
 
@@ -255,7 +316,7 @@ def build(
     if not quiet:
         click.echo(f"Sphinx build completed in {elapsed:.2f}s ({len(raw_warnings)} warnings).")
 
-    return {
+    result: dict[str, Any] = {
         "ok": True,
         "repo": project_root,
         "mode": mode,
@@ -265,6 +326,9 @@ def build(
         "warnings_count": len(raw_warnings),
         "warnings": raw_warnings[:25],
     }
+    if assembled_summary is not None:
+        result["assembled"] = assembled_summary
+    return result
 
 
 def clean(repo: str | None = None, quiet: bool = False) -> dict[str, Any]:

@@ -47,9 +47,9 @@ Module Contents
    Compile SASS files for themes only when .scss sources are newer than compiled .css.
 
 
-.. py:function:: build(repo: str | None = None, clean: bool = False, jobs: int | None = None, quiet: bool = False) -> dict[str, Any]
+.. py:function:: build(repo: str | None = None, clean: bool = False, jobs: int | None = None, quiet: bool = False, assemble: bool = True) -> dict[str, Any]
 
-   Build the Sphinx HTML documentation (incremental by default; full wipe when clean=True).
+   Build the Sphinx HTML documentation, assembling Book Codex sources & collections from resources/ first when registered.
 
 
 .. py:function:: clean(repo: str | None = None, quiet: bool = False) -> dict[str, Any]

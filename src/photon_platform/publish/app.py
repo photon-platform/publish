@@ -14,13 +14,16 @@ def cli():
 @click.option('--repo', default=None, help='Path to target repository root (default: current directory).')
 @click.option('--clean', 'clean_build', is_flag=True, help='Wipe .doctrees and regenerate autoapi from scratch.')
 @click.option('-j', '--jobs', default=None, type=int, help='Number of parallel Sphinx workers (default: auto up to 8).')
+@click.option('--assemble/--no-assemble', default=True, help='Assemble Book Codex sources & collections from resources/ before Sphinx when registered (default: enabled).')
 @click.option('--json', 'as_json', is_flag=True, help='Emit compact JSON build summary.')
-def build(repo, clean_build, jobs, as_json):
-    """Builds the documentation (incremental by default; pass --clean for full rebuild)."""
+def build(repo, clean_build, jobs, assemble, as_json):
+    """Assembles Book Codex sources & collections (when registered) and builds the Sphinx site."""
     import json
-    res = publish.build(repo=repo, clean=clean_build, jobs=jobs, quiet=as_json)
+    res = publish.build(repo=repo, clean=clean_build, jobs=jobs, quiet=as_json, assemble=assemble)
     if as_json:
         click.echo(json.dumps(res, indent=2))
+    if not res.get("ok"):
+        raise SystemExit(1)
 
 
 @cli.command()

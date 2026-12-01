@@ -2,6 +2,15 @@ changelog
 =========
 
 
+0.12.0
+======
+*2026-12-01*
+
+- feat(publish,cli,mcp): Assemble every Book Codex from source on every ``publish build`` by default (``assemble=True``, CLI ``--assemble / --no-assemble``, MCP ``publish_build`` / ``publish_build_batch``), invoking ``assemble_repo()`` (or declarative ``structure_map.json["collections"]`` syncing) right before Sphinx so generated ``docsrc/`` pages can never drift from ``resources/``.
+- feat(folio-assemble): Add first-class declarative collection-container builders (``render_collection_container_rst``, ``sync_collection_containers``, ``assemble_collection_containers``) generating canonical Book Root and Chapter/Section ``.. collection::`` landing pages (with curated ``:excerpt:``, ``:card_image:``, ``:media_style:``, and zero contrived manual TOCs) directly from ``structure_map.json["collections"]`` on every assembly run.
+- docs(scriptorium-codex): Codify always-on source assembly and collection building as an integral step of every book's build pipeline.
+
+
 0.11.0
 ======
 *2026-12-01*
