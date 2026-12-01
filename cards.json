@@ -30,7 +30,7 @@
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
       "kicker": "PHOTON • publish",
-      "description": "feat(roles,bibliography,cards,collection): Support the 3-way scholarly apparatus split (bibliography/, sources/, concordance/) end-to-end across :cite: resolution, bidirectional .. backlinks::, bibliography.bib export, .. collection…",
+      "description": "feat(publish,cli,mcp): Assemble every Book Codex from source on every publish build by default (assemble=True, CLI --assemble / --no-assemble, MCP publish_build / publish_build_batch), invoking assemble_repo() (or declarative…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
