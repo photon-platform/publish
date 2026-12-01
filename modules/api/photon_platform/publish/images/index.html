@@ -129,14 +129,8 @@
         <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">¶</a></h2>
         <table class="autosummary longtable docutils align-default">
         <tbody>
-        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.images.visit_picture_caption_node" title="photon_platform.publish.images.visit_picture_caption_node"><code class="xref py py-obj docutils literal notranslate"><span class="pre">visit_picture_caption_node</span></code></a>(self, node) → None</p></td>
-        <td><p>Open <cite>&lt;figcaption&gt;</cite> for parsed caption inline nodes.</p></td>
-        </tr>
-        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.images.depart_picture_caption_node" title="photon_platform.publish.images.depart_picture_caption_node"><code class="xref py py-obj docutils literal notranslate"><span class="pre">depart_picture_caption_node</span></code></a>(self, node) → None</p></td>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.images.depart_picture_caption_node" title="photon_platform.publish.images.depart_picture_caption_node"><code class="xref py py-obj docutils literal notranslate"><span class="pre">depart_picture_caption_node</span></code></a>(self, node) → None</p></td>
         <td><p>Close <cite>&lt;/figcaption&gt;</cite> for parsed caption inline nodes.</p></td>
-        </tr>
-        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.images.visit_picture_node" title="photon_platform.publish.images.visit_picture_node"><code class="xref py py-obj docutils literal notranslate"><span class="pre">visit_picture_node</span></code></a>(self, node) → None</p></td>
-        <td><p>HTML visitor for picture_node.</p></td>
         </tr>
         <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.images.depart_picture_node" title="photon_platform.publish.images.depart_picture_node"><code class="xref py py-obj docutils literal notranslate"><span class="pre">depart_picture_node</span></code></a>(self, node) → None</p></td>
         <td><p>Departure visitor for picture_node.</p></td>
@@ -144,7 +138,13 @@
         <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.images.prepare_inline_svg" title="photon_platform.publish.images.prepare_inline_svg"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prepare_inline_svg</span></code></a>(svg_path[, as_thumbnail]) → str | None</p></td>
         <td><p>Read an SVG file and prepare it for inline HTML rendering.</p></td>
         </tr>
-        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.images.setup" title="photon_platform.publish.images.setup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">setup</span></code></a>(app) → Dict[str, Any]</p></td>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.images.visit_picture_caption_node" title="photon_platform.publish.images.visit_picture_caption_node"><code class="xref py py-obj docutils literal notranslate"><span class="pre">visit_picture_caption_node</span></code></a>(self, node) → None</p></td>
+        <td><p>Open <cite>&lt;figcaption&gt;</cite> for parsed caption inline nodes.</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.images.visit_picture_node" title="photon_platform.publish.images.visit_picture_node"><code class="xref py py-obj docutils literal notranslate"><span class="pre">visit_picture_node</span></code></a>(self, node) → None</p></td>
+        <td><p>HTML visitor for picture_node.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.images.setup" title="photon_platform.publish.images.setup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">setup</span></code></a>(app) → dict[str, Any]</p></td>
         <td><p>Register directives and nodes.</p></td>
         </tr>
         </tbody>
@@ -200,47 +200,10 @@
 
         </dd></dl>
 
-        <dl class="py class">
-        <dt class="sig sig-object py" id="photon_platform.publish.images.picture_caption_node">
-        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.publish.images.</span></span><span class="sig-name descname"><span class="pre">picture_caption_node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rawsource</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">children</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">attributes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#photon_platform.publish.images.picture_caption_node" title="Link to this definition">¶</a></dt>
-        <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">docutils.nodes.Part</span></code>, <code class="xref py py-obj docutils literal notranslate"><span class="pre">docutils.nodes.TextElement</span></code></p>
-        <p>Inline TextElement container for RST-parsed <cite>&lt;figcaption&gt;</cite> content.</p>
-        </dd></dl>
-
-        <dl class="py class">
-        <dt class="sig sig-object py" id="photon_platform.publish.images.picture_node">
-        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.publish.images.</span></span><span class="sig-name descname"><span class="pre">picture_node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rawsource</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">children</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">attributes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#photon_platform.publish.images.picture_node" title="Link to this definition">¶</a></dt>
-        <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">docutils.nodes.General</span></code>, <code class="xref py py-obj docutils literal notranslate"><span class="pre">docutils.nodes.Element</span></code></p>
-        <p>Custom node for containing responsive picture elements.</p>
-        </dd></dl>
-
-        <dl class="py function">
-        <dt class="sig sig-object py" id="photon_platform.publish.images.visit_picture_caption_node">
-        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.images.</span></span><span class="sig-name descname"><span class="pre">visit_picture_caption_node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">node</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">docutils.nodes.Element</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#photon_platform.publish.images.visit_picture_caption_node" title="Link to this definition">¶</a></dt>
-        <dd><p>Open <cite>&lt;figcaption&gt;</cite> for parsed caption inline nodes.</p>
-        </dd></dl>
-
         <dl class="py function">
         <dt class="sig sig-object py" id="photon_platform.publish.images.depart_picture_caption_node">
         <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.images.</span></span><span class="sig-name descname"><span class="pre">depart_picture_caption_node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">node</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">docutils.nodes.Element</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#photon_platform.publish.images.depart_picture_caption_node" title="Link to this definition">¶</a></dt>
         <dd><p>Close <cite>&lt;/figcaption&gt;</cite> for parsed caption inline nodes.</p>
-        </dd></dl>
-
-        <dl class="py function">
-        <dt class="sig sig-object py" id="photon_platform.publish.images.visit_picture_node">
-        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.images.</span></span><span class="sig-name descname"><span class="pre">visit_picture_node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">node</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">docutils.nodes.Element</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#photon_platform.publish.images.visit_picture_node" title="Link to this definition">¶</a></dt>
-        <dd><p>HTML visitor for picture_node.</p>
-        <p>Renders a standard &lt;figure&gt; with nested &lt;picture&gt; element for raster images,
-        or a clean &lt;figure class=”photon-picture photon-svg”&gt;&lt;svg …/&gt;&lt;/figure&gt; for SVGs
-        and standalone Docutils rendering.</p>
-        <dl class="field-list simple">
-        <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-        <dd class="field-odd"><ul class="simple">
-        <li><p><strong>self</strong> – The translator instance.</p></li>
-        <li><p><strong>node</strong> – The picture_node being visited.</p></li>
-        </ul>
-        </dd>
-        </dl>
         </dd></dl>
 
         <dl class="py function">
@@ -255,6 +218,20 @@
         </ul>
         </dd>
         </dl>
+        </dd></dl>
+
+        <dl class="py class">
+        <dt class="sig sig-object py" id="photon_platform.publish.images.picture_caption_node">
+        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.publish.images.</span></span><span class="sig-name descname"><span class="pre">picture_caption_node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rawsource</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">children</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">attributes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#photon_platform.publish.images.picture_caption_node" title="Link to this definition">¶</a></dt>
+        <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">docutils.nodes.Part</span></code>, <code class="xref py py-obj docutils literal notranslate"><span class="pre">docutils.nodes.TextElement</span></code></p>
+        <p>Inline TextElement container for RST-parsed <cite>&lt;figcaption&gt;</cite> content.</p>
+        </dd></dl>
+
+        <dl class="py class">
+        <dt class="sig sig-object py" id="photon_platform.publish.images.picture_node">
+        <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">photon_platform.publish.images.</span></span><span class="sig-name descname"><span class="pre">picture_node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rawsource</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">children</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">attributes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#photon_platform.publish.images.picture_node" title="Link to this definition">¶</a></dt>
+        <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">docutils.nodes.General</span></code>, <code class="xref py py-obj docutils literal notranslate"><span class="pre">docutils.nodes.Element</span></code></p>
+        <p>Custom node for containing responsive picture elements.</p>
         </dd></dl>
 
         <dl class="py function">
@@ -275,8 +252,31 @@
         </dd></dl>
 
         <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.images.visit_picture_caption_node">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.images.</span></span><span class="sig-name descname"><span class="pre">visit_picture_caption_node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">node</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">docutils.nodes.Element</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#photon_platform.publish.images.visit_picture_caption_node" title="Link to this definition">¶</a></dt>
+        <dd><p>Open <cite>&lt;figcaption&gt;</cite> for parsed caption inline nodes.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.images.visit_picture_node">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.images.</span></span><span class="sig-name descname"><span class="pre">visit_picture_node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">node</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">docutils.nodes.Element</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#photon_platform.publish.images.visit_picture_node" title="Link to this definition">¶</a></dt>
+        <dd><p>HTML visitor for picture_node.</p>
+        <p>Renders a standard &lt;figure&gt; with nested &lt;picture&gt; element for raster images,
+        or a clean &lt;figure class=”photon-picture photon-svg”&gt;&lt;svg …/&gt;&lt;/figure&gt; for SVGs
+        and standalone Docutils rendering.</p>
+        <dl class="field-list simple">
+        <dt class="field-odd">Parameters<span class="colon">:</span></dt>
+        <dd class="field-odd"><ul class="simple">
+        <li><p><strong>self</strong> – The translator instance.</p></li>
+        <li><p><strong>node</strong> – The picture_node being visited.</p></li>
+        </ul>
+        </dd>
+        </dl>
+        </dd></dl>
+
+        <dl class="py function">
         <dt class="sig sig-object py" id="photon_platform.publish.images.setup">
-        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.images.</span></span><span class="sig-name descname"><span class="pre">setup</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">app</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.publish.images.setup" title="Link to this definition">¶</a></dt>
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.images.</span></span><span class="sig-name descname"><span class="pre">setup</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">app</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.publish.images.setup" title="Link to this definition">¶</a></dt>
         <dd><p>Register directives and nodes.</p>
         <dl class="field-list simple">
         <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -330,11 +330,11 @@
     <aside class="aside-recent-logs">
       <h3>Recent Logs</h3>
       <ul>
+        <li><a href="../../../../../log/26.334-153600/index.html">Lint Cleanup, Deprecation Fixes, Skill Sync & Todo Triage (v0.10.4)</a></li>
         <li><a href="../../../../../log/26.334-083500/index.html">Curated Art-Plate Pipeline & Automated Dark-Theme PNG Inversion (v0.9.0)</a></li>
         <li><a href="../../../../../log/26.334-074500/index.html">Unified Publish Agent, Modular Scriptorium References & Hero Card Docs (v0.8.1)</a></li>
         <li><a href="../../../../../log/26.334-070000/index.html">First-Class publish assemble, MCP publish_audit_book, and Warm-Build Isolation (v0.8.0)</a></li>
         <li><a href="../../../../../log/26.333-205700/index.html">Auditable Archival Folio Pipeline & Per-Book Dashboards (v0.7.0)</a></li>
-        <li><a href="../../../../../log/26.333-070800/index.html">Unified Geometric SVG Stage & Folio Review Consolidation (v0.6.0)</a></li>
       </ul>
     </aside>
     <aside class="aside-tags">
@@ -350,11 +350,13 @@
         <li><a href="../../../../../tags/collection.html">collection</a></li>
         <li><a href="../../../../../tags/collections.html">collections</a></li>
         <li><a href="../../../../../tags/dark-theme.html">dark-theme</a></li>
+        <li><a href="../../../../../tags/docs.html">docs</a></li>
         <li><a href="../../../../../tags/folio-assemble.html">folio-assemble</a></li>
         <li><a href="../../../../../tags/folio-review.html">folio-review</a></li>
         <li><a href="../../../../../tags/foundation-theme.html">foundation-theme</a></li>
         <li><a href="../../../../../tags/hero-cards.html">hero-cards</a></li>
         <li><a href="../../../../../tags/introduction.html">introduction</a></li>
+        <li><a href="../../../../../tags/lint.html">lint</a></li>
         <li><a href="../../../../../tags/mathjax4.html">mathjax4</a></li>
         <li><a href="../../../../../tags/mcp.html">mcp</a></li>
         <li><a href="../../../../../tags/navigation.html">navigation</a></li>
@@ -366,6 +368,7 @@
         <li><a href="../../../../../tags/svg-stage.html">svg-stage</a></li>
         <li><a href="../../../../../tags/taxonomy.html">taxonomy</a></li>
         <li><a href="../../../../../tags/test.html">test</a></li>
+        <li><a href="../../../../../tags/todos.html">todos</a></li>
         <li><a href="../../../../../tags/usage.html">usage</a></li>
       </ul>
     </aside>
@@ -407,7 +410,7 @@
 
   <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
   <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-  <script src="../../../../../_static/documentation_options.js?v=b59eaf29"></script>
+  <script src="../../../../../_static/documentation_options.js?v=7e173fe4"></script>
   <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
   <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
   <script src="../../../../../_static/js/collection_controls.js?v=aec22690"></script>

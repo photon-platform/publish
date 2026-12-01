@@ -36,7 +36,7 @@ Module Contents
    Ensure all publish directives and roles are registered with Docutils.
 
 
-.. py:function:: parse_rst_metadata(rst_text: str) -> Tuple[Dict[str, Any], str]
+.. py:function:: parse_rst_metadata(rst_text: str) -> tuple[dict[str, Any], str]
 
    Extract the top `:key: value` field list from an RST document.
 

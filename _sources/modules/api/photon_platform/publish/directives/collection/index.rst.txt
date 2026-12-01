@@ -68,7 +68,7 @@ Module Contents
    :returns: The converted numeric value, or the original value if conversion fails.
 
 
-.. py:function:: safe_numeric(value: Any, default: int | float = 999) -> int | float
+.. py:function:: safe_numeric(value: Any, default: float = 999) -> int | float
 
    Safely convert a value to a numeric type for sorting.
 
@@ -85,7 +85,7 @@ Module Contents
 
 .. py:data:: YEAR_SORT_KEYS
 
-.. py:function:: parse_year_sort_value(value: Any) -> Optional[int]
+.. py:function:: parse_year_sort_value(value: Any) -> int | None
 
    Parse an exact signed integer year from numeric or historical year strings.
 
@@ -132,12 +132,12 @@ Module Contents
 
 
    .. py:attribute:: option_spec
-      :type:  Dict[str, Any]
+      :type:  dict[str, Any]
 
       Mapping of option names to validator functions.
 
 
-   .. py:method:: run() -> List[docutils.nodes.Node]
+   .. py:method:: run() -> list[docutils.nodes.Node]
 
       Process the collection directive.
 
@@ -192,7 +192,7 @@ Module Contents
    :Yields: Tuple containing context, template name, and output path for each page.
 
 
-.. py:function:: build_nav_links(app: Any, pagename: str, templatename: str, context: Dict[str, Any], doctree: docutils.nodes.document) -> None
+.. py:function:: build_nav_links(app: Any, pagename: str, templatename: str, context: dict[str, Any], doctree: docutils.nodes.document) -> None
 
    Build navigation links and add tags/categories to the context.
 
@@ -203,7 +203,7 @@ Module Contents
    :param doctree: The document tree.
 
 
-.. py:function:: peek_metadata(filepath: str) -> Dict[str, str]
+.. py:function:: peek_metadata(filepath: str) -> dict[str, str]
 
    Peek at the beginning of a file to extract navigation metadata.
 
@@ -214,12 +214,12 @@ Module Contents
    :returns: A dictionary containing the extracted metadata.
 
 
-.. py:function:: check_root_navigation_outdated(app: Any, env: Any, added: Any, changed: Any, removed: Any) -> List[str]
+.. py:function:: check_root_navigation_outdated(app: Any, env: Any, added: Any, changed: Any, removed: Any) -> list[str]
 
    Mark master_doc outdated during incremental builds whenever header/footer navigation changes.
 
 
-.. py:function:: inject_root_navigation(app: Any, docname: str, source: List[str]) -> None
+.. py:function:: inject_root_navigation(app: Any, docname: str, source: list[str]) -> None
 
    Automatically inject a hidden toctree into the master document (Root).
 
@@ -238,7 +238,7 @@ Module Contents
    Directive to insert a searchable, sortable directory of people records.
 
 
-   .. py:method:: run() -> List[docutils.nodes.Node]
+   .. py:method:: run() -> list[docutils.nodes.Node]
 
       Process the collection directive.
 
@@ -260,7 +260,7 @@ Module Contents
    Directive to insert a searchable, sortable directory of reference/book records.
 
 
-   .. py:method:: run() -> List[docutils.nodes.Node]
+   .. py:method:: run() -> list[docutils.nodes.Node]
 
       Process the collection directive.
 
@@ -282,7 +282,7 @@ Module Contents
    Directive to insert a searchable, sortable directory of primary source witnesses.
 
 
-   .. py:method:: run() -> List[docutils.nodes.Node]
+   .. py:method:: run() -> list[docutils.nodes.Node]
 
       Process the collection directive.
 
@@ -296,7 +296,7 @@ Module Contents
 
 
 
-.. py:function:: setup(app: Any) -> Dict[str, Any]
+.. py:function:: setup(app: Any) -> dict[str, Any]
 
    Register directives and connect to Sphinx events.
 

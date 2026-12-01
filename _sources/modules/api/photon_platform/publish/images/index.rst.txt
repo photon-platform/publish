@@ -34,11 +34,11 @@ Functions
 
 .. autoapisummary::
 
-   photon_platform.publish.images.visit_picture_caption_node
    photon_platform.publish.images.depart_picture_caption_node
-   photon_platform.publish.images.visit_picture_node
    photon_platform.publish.images.depart_picture_node
    photon_platform.publish.images.prepare_inline_svg
+   photon_platform.publish.images.visit_picture_caption_node
+   photon_platform.publish.images.visit_picture_node
    photon_platform.publish.images.setup
 
 
@@ -95,6 +95,19 @@ Package Contents
 
 
 
+.. py:function:: depart_picture_caption_node(self: Any, node: docutils.nodes.Element) -> None
+
+   Close `</figcaption>` for parsed caption inline nodes.
+
+
+.. py:function:: depart_picture_node(self: Any, node: docutils.nodes.Element) -> None
+
+   Departure visitor for picture_node.
+
+   :param self: The translator instance.
+   :param node: The picture_node being visited.
+
+
 .. py:class:: picture_caption_node(rawsource: str = '', text: str = '', *children, **attributes: Any)
 
    Bases: :py:obj:`docutils.nodes.Part`, :py:obj:`docutils.nodes.TextElement`
@@ -109,36 +122,6 @@ Package Contents
 
 
    Custom node for containing responsive picture elements.
-
-
-.. py:function:: visit_picture_caption_node(self: Any, node: docutils.nodes.Element) -> None
-
-   Open `<figcaption>` for parsed caption inline nodes.
-
-
-.. py:function:: depart_picture_caption_node(self: Any, node: docutils.nodes.Element) -> None
-
-   Close `</figcaption>` for parsed caption inline nodes.
-
-
-.. py:function:: visit_picture_node(self: Any, node: docutils.nodes.Element) -> None
-
-   HTML visitor for picture_node.
-
-   Renders a standard <figure> with nested <picture> element for raster images,
-   or a clean <figure class="photon-picture photon-svg"><svg .../></figure> for SVGs
-   and standalone Docutils rendering.
-
-   :param self: The translator instance.
-   :param node: The picture_node being visited.
-
-
-.. py:function:: depart_picture_node(self: Any, node: docutils.nodes.Element) -> None
-
-   Departure visitor for picture_node.
-
-   :param self: The translator instance.
-   :param node: The picture_node being visited.
 
 
 .. py:function:: prepare_inline_svg(svg_path: pathlib.Path | str, as_thumbnail: bool = False) -> str | None
@@ -156,7 +139,24 @@ Package Contents
      avoid duplicate IDs on collection index pages.
 
 
-.. py:function:: setup(app: Any) -> Dict[str, Any]
+.. py:function:: visit_picture_caption_node(self: Any, node: docutils.nodes.Element) -> None
+
+   Open `<figcaption>` for parsed caption inline nodes.
+
+
+.. py:function:: visit_picture_node(self: Any, node: docutils.nodes.Element) -> None
+
+   HTML visitor for picture_node.
+
+   Renders a standard <figure> with nested <picture> element for raster images,
+   or a clean <figure class="photon-picture photon-svg"><svg .../></figure> for SVGs
+   and standalone Docutils rendering.
+
+   :param self: The translator instance.
+   :param node: The picture_node being visited.
+
+
+.. py:function:: setup(app: Any) -> dict[str, Any]
 
    Register directives and nodes.
 

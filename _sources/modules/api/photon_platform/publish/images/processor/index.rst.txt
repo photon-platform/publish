@@ -58,7 +58,7 @@ Module Contents
 
 
 
-   .. py:method:: process_image(rel_source_path: str, options: dict = None) -> Dict[str, str]
+   .. py:method:: process_image(rel_source_path: str, options: dict = None) -> dict[str, str]
 
       Process an image generating variants.
 

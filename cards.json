@@ -30,7 +30,7 @@
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
       "kicker": "PHOTON • publish",
-      "description": "feat(bibliography): Simplify .. backlinks:: to deduplicate by citing text section and always link directly to the section’s English (default) page (redirecting citations from Latin/Greek/German/Notes/Summary tracks to the default English…",
+      "description": "chore(lint): Apply 501 safe ruff Python 3.13 fixes across src/ and tests/ (PEP 585/604 annotations, import sorting, and dead-code cleanup).",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
@@ -294,6 +294,29 @@
       "image_alt": "Release v0.10.0 — Bottom Navigation Bar Folio Links & Unbroken Prose",
       "facets": {
         "date": "2026-11-30 08:52:00"
+      }
+    },
+    "log/26.334-153600/index": {
+      "id": "log/26.334-153600/index",
+      "docname": "log/26.334-153600/index",
+      "type": "log",
+      "title": "Lint Cleanup, Deprecation Fixes, Skill Sync & Todo Triage (v0.10.4)",
+      "url": "https://photon-platform.github.io/publish/log/26.334-153600/",
+      "kicker": "PHOTON • publish",
+      "description": "Applied 501 safe ruff Python 3.13 fixes across src/ and tests/, preserved #occ- backlink anchors for standalone citing pages in bibliography._resolve_default_english_doc, fixed Sphinx AutoAPI docstring warnings and Docutils deprecation…",
+      "description_source": "summary",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "Lint Cleanup, Deprecation Fixes, Skill Sync & Todo Triage (v0.10.4)",
+      "facets": {
+        "author": "phi",
+        "date": "26.334-153600",
+        "tags": [
+          "lint",
+          "docs",
+          "todos",
+          "skills",
+          "publish"
+        ]
       }
     },
     "log/index": {
@@ -787,54 +810,6 @@
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Inspirations"
     },
-    "todos/citations_bibliography": {
-      "id": "todos/citations_bibliography",
-      "docname": "todos/citations_bibliography",
-      "type": "article",
-      "title": "Citations and Bibliography",
-      "url": "https://photon-platform.github.io/publish/todos/citations_bibliography.html",
-      "kicker": "PHOTON • publish",
-      "description": "general support for citations and bibliography",
-      "description_source": "fallback",
-      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
-      "image_alt": "Citations and Bibliography"
-    },
-    "todos/clickable_articles": {
-      "id": "todos/clickable_articles",
-      "docname": "todos/clickable_articles",
-      "type": "article",
-      "title": "Clickable Articles",
-      "url": "https://photon-platform.github.io/publish/todos/clickable_articles.html",
-      "kicker": "PHOTON • publish",
-      "description": "make articles in collections as clickable with hover",
-      "description_source": "fallback",
-      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
-      "image_alt": "Clickable Articles"
-    },
-    "todos/collections_widgets": {
-      "id": "todos/collections_widgets",
-      "docname": "todos/collections_widgets",
-      "type": "article",
-      "title": "Collections Widgets",
-      "url": "https://photon-platform.github.io/publish/todos/collections_widgets.html",
-      "kicker": "PHOTON • publish",
-      "description": "get the collections widgets working",
-      "description_source": "fallback",
-      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
-      "image_alt": "Collections Widgets"
-    },
-    "todos/ebook_production": {
-      "id": "todos/ebook_production",
-      "docname": "todos/ebook_production",
-      "type": "article",
-      "title": "Ebook Production",
-      "url": "https://photon-platform.github.io/publish/todos/ebook_production.html",
-      "kicker": "PHOTON • publish",
-      "description": "ebook production",
-      "description_source": "fallback",
-      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
-      "image_alt": "Ebook Production"
-    },
     "todos/gh_cname_support": {
       "id": "todos/gh_cname_support",
       "docname": "todos/gh_cname_support",
@@ -846,18 +821,6 @@
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "GH CNAME Support"
-    },
-    "todos/html_title_error": {
-      "id": "todos/html_title_error",
-      "docname": "todos/html_title_error",
-      "type": "article",
-      "title": "Fix HTML Title Error",
-      "url": "https://photon-platform.github.io/publish/todos/html_title_error.html",
-      "kicker": "PHOTON • publish",
-      "description": "html title has error - remove docstitle and use org and repo",
-      "description_source": "fallback",
-      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
-      "image_alt": "Fix HTML Title Error"
     },
     "todos/index": {
       "id": "todos/index",
@@ -916,18 +879,6 @@
       "description_source": "empty",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Publish to PyPI"
-    },
-    "todos/refactor_directives": {
-      "id": "todos/refactor_directives",
-      "docname": "todos/refactor_directives",
-      "type": "article",
-      "title": "Refactor Directives",
-      "url": "https://photon-platform.github.io/publish/todos/refactor_directives.html",
-      "kicker": "PHOTON • publish",
-      "description": "refactor custom directives to follow same implementation pattern - there will be more",
-      "description_source": "fallback",
-      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
-      "image_alt": "Refactor Directives"
     },
     "todos/replace_carousel": {
       "id": "todos/replace_carousel",

@@ -29,7 +29,7 @@ Functions
 Package Contents
 ----------------
 
-.. py:function:: setup(app: Any) -> Dict[str, Any]
+.. py:function:: setup(app: Any) -> dict[str, Any]
 
    Register geometry and scholarly roles and nodes with Sphinx.
 
