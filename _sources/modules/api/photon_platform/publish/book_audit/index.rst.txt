@@ -64,6 +64,12 @@ Module Contents
 
 
 
+   .. py:attribute:: contrived_toc_alongside_collection
+      :type:  list[str]
+      :value: []
+
+
+
    .. py:attribute:: duplicated_apparatus
       :type:  list[str]
       :value: []
@@ -106,12 +112,29 @@ Module Contents
 
 
 
+   .. py:attribute:: unlinked_euclid_refs
+      :type:  list[dict[str, Any]]
+      :value: []
+
+
+
+   .. py:attribute:: missing_card_excerpts
+      :type:  list[str]
+      :value: []
+
+
+
    .. py:property:: issue_count
       :type: int
 
 
 
    .. py:property:: advisory_count
+      :type: int
+
+
+
+   .. py:property:: unlinked_euclid_ref_total
       :type: int
 
 
