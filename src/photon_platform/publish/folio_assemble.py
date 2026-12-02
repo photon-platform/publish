@@ -894,6 +894,321 @@ def render_provenance_table(
     return "\n".join(lines) + "\n"
 
 
+_NON_BOOK_DIRS = {
+    "about",
+    "bibliography",
+    "concordance",
+    "demos",
+    "glossary",
+    "log",
+    "modules",
+    "people",
+    "refs",
+    "sources",
+    "studies",
+    "todos",
+    "usage",
+}
+
+_TRACK_STEM_ORDER = (
+    ("index", "EN"),
+    ("la", "LA"),
+    ("el", "EL"),
+    ("grc", "EL"),
+    ("de", "DE"),
+    ("fr", "FR"),
+    ("it", "IT"),
+    ("da", "DA"),
+    ("summary", "Summary"),
+    ("notes", "Notes"),
+)
+
+
+def _peek_rst_meta(rst_path: Path) -> dict[str, str]:
+    meta: dict[str, str] = {}
+    if not rst_path.is_file():
+        return meta
+    for ln in rst_path.read_text(encoding="utf-8", errors="ignore").splitlines()[:40]:
+        if not ln.strip():
+            if meta:
+                break
+            continue
+        m = re.match(r"^:([a-zA-Z0-9_-]+):\s*(.*)$", ln)
+        if m:
+            meta[m.group(1)] = m.group(2).strip()
+        elif meta:
+            break
+    return meta
+
+
+def _peek_rst_title(rst_path: Path) -> str:
+    """Return the first RST H1 title from ``rst_path``, or empty string."""
+    if not rst_path.is_file():
+        return ""
+    lines = rst_path.read_text(encoding="utf-8", errors="ignore").splitlines()[:80]
+    for i, ln in enumerate(lines[:-1]):
+        s = ln.strip()
+        nxt = lines[i + 1].strip()
+        if s and not s.startswith((":", "..")) and nxt and len(nxt) >= len(s) and set(nxt) <= {"=", "-", "~"}:
+            return s
+    return ""
+
+
+def collect_repo_stats(repo_root: str | Path) -> dict[str, Any]:
+    """Deterministically collect per-book and apparatus statistics across a repository."""
+    root = Path(repo_root).expanduser().resolve()
+    docsrc = root / "docsrc"
+    resources = root / "resources"
+
+    books: list[dict[str, Any]] = []
+    if docsrc.is_dir():
+        for sub in sorted(docsrc.iterdir()):
+            if not sub.is_dir() or sub.name.startswith(("_", ".")) or sub.name in _NON_BOOK_DIRS:
+                continue
+            idx = sub / "index.rst"
+            if not idx.is_file():
+                continue
+            meta = _peek_rst_meta(idx)
+            if meta.get("layout") != "book" and meta.get("type") != "book" and not meta.get("book_title"):
+                continue
+
+            title = (
+                meta.get("book_title")
+                or meta.get("nav_title")
+                or _peek_rst_title(idx)
+                or sub.name.replace("_", " ").title()
+            )
+            year_raw = meta.get("year") or ""
+            year_disp = meta.get("year_label") or year_raw or "—"
+            try:
+                year_sort = int(re.findall(r"-?\d+", year_raw)[0]) if year_raw else 9999
+            except (IndexError, ValueError):
+                year_sort = 9999
+
+            # Count scanned folios under resources/<book>/
+            folios = 0
+            ed_res = resources / sub.name
+            if ed_res.is_dir():
+                smap = ed_res / "structure_map.json"
+                fmap = ed_res / "folio_map.json"
+                if smap.is_file():
+                    try:
+                        sd = json.loads(smap.read_text(encoding="utf-8"))
+                        if isinstance(sd, dict) and isinstance(sd.get("folios"), dict):
+                            folios = len(sd["folios"])
+                    except (OSError, json.JSONDecodeError):
+                        pass
+                if not folios and fmap.is_file():
+                    try:
+                        fd = json.loads(fmap.read_text(encoding="utf-8"))
+                        folios = len(fd.get("folios", fd)) if isinstance(fd, dict) else len(fd)
+                    except (OSError, json.JSONDecodeError):
+                        pass
+                if not folios:
+                    folios = sum(
+                        1
+                        for p in ed_res.rglob("[0-9][0-9][0-9][0-9].png")
+                        if re.match(r"^\d{4}\.png$", p.name)
+                    )
+
+            # Count leaf units, tracks, graphics, and inline semantic bindings
+            rst_files = list(sub.rglob("*.rst"))
+            sub_indices = [p for p in rst_files if p.name == "index.rst" and p != idx]
+            leaf_units = [
+                p
+                for p in sub_indices
+                if not any(
+                    c.is_dir() and (c / "index.rst").is_file()
+                    for c in p.parent.iterdir()
+                )
+            ]
+            units = len(leaf_units) if leaf_units else 1
+            if sub_indices:
+                stems = {p.stem.lower() for p in rst_files if p.parent != sub}
+            else:
+                stems = {p.stem.lower() for p in rst_files}
+            tracks = [lbl for st, lbl in _TRACK_STEM_ORDER if st in stems]
+            if not tracks:
+                tracks = ["EN"]
+
+            svgs = sum(1 for _ in sub.rglob("*.svg"))
+            plates = sum(1 for p in sub.rglob("*") if p.is_file() and p.suffix.lower() in (".png", ".jpg", ".jpeg"))
+            bindings = 0
+            for rf in rst_files:
+                txt = rf.read_text(encoding="utf-8", errors="ignore")
+                bindings += len(re.findall(r":(?:g|eq|just):`[^`]+`", txt))
+
+            books.append(
+                {
+                    "slug": sub.name,
+                    "title": title,
+                    "year_sort": year_sort,
+                    "year_display": year_disp,
+                    "folios": folios,
+                    "units": units,
+                    "tracks": tracks,
+                    "svgs": svgs,
+                    "plates": plates,
+                    "bindings": bindings,
+                }
+            )
+    books.sort(key=lambda b: (b["year_sort"], b["title"].lower()))
+
+    def _dir_records(rel: str) -> int:
+        d = docsrc / rel
+        if not d.is_dir():
+            return 0
+        return sum(1 for p in d.rglob("*.rst") if p.name != "index.rst")
+
+    apparatus = {
+        "people": _dir_records("people"),
+        "sources": _dir_records("sources"),
+        "bibliography": _dir_records("bibliography"),
+        "concordance": _dir_records("concordance"),
+        "glossary": _dir_records("glossary"),
+    }
+    return {"books": books, "apparatus": apparatus}
+
+
+def render_book_stats_rst(book: dict[str, Any]) -> str:
+    """Render a compact per-book assembly metrics table (`docsrc/sources/<book>/_stats.rst.inc`)."""
+    lines = [
+        ".. Generated automatically by `publish assemble`. Do not edit by hand.",
+        "",
+        ".. list-table:: Assembly Metrics",
+        "   :header-rows: 1",
+        "   :widths: 14 14 14 22 12 12 12",
+        "",
+        "   * - Year",
+        "     - Folios",
+        "     - Units",
+        "     - Tracks",
+        "     - Vectors",
+        "     - Plates",
+        "     - Bindings",
+        f"   * - {book['year_display']}",
+        f"     - {book['folios'] or '—'}",
+        f"     - {book['units'] or '—'}",
+        f"     - {' · '.join(book['tracks'])}",
+        f"     - {book['svgs'] or '—'}",
+        f"     - {book['plates'] or '—'}",
+        f"     - {book['bindings'] or '—'}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def render_repo_stats_rst(stats: dict[str, Any]) -> str:
+    """Render a compact, include-ready RST stats table (`docsrc/sources/_stats.rst.inc`)."""
+    books = stats.get("books") or []
+    apparatus = stats.get("apparatus") or {}
+    lines: list[str] = [
+        ".. Generated automatically by `publish assemble`. Do not edit by hand.",
+        "",
+    ]
+    if books:
+        lines.extend(
+            [
+                ".. list-table:: Edition Assembly Metrics",
+                "   :header-rows: 1",
+                "   :widths: 30 10 10 9 15 9 9 8",
+                "",
+                "   * - Work",
+                "     - Year",
+                "     - Folios",
+                "     - Units",
+                "     - Tracks",
+                "     - Vectors",
+                "     - Plates",
+                "     - Bindings",
+            ]
+        )
+        tot_f = tot_u = tot_s = tot_p = tot_b = 0
+        for b in books:
+            tot_f += int(b["folios"])
+            tot_u += int(b["units"])
+            tot_s += int(b["svgs"])
+            tot_p += int(b["plates"])
+            tot_b += int(b["bindings"])
+            lines.extend(
+                [
+                    f"   * - :doc:`{b['title']} </{b['slug']}/index>`",
+                    f"     - {b['year_display']}",
+                    f"     - {b['folios'] or '—'}",
+                    f"     - {b['units'] or '—'}",
+                    f"     - {' · '.join(b['tracks'])}",
+                    f"     - {b['svgs'] or '—'}",
+                    f"     - {b['plates'] or '—'}",
+                    f"     - {b['bindings'] or '—'}",
+                ]
+            )
+        if len(books) > 1:
+            lines.extend(
+                [
+                    "   * - **Total**",
+                    "     - —",
+                    f"     - **{tot_f or '—'}**",
+                    f"     - **{tot_u or '—'}**",
+                    "     - —",
+                    f"     - **{tot_s or '—'}**",
+                    f"     - **{tot_p or '—'}**",
+                    f"     - **{tot_b or '—'}**",
+                ]
+            )
+        lines.append("")
+
+    app_bits = [
+        f":doc:`{label} </{key}/index>` ({apparatus[key]})"
+        for key, label in (
+            ("sources", "Sources"),
+            ("bibliography", "Bibliography"),
+            ("people", "People"),
+            ("concordance", "Concordance"),
+            ("glossary", "Glossary"),
+        )
+        if apparatus.get(key)
+    ]
+    if app_bits:
+        lines.append("**Apparatus Registry:** " + " · ".join(app_bits))
+        lines.append("")
+
+    return "\n".join(lines)
+
+
+def emit_repo_stats_rst(repo_root: str | Path, *, write: bool = True) -> dict[str, Any]:
+    """Compute and write ``docsrc/sources/_stats.rst.inc`` and per-book
+    ``docsrc/sources/<book>/_stats.rst.inc`` fragments for ``.. include::``."""
+    root = Path(repo_root).expanduser().resolve()
+    stats = collect_repo_stats(root)
+    rst_text = render_repo_stats_rst(stats)
+    sources_dir = root / "docsrc" / "sources"
+    out_path = sources_dir / "_stats.rst.inc"
+    changed = False
+    written_paths: list[str] = []
+    if write and sources_dir.is_dir():
+        prev = out_path.read_text(encoding="utf-8") if out_path.is_file() else ""
+        if prev != rst_text:
+            out_path.write_text(rst_text, encoding="utf-8")
+            changed = True
+        written_paths.append(out_path.relative_to(root).as_posix())
+        for book in stats.get("books") or []:
+            book_src_dir = sources_dir / str(book["slug"])
+            if book_src_dir.is_dir():
+                b_out = book_src_dir / "_stats.rst.inc"
+                b_rst = render_book_stats_rst(book)
+                b_prev = b_out.read_text(encoding="utf-8") if b_out.is_file() else ""
+                if b_prev != b_rst:
+                    b_out.write_text(b_rst, encoding="utf-8")
+                    changed = True
+                written_paths.append(b_out.relative_to(root).as_posix())
+    return {
+        "path": str(out_path.relative_to(root).as_posix()),
+        "paths": written_paths,
+        "changed": changed,
+        "stats": stats,
+    }
+
+
 def audit_edition_structure(edition_dir: Path) -> dict[str, Any]:
     """Audit scan coverage, ``structure_map.json`` completeness, folio transcriptions, notes, and graphics."""
     edition_dir = edition_dir.resolve()
@@ -1399,6 +1714,7 @@ def assemble_repo(
             }
             for ed_dir in edition_dirs
         ]
+        stats_info = emit_repo_stats_rst(root, write=not check)
         return {
             "ok": all(bool(item["audit"].get("ok")) for item in editions_out),
             "repo": str(root),
@@ -1406,6 +1722,8 @@ def assemble_repo(
             "mode": "audit_only",
             "assembler": None,
             "editions": editions_out,
+            "stats_include": stats_info["path"],
+            "stats_includes": stats_info["paths"],
         }
 
     src_dir = root / "src"
@@ -1537,6 +1855,7 @@ def assemble_repo(
             and (not check or not any(c.get("changed") for c in item.get("collections", [])))
             for item in editions_out
         )
+        stats_info = emit_repo_stats_rst(root, write=not check)
         return {
             "ok": all_ok,
             "repo": str(root),
@@ -1544,6 +1863,8 @@ def assemble_repo(
             "mode": mode,
             "assembler": rel_assembler,
             "editions": editions_out,
+            "stats_include": stats_info["path"],
+            "stats_includes": stats_info["paths"],
         }
     finally:
         if added_to_path and src_str in sys.path:

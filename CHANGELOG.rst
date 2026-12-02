@@ -2,6 +2,13 @@ changelog
 =========
 
 
+0.12.3
+======
+*2026-12-01*
+
+- feat(folio-assemble): Emit deterministic ``docsrc/sources/_stats.rst.inc`` and per-book ``docsrc/sources/<book>/_stats.rst.inc`` metrics fragments (folios, units, tracks, vector SVGs, archival plates, semantic bindings, and apparatus counts) during ``publish assemble`` so narrative ``sources/`` dossiers can pull live telemetry via ``.. include:: _stats.rst.inc``.
+
+
 0.12.2
 ======
 *2026-12-01*

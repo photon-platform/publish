@@ -671,3 +671,94 @@ def test_footer_folio_links_migration_and_auditing(tmp_path: Path) -> None:
     assert len(book_rep_drift.track_folio_parity_mismatches) == 1
     assert book_rep_drift.track_folio_parity_mismatches[0]["en_folios"] == ["0001", "0002", "0003"]
     assert book_rep_drift.track_folio_parity_mismatches[0]["orig_folios"] == ["0001", "0002"]
+
+
+def test_emit_repo_stats_rst_root_and_per_book_includes(tmp_path: Path) -> None:
+    """`emit_repo_stats_rst` generates deterministic root and per-book `_stats.rst.inc` tables."""
+    from photon_platform.publish.folio_assemble import (
+        collect_repo_stats,
+        emit_repo_stats_rst,
+    )
+
+    # Multi-book repo with nested container (book_a), single-unit letter (letter_b), and per-book sources folders
+    docsrc = tmp_path / "docsrc"
+    res = tmp_path / "resources"
+
+    # book_a: 2 leaf units inside part_1 container, 3 folios in structure_map, 1 SVG, 1 plate, 2 bindings
+    part1 = docsrc / "book_a" / "part_1"
+    for u in ("unit_1", "unit_2"):
+        (part1 / u).mkdir(parents=True)
+        (part1 / u / "index.rst").write_text(
+            ":layout: book\n\nUnit\n====\n\nPoint :g:`A` and :eq:`e1`.\n",
+            encoding="utf-8",
+        )
+        (part1 / u / "la.rst").write_text(":type: la\n:layout: book\n\nCaput\n=====\n\nTextus.\n", encoding="utf-8")
+        (part1 / u / "summary.rst").write_text(":layout: book\n\nSum\n===\n", encoding="utf-8")
+        (part1 / u / "notes.rst").write_text(":layout: book\n\nNotes\n=====\n", encoding="utf-8")
+    (part1 / "index.rst").write_text(":layout: book\n\nPart I\n======\n", encoding="utf-8")
+    (docsrc / "book_a" / "index.rst").write_text(
+        ":layout: book\n:book_title: Treatise Alpha\n:year: 1596\n\nTreatise Alpha\n==============\n",
+        encoding="utf-8",
+    )
+    (part1 / "unit_1" / "0001.g1.svg").write_text("<svg/>", encoding="utf-8")
+    (part1 / "unit_1" / "0002.g1.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+
+    (res / "book_a").mkdir(parents=True)
+    (res / "book_a" / "structure_map.json").write_text(
+        json.dumps({"edition": "book_a", "folios": {"0001": {}, "0002": {}, "0003": {}}}),
+        encoding="utf-8",
+    )
+
+    # letter_b: single-unit work without child directories
+    (docsrc / "letter_b").mkdir(parents=True)
+    (docsrc / "letter_b" / "index.rst").write_text(
+        ":layout: book\n:year: 1597\n\nLetter Beta\n===========\n\nSegment :g:`OA`.\n",
+        encoding="utf-8",
+    )
+    (docsrc / "letter_b" / "la.rst").write_text(":type: la\n:layout: book\n\nEpistola\n========\n", encoding="utf-8")
+
+    # Apparatus: sources (with book_a subfolder + 2 witness records) & bibliography (1 record)
+    (docsrc / "sources" / "book_a").mkdir(parents=True)
+    (docsrc / "sources" / "index.rst").write_text("Sources\n=======\n", encoding="utf-8")
+    (docsrc / "sources" / "book_a" / "index.rst").write_text("Alpha Sources\n=============\n", encoding="utf-8")
+    (docsrc / "sources" / "book_a" / "w1.rst").write_text("Witness 1\n=========\n", encoding="utf-8")
+    (docsrc / "sources" / "book_a" / "w2.rst").write_text("Witness 2\n=========\n", encoding="utf-8")
+    (docsrc / "bibliography").mkdir(parents=True)
+    (docsrc / "bibliography" / "index.rst").write_text("Bib\n===\n", encoding="utf-8")
+    (docsrc / "bibliography" / "euclid.rst").write_text("Euclid\n======\n", encoding="utf-8")
+
+    stats = collect_repo_stats(tmp_path)
+    assert [b["slug"] for b in stats["books"]] == ["book_a", "letter_b"]
+    ba, lb = stats["books"]
+    assert ba["units"] == 2  # excludes part_1 container
+    assert ba["folios"] == 3
+    assert ba["tracks"] == ["EN", "LA", "Summary", "Notes"]
+    assert ba["svgs"] == 1
+    assert ba["plates"] == 1
+    assert ba["bindings"] == 4
+    assert lb["title"] == "Letter Beta"
+    assert lb["units"] == 1
+    assert lb["tracks"] == ["EN", "LA"]
+    assert stats["apparatus"]["sources"] == 2
+    assert stats["apparatus"]["bibliography"] == 1
+
+    emitted = emit_repo_stats_rst(tmp_path, write=True)
+    assert emitted["changed"] is True
+    assert emitted["paths"] == [
+        "docsrc/sources/_stats.rst.inc",
+        "docsrc/sources/book_a/_stats.rst.inc",
+    ]
+
+    root_inc = (docsrc / "sources" / "_stats.rst.inc").read_text(encoding="utf-8")
+    assert ":doc:`Treatise Alpha </book_a/index>`" in root_inc
+    assert ":doc:`Letter Beta </letter_b/index>`" in root_inc
+    assert "**Total**" in root_inc
+    assert ":doc:`Sources </sources/index>` (2)" in root_inc
+
+    book_inc = (docsrc / "sources" / "book_a" / "_stats.rst.inc").read_text(encoding="utf-8")
+    assert ".. list-table:: Assembly Metrics" in book_inc
+    assert "EN · LA · Summary · Notes" in book_inc
+
+    # Second run is idempotent (changed=False)
+    emitted2 = emit_repo_stats_rst(tmp_path, write=True)
+    assert emitted2["changed"] is False
