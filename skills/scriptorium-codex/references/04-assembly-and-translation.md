@@ -41,7 +41,7 @@ Every repository's `docsrc/sources/` section documents the archival witnesses, s
   ```
   Because `.. source-directory::` enforces the Container Boundary Rule, `docsrc/sources/index.rst` automatically displays one card per `<book>/` folder (never leaking nested witness files), while each `docsrc/sources/<book>/index.rst` lists only that book's witnesses.
 - **Single-Book Repositories**: Keep `docsrc/sources/index.rst` as the book's direct source dossier (*The Journey*, *Semantic Assembly & Graphics*, `.. include:: _stats.rst.inc`, *Canonical IDs & Specimen Pages*, and `.. source-directory::` listing the book's witness records right below) so readers avoid a redundant click.
-- **Witness Card Purity**: Never leave a stale `:site_url:` pointing to the repo's own homepage on local witness records (otherwise `.. source-directory::` cards redirect to the homepage instead of opening the local witness page with `.. citation-formats::` and `.. backlinks::`), and keep coverage descriptions current when new chapters/books are completed.
+- **Witness Card Purity & Zero Stale Counts**: Never hardcode volatile folio/unit/SVG/binding counts or partial `* **Sections**:` lists in witness records or `sources/` prose—rely on `.. include:: _stats.rst.inc` (generated automatically by `publish assemble`, including live Folio Breakdown and Canonical ID ranges) so metrics stay current as scans and chapters grow. Never leave a stale `:site_url:` pointing to the repo's own homepage on local witness records (otherwise `.. source-directory::` cards redirect to the homepage instead of opening the local witness page with `.. citation-formats::` and `.. backlinks::`).
 
 ---
 

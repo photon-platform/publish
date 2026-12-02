@@ -985,8 +985,10 @@ def collect_repo_stats(repo_root: str | Path) -> dict[str, Any]:
             except (IndexError, ValueError):
                 year_sort = 9999
 
-            # Count scanned folios under resources/<book>/
+            # Count scanned folios & breakdown under resources/<book>/
             folios = 0
+            folio_kinds: dict[str, int] = {}
+            transcribed_folios = 0
             ed_res = resources / sub.name
             if ed_res.is_dir():
                 smap = ed_res / "structure_map.json"
@@ -996,6 +998,10 @@ def collect_repo_stats(repo_root: str | Path) -> dict[str, Any]:
                         sd = json.loads(smap.read_text(encoding="utf-8"))
                         if isinstance(sd, dict) and isinstance(sd.get("folios"), dict):
                             folios = len(sd["folios"])
+                            for info in sd["folios"].values():
+                                if isinstance(info, dict):
+                                    k = str(info.get("kind") or "body")
+                                    folio_kinds[k] = folio_kinds.get(k, 0) + 1
                     except (OSError, json.JSONDecodeError):
                         pass
                 if not folios and fmap.is_file():
@@ -1010,8 +1016,13 @@ def collect_repo_stats(repo_root: str | Path) -> dict[str, Any]:
                         for p in ed_res.rglob("[0-9][0-9][0-9][0-9].png")
                         if re.match(r"^\d{4}\.png$", p.name)
                     )
+                transcribed_folios = sum(
+                    1
+                    for p in ed_res.rglob("[0-9][0-9][0-9][0-9].rst")
+                    if re.match(r"^\d{4}\.rst$", p.name)
+                )
 
-            # Count leaf units, tracks, graphics, and inline semantic bindings
+            # Count leaf units, tracks, canonical ID span, graphics, and inline semantic bindings
             rst_files = list(sub.rglob("*.rst"))
             sub_indices = [p for p in rst_files if p.name == "index.rst" and p != idx]
             leaf_units = [
@@ -1031,6 +1042,29 @@ def collect_repo_stats(repo_root: str | Path) -> dict[str, Any]:
             if not tracks:
                 tracks = ["EN"]
 
+            # Ordered canonical IDs from leaf units (or book root for single-unit works)
+            def _order_key(p: Path, _root: Path = sub) -> tuple[Any, ...]:
+                rel_parts = p.relative_to(_root).parent.parts
+                key_parts: list[Any] = []
+                cur = _root
+                for part in rel_parts:
+                    cur = cur / part
+                    pm = _peek_rst_meta(cur / "index.rst")
+                    ord_raw = pm.get("order", "")
+                    try:
+                        ord_num = float(ord_raw)
+                    except ValueError:
+                        ord_num = 1e9
+                    key_parts.append((ord_num, part))
+                return tuple(key_parts)
+
+            cid_sources = sorted(leaf_units, key=_order_key) if leaf_units else [idx]
+            canonical_ids: list[str] = []
+            for up in cid_sources:
+                cid = _peek_rst_meta(up).get("canonical_id", "").strip()
+                if cid:
+                    canonical_ids.append(cid)
+
             svgs = sum(1 for _ in sub.rglob("*.svg"))
             plates = sum(1 for p in sub.rglob("*") if p.is_file() and p.suffix.lower() in (".png", ".jpg", ".jpeg"))
             bindings = 0
@@ -1045,7 +1079,12 @@ def collect_repo_stats(repo_root: str | Path) -> dict[str, Any]:
                     "year_sort": year_sort,
                     "year_display": year_disp,
                     "folios": folios,
+                    "folio_kinds": folio_kinds,
+                    "transcribed_folios": transcribed_folios,
                     "units": units,
+                    "canonical_first": canonical_ids[0] if canonical_ids else "",
+                    "canonical_last": canonical_ids[-1] if canonical_ids else "",
+                    "canonical_count": len(canonical_ids),
                     "tracks": tracks,
                     "svgs": svgs,
                     "plates": plates,
@@ -1068,6 +1107,41 @@ def collect_repo_stats(repo_root: str | Path) -> dict[str, Any]:
         "glossary": _dir_records("glossary"),
     }
     return {"books": books, "apparatus": apparatus}
+
+
+def _render_book_coverage_lines(book: dict[str, Any]) -> list[str]:
+    """Render concise folio-breakdown and canonical-ID range lines derived from live assembly data."""
+    out: list[str] = []
+    fk = book.get("folio_kinds") or {}
+    if fk:
+        parts: list[str] = []
+        for key, label in (
+            ("body", "body"),
+            ("frontmatter", "frontmatter"),
+            ("backmatter", "backmatter"),
+            ("bound_with", "bound-with"),
+        ):
+            if fk.get(key):
+                parts.append(f"{fk[key]} {label}")
+        other_non_content = fk.get("blank", 0) + fk.get("archive_boilerplate", 0)
+        if other_non_content:
+            parts.append(f"{other_non_content} blank/archive")
+        for k, v in sorted(fk.items()):
+            if k not in {"body", "frontmatter", "backmatter", "bound_with", "blank", "archive_boilerplate"} and v:
+                parts.append(f"{v} {k.replace('_', ' ')}")
+        tx = int(book.get("transcribed_folios") or 0)
+        suffix = f" ({tx} transcribed)" if tx else ""
+        if parts:
+            out.append("**Folio Breakdown:** " + " · ".join(parts) + suffix)
+    c_first = str(book.get("canonical_first") or "").strip()
+    c_last = str(book.get("canonical_last") or "").strip()
+    c_count = int(book.get("canonical_count") or 0)
+    if c_first:
+        if c_last and c_last != c_first:
+            out.append(f"**Canonical IDs:** ``{c_first}`` … ``{c_last}`` ({c_count} units)")
+        else:
+            out.append(f"**Canonical IDs:** ``{c_first}``")
+    return out
 
 
 def render_book_stats_rst(book: dict[str, Any]) -> str:
@@ -1095,6 +1169,11 @@ def render_book_stats_rst(book: dict[str, Any]) -> str:
         f"     - {book['bindings'] or '—'}",
         "",
     ]
+    cov = _render_book_coverage_lines(book)
+    if cov:
+        for ln in cov:
+            lines.append(ln)
+            lines.append("")
     return "\n".join(lines)
 
 
@@ -1156,6 +1235,10 @@ def render_repo_stats_rst(stats: dict[str, Any]) -> str:
                 ]
             )
         lines.append("")
+        if len(books) == 1:
+            for ln in _render_book_coverage_lines(books[0]):
+                lines.append(ln)
+                lines.append("")
 
     app_bits = [
         f":doc:`{label} </{key}/index>` ({apparatus[key]})"

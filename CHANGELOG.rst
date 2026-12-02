@@ -2,6 +2,13 @@ changelog
 =========
 
 
+0.12.4
+======
+*2026-12-01*
+
+- feat(folio-assemble): Enrich ``_stats.rst.inc`` assembly metrics with live ``Folio Breakdown`` (body, frontmatter, bound-with, blank/archive, transcribed counts from ``structure_map.json``) and ordered ``Canonical IDs`` ranges so narrative ``docsrc/sources/`` pages and witness records rely on ``publish assemble`` instead of hardcoding counts or partial section lists.
+
+
 0.12.3
 ======
 *2026-12-01*

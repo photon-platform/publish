@@ -686,10 +686,10 @@ def test_emit_repo_stats_rst_root_and_per_book_includes(tmp_path: Path) -> None:
 
     # book_a: 2 leaf units inside part_1 container, 3 folios in structure_map, 1 SVG, 1 plate, 2 bindings
     part1 = docsrc / "book_a" / "part_1"
-    for u in ("unit_1", "unit_2"):
+    for idx_i, u in enumerate(("unit_1", "unit_2"), start=1):
         (part1 / u).mkdir(parents=True)
         (part1 / u / "index.rst").write_text(
-            ":layout: book\n\nUnit\n====\n\nPoint :g:`A` and :eq:`e1`.\n",
+            f":layout: book\n:order: {idx_i}\n:canonical_id: Prop. {idx_i}\n\nUnit\n====\n\nPoint :g:`A` and :eq:`e1`.\n",
             encoding="utf-8",
         )
         (part1 / u / "la.rst").write_text(":type: la\n:layout: book\n\nCaput\n=====\n\nTextus.\n", encoding="utf-8")
@@ -705,7 +705,16 @@ def test_emit_repo_stats_rst_root_and_per_book_includes(tmp_path: Path) -> None:
 
     (res / "book_a").mkdir(parents=True)
     (res / "book_a" / "structure_map.json").write_text(
-        json.dumps({"edition": "book_a", "folios": {"0001": {}, "0002": {}, "0003": {}}}),
+        json.dumps(
+            {
+                "edition": "book_a",
+                "folios": {
+                    "0001": {"kind": "frontmatter"},
+                    "0002": {"kind": "body"},
+                    "0003": {"kind": "blank"},
+                },
+            }
+        ),
         encoding="utf-8",
     )
 
@@ -758,6 +767,8 @@ def test_emit_repo_stats_rst_root_and_per_book_includes(tmp_path: Path) -> None:
     book_inc = (docsrc / "sources" / "book_a" / "_stats.rst.inc").read_text(encoding="utf-8")
     assert ".. list-table:: Assembly Metrics" in book_inc
     assert "EN · LA · Summary · Notes" in book_inc
+    assert "**Folio Breakdown:** 1 body · 1 frontmatter · 1 blank/archive" in book_inc
+    assert "**Canonical IDs:** ``Prop. 1`` … ``Prop. 2`` (2 units)" in book_inc
 
     # Second run is idempotent (changed=False)
     emitted2 = emit_repo_stats_rst(tmp_path, write=True)
