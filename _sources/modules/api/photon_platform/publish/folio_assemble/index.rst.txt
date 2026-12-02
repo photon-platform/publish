@@ -55,6 +55,10 @@ Functions
    photon_platform.publish.folio_assemble.assemble_unit_folios
    photon_platform.publish.folio_assemble.sync_unit_graphics
    photon_platform.publish.folio_assemble.render_provenance_table
+   photon_platform.publish.folio_assemble.collect_repo_stats
+   photon_platform.publish.folio_assemble.render_book_stats_rst
+   photon_platform.publish.folio_assemble.render_repo_stats_rst
+   photon_platform.publish.folio_assemble.emit_repo_stats_rst
    photon_platform.publish.folio_assemble.audit_edition_structure
    photon_platform.publish.folio_assemble.render_collection_container_rst
    photon_platform.publish.folio_assemble.sync_collection_containers
@@ -343,6 +347,27 @@ Module Contents
 .. py:function:: render_provenance_table(folios: list[FolioRecord], *, repo_root: pathlib.Path, gh_org: str, gh_repo: str, gh_branch: str = 'main', unit_rel_docsrc: str = '') -> str
 
    Generate a scholar-auditable RST provenance table linking every folio to GitHub scan, RST, and notes.
+
+
+.. py:function:: collect_repo_stats(repo_root: str | pathlib.Path) -> dict[str, Any]
+
+   Deterministically collect per-book and apparatus statistics across a repository.
+
+
+.. py:function:: render_book_stats_rst(book: dict[str, Any]) -> str
+
+   Render a compact per-book assembly metrics table (`docsrc/sources/<book>/_stats.rst.inc`).
+
+
+.. py:function:: render_repo_stats_rst(stats: dict[str, Any]) -> str
+
+   Render a compact, include-ready RST stats table (`docsrc/sources/_stats.rst.inc`).
+
+
+.. py:function:: emit_repo_stats_rst(repo_root: str | pathlib.Path, *, write: bool = True) -> dict[str, Any]
+
+   Compute and write ``docsrc/sources/_stats.rst.inc`` and per-book
+   ``docsrc/sources/<book>/_stats.rst.inc`` fragments for ``.. include::``.
 
 
 .. py:function:: audit_edition_structure(edition_dir: pathlib.Path) -> dict[str, Any]
