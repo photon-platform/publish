@@ -30,7 +30,7 @@
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
       "kicker": "PHOTON • publish",
-      "description": "changed(publish,cli,mcp): Keep publish assemble strictly separate from publish build (publish build runs Sphinx only; publish assemble compiles the complete Book Codex from resources/ including declarative .. collection:: container pages…",
+      "description": "fix(folio-assemble): Forward check and notes_only parameters to repo assemblers using check: bool signatures (such as casey, byrne, altshiller-court, pacioli) and mark assemble_repo(..., check=True) failed whenever any unit reports diffs…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
