@@ -2,6 +2,13 @@ changelog
 =========
 
 
+0.12.5
+======
+*2026-12-01*
+
+- fix(folio-assemble): Emit bare pipe separator lines in ``render_collection_container_rst`` ``title_page_lines`` as single-pipe RST line-block spacers instead of doubled pipes (preventing Docutils inline substitution warnings on multi-block title pages).
+
+
 0.12.4
 ======
 *2026-12-01*

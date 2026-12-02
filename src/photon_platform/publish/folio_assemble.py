@@ -1453,7 +1453,9 @@ def render_collection_container_rst(spec: dict[str, Any]) -> str:
         lines.append("")
         for tp in tp_lines:
             tp_str = str(tp).strip()
-            if tp_str:
+            if tp_str == "|":
+                lines.append("   |")
+            elif tp_str:
                 prefix = "" if tp_str.startswith("| ") else "| "
                 lines.append(f"   {prefix}{tp_str}")
         lines.append("")

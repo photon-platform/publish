@@ -35,7 +35,7 @@ def test_render_and_sync_collection_containers_idempotent(tmp_path: Path) -> Non
             "anchors": ["sample-treatise-index"],
             "title": "Sample Treatise",
             "rubric": "Editio Princeps (1899)",
-            "title_page_lines": ["**Author:** David Hilbert"],
+            "title_page_lines": ["**Author:** David Hilbert", "|", "**Year:** 1899"],
             "epigraph": {"quote": "All knowledge begins with intuition.", "attribution": "Immanuel Kant"},
             "collection_heading": "Chapters",
             "collection": {"sort": "order"},
@@ -61,6 +61,8 @@ def test_render_and_sync_collection_containers_idempotent(tmp_path: Path) -> Non
     assert ":type: book" in root_rst
     assert ":excerpt: Concise axiomatic foundation of geometry." in root_rst
     assert ".. collection::\n   :sort: order" in root_rst
+    assert "   | |" not in root_rst
+    assert "\n   |\n" in root_rst
     assert "toc-outline" not in root_rst
 
     # Second pass must be 100% idempotent (0 writes)
