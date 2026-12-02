@@ -30,7 +30,7 @@
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
       "kicker": "PHOTON • publish",
-      "description": "feat(folio-assemble): Emit deterministic docsrc/sources/_stats.rst.inc and per-book docsrc/sources/<book>/_stats.rst.inc metrics fragments (folios, units, tracks, vector SVGs, archival plates, semantic bindings, and apparatus counts)…",
+      "description": "feat(folio-assemble): Enrich _stats.rst.inc assembly metrics with live Folio Breakdown (body, frontmatter, bound-with, blank/archive, transcribed counts from structure_map.json) and ordered Canonical IDs ranges so narrative…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
