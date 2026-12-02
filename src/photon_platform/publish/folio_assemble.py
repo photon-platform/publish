@@ -1486,8 +1486,13 @@ def assemble_repo(
                     kwargs["repo_root"] = root
                 if "write" in params:
                     kwargs["write"] = not check
-                if notes_only and "write_la" in params:
-                    kwargs["write_la"] = False
+                elif "check" in params:
+                    kwargs["check"] = check
+                if notes_only:
+                    if "notes_only" in params:
+                        kwargs["notes_only"] = True
+                    elif "write_la" in params:
+                        kwargs["write_la"] = False
                 res = assemble_fn(ed_slug, **kwargs)
                 norm = _normalize_edition_result(res, ed_slug)
                 _sync_declarative_collections_if_present(root, ed_slug, norm, write=not check)
@@ -1509,8 +1514,13 @@ def assemble_repo(
             kwargs = {}
             if "write" in params:
                 kwargs["write"] = not check
-            if notes_only and "write_la" in params:
-                kwargs["write_la"] = False
+            elif "check" in params:
+                kwargs["check"] = check
+            if notes_only:
+                if "notes_only" in params:
+                    kwargs["notes_only"] = True
+                elif "write_la" in params:
+                    kwargs["write_la"] = False
             if "repo_root" in params:
                 res = assemble_fn(repo_root=root, **kwargs)
             else:
@@ -1521,7 +1531,11 @@ def assemble_repo(
             editions_out.append(norm)
 
         all_ok = bool(editions_out) and all(
-            bool(item.get("audit", {}).get("ok")) for item in editions_out
+            bool(item.get("audit", {}).get("ok"))
+            and bool(item.get("ok", True))
+            and not item.get("diffs")
+            and (not check or not any(c.get("changed") for c in item.get("collections", [])))
+            for item in editions_out
         )
         return {
             "ok": all_ok,

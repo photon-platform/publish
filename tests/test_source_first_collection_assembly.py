@@ -170,3 +170,44 @@ def test_publish_build_keeps_assembly_separate(tmp_path: Path, monkeypatch) -> N
     res_asm = assemble_repo(tmp_path, check=False)
     assert res_asm["ok"] is True
     assert marker.read_text(encoding="utf-8") == "assembled"
+
+
+def test_assemble_repo_forwards_check_and_flags_collection_drift(tmp_path: Path) -> None:
+    """`assemble_repo(check=True)` forwards `check=True` to check-style assemblers and fails on collection drift."""
+    ed_dir = tmp_path / "resources" / "codex"
+    ed_dir.mkdir(parents=True)
+    smap = {
+        "edition": "codex",
+        "book_docsrc": "codex",
+        "collections": [
+            {"path": "", "type": "book", "book_title": "Check Demo", "title": "Check Demo", "excerpt": "Demo."}
+        ],
+        "folios": {},
+    }
+    (ed_dir / "structure_map.json").write_text(json.dumps(smap), encoding="utf-8")
+
+    asm_dir = tmp_path / "src" / "demo"
+    asm_dir.mkdir(parents=True)
+    (asm_dir / "assemble.py").write_text(
+        "EDITION_SLUG = 'codex'\n"
+        "def assemble_edition(repo_root=None, *, check=False, notes_only=False):\n"
+        "    return {'edition': 'codex', 'ok': True, 'audit': {'ok': True}, 'units': [], 'saw_check': check}\n",
+        encoding="utf-8",
+    )
+
+    # Check before writing: collection file missing -> changed=True -> overall ok=False
+    chk_before = assemble_repo(tmp_path, check=True)
+    assert chk_before["editions"][0]["saw_check"] is True
+    assert chk_before["editions"][0]["collections"][0]["changed"] is True
+    assert chk_before["ok"] is False
+    assert not (tmp_path / "docsrc" / "codex" / "index.rst").exists()
+
+    # Assemble -> writes container -> subsequent check passes cleanly
+    asm = assemble_repo(tmp_path, check=False)
+    assert asm["ok"] is True
+    assert asm["editions"][0]["saw_check"] is False
+    assert (tmp_path / "docsrc" / "codex" / "index.rst").is_file()
+
+    chk_after = assemble_repo(tmp_path, check=True)
+    assert chk_after["ok"] is True
+    assert chk_after["editions"][0]["collections"][0]["changed"] is False

@@ -2,6 +2,13 @@ changelog
 =========
 
 
+0.12.2
+======
+*2026-12-01*
+
+- fix(folio-assemble): Forward ``check`` and ``notes_only`` parameters to repo assemblers using ``check: bool`` signatures (such as ``casey``, ``byrne``, ``altshiller-court``, ``pacioli``) and mark ``assemble_repo(..., check=True)`` failed whenever any unit reports ``diffs`` or any declarative ``.. collection::`` container has drifted.
+
+
 0.12.1
 ======
 *2026-12-01*
