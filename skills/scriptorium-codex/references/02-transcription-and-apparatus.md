@@ -23,6 +23,9 @@ Every content folio under `resources/<edition>/` carries two paired RST files:
    - Frontmatter metadata at top of file (`:folio:`, `:page:`, `:volume:` / `:book:`, `:section:`, `:title:`, `:language:`, `:signature:`).
    - Complete, faithful transcription of the printed witness—never brief paraphrases or silent omissions.
    - Structural markup (`.. enunciation::`, `.. assertion::`, `.. porism::`, `.. lemma::`, `.. scholium::`, `.. qed::`, footnotes `\ [#f1]_`) applied faithfully to the witness.
+   - **Marginalia & Canonical Loci (Right Margin Rail — Never Demote to Footnotes)**:
+     - Encode printed marginal glosses, side-headings, and figure callouts directly at their anchor position using **`:margin:\`note text\``** (inline, optional callout mark `:margin:\`* <note>\``) or **`.. margin:: [label]`** (block directive supporting `:ref:`, `:person:`, `:cite:`, `:g:`, `:math:`, or marginal figures)—never demote original marginalia to bottom footnotes (`.. [#f_..._m1]`) or stuff parenthetical `*[In the margin: ...]*` strings into prose.
+     - Encode canonical paragraph/passage entry tags using **`:locus:\`tag\``** (or `:locus:\`display <anchor-id>\``); existing `**[1a1]**` / `**[I q. 84 a. 6 co.]**` paragraph tags and `.. _bekker-...:` / `.. _stephanus-...:` anchors are also automatically surfaced in the right margin rail on `:layout: book` pages.
    - *(Diagram embeds and `:g:` / `:eq:` / `:just:` interactive wiring are coordinated into `<NNNN>.rst` in [Phase 3](./03-graphics-and-wiring.md) alongside `<NNNN>.g<k>.svg` before assembly.)*
 2. **`<NNNN>.notes.rst` (Mandatory Philological Decision Log)**:
    - Records every editorial decision for external scholar accountability: expanded Latin/Greek abbreviations (e.g., *q̄* → *quae*), orthographic normalizations (*u/v*, *i/j*, long *ſ* → *s*), emended printer errors, damaged/contextual readings, catchwords, quire signatures, marginalia, and cross-folio sentence continuity.

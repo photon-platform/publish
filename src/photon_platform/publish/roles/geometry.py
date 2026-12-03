@@ -675,6 +675,14 @@ class fn_ref_node(nodes.Inline, nodes.TextElement):
     """Inline AST node for geometric construction/theorem function references (:fn:)."""
 
 
+class locus_node(nodes.Inline, nodes.TextElement):
+    """Inline AST node for canonical paragraph/passage loci (:locus:, Purple Numbers, Bekker, Stephanus)."""
+
+
+class margin_note_node(nodes.Inline, nodes.TextElement):
+    """Inline AST node for right-margin marginalia / sidenotes (:margin:)."""
+
+
 def visit_fn_ref_node(self: Any, node: nodes.Element) -> None:
     """HTML visitor for fn_ref_node."""
     display = str(node.get("display", node.astext()))
@@ -728,6 +736,225 @@ def fn_role(
     return [node], []
 
 
+def _locus_slug(label: str) -> str:
+    """Create a deterministic HTML anchor slug for a canonical locus label."""
+    slug = re.sub(r"[^a-z0-9]+", "-", (label or "").lower()).strip("-")
+    return f"locus-{slug}" if slug else "locus"
+
+
+def parse_locus_role_text(raw_content: str) -> tuple[str, str]:
+    """Parse ``:locus:`` content ``display <anchor_id>`` or bare ``label`` into ``(display, anchor_id)``.
+
+    Strips redundant outer square brackets from display text (e.g., ``[1a1]`` -> ``1a1``).
+    """
+    text = (raw_content or "").strip()
+    if not text:
+        return "", ""
+    match = re.match(r"^(.+?)\s+<([^>]+)>$", text)
+    if match:
+        display = match.group(1).strip()
+        anchor_id = match.group(2).strip().lstrip("#")
+    else:
+        display = text
+        anchor_id = ""
+    if display.startswith("[") and display.endswith("]") and len(display) > 2:
+        display = display[1:-1].strip()
+    if not anchor_id:
+        anchor_id = _locus_slug(display)
+    return display, anchor_id
+
+
+def visit_locus_node(self: Any, node: nodes.Element) -> None:
+    """HTML visitor for locus_node (floating canonical paragraph/passage locus)."""
+    display = str(node.get("display") or node.astext()).strip()
+    if not display:
+        raise nodes.SkipNode
+    anchor_id = str(node.get("anchor_id") or "").strip()
+    own_id = bool(node.get("own_id", False))
+    inline_anchor = bool(node.get("inline_anchor", False))
+    title = str(node.get("title") or f"Canonical locus: {display}").strip()
+
+    classes = ["margin-locus"]
+    if inline_anchor:
+        classes.append("is-inline-locus")
+    for extra in node.get("classes", []):
+        if extra and extra not in classes:
+            classes.append(extra)
+    cls_str = " ".join(classes)
+
+    esc_disp = html.escape(display)
+    esc_locus = html.escape(display, quote=True)
+    esc_title = html.escape(title, quote=True)
+    id_attr = f' id="{html.escape(anchor_id, quote=True)}"' if (own_id and anchor_id) else ""
+    if anchor_id:
+        esc_href = html.escape(f"#{anchor_id}", quote=True)
+        self.body.append(
+            f'<a class="{cls_str}"{id_attr} href="{esc_href}" '
+            f'data-locus="{esc_locus}" title="{esc_title}">{esc_disp}</a>'
+        )
+    else:
+        self.body.append(
+            f'<span class="{cls_str}" data-locus="{esc_locus}" title="{esc_title}">{esc_disp}</span>'
+        )
+    raise nodes.SkipNode
+
+
+def depart_locus_node(self: Any, node: nodes.Element) -> None:
+    """HTML departure visitor for locus_node."""
+
+
+def locus_role(
+    name: str,
+    rawtext: str,
+    text: str,
+    lineno: int,
+    inliner: Any,
+    options: dict[str, Any] | None = None,
+    content: list[str] | None = None,
+) -> tuple[list[nodes.Node], list[nodes.system_message]]:
+    """Role ``:locus:`` for canonical paragraph/passage loci floated to the right margin."""
+    restored = utils.unescape(text, restore_backslashes=True).strip()
+    display, anchor_id = parse_locus_role_text(restored)
+    node = locus_node(rawtext, display)
+    node["display"] = display
+    node["anchor_id"] = anchor_id
+    node["own_id"] = True
+    node["title"] = f"Canonical locus: {display}"
+    return [node], []
+
+
+_MARGIN_MARK_RE = re.compile(r"^([*†‡§#¶]|\[[a-z0-9]{1,3}\]|[0-9]{1,2}|[a-z])\s+<(.+)>$", re.DOTALL)
+_MARGIN_WHOLE_XREF_RE = re.compile(r"^(.+?)\s+<([a-zA-Z][a-zA-Z0-9_.:/-]*)>$")
+_INLINE_MARGIN_TOKEN_RE = re.compile(r"(``[^`\n]+``|\*\*[^*\n]+\*\*|\*[^*\n]+\*)")
+
+
+def parse_margin_role_text(raw_content: str) -> tuple[str, str]:
+    """Parse ``:margin:`` content into ``(marker, note_text)``.
+
+    Supports optional short callout mark ``* <Note text>`` or ``† <Note text>``;
+    otherwise returns ``("◦", text)``.
+    """
+    text = (raw_content or "").strip()
+    if not text:
+        return "◦", ""
+    m = _MARGIN_MARK_RE.match(text)
+    if m:
+        return m.group(1).strip(), m.group(2).strip()
+    return "◦", text
+
+
+def _build_inline_margin_children(note_text: str, inliner: Any = None) -> list[nodes.Node]:
+    """Parse lightweight inline emphasis (``**bold**``, ``*italic*``, ````code````) safely.
+
+    Also supports whole-note Sphinx cross-references ``Display <target>`` (for example,
+    ``:margin:`2. sexti. <euclid:vi.2>```) when running under Sphinx, falling back to
+    clean display text in standalone Docutils previews.
+
+    Honors backslash-escaped asterisks (``\\*``) as literal ``*`` so historical marginalia
+    never emit Docutils unmatched-emphasis warnings.
+    """
+    if inliner is not None:
+        m_xref = _MARGIN_WHOLE_XREF_RE.match(note_text.strip())
+        if m_xref:
+            display = m_xref.group(1).strip()
+            target = m_xref.group(2).strip()
+            env = getattr(getattr(inliner, "document", None), "settings", None)
+            env = getattr(env, "env", None) if env is not None else None
+            if env is not None:
+                try:
+                    from sphinx import addnodes
+
+                    xref = addnodes.pending_xref(
+                        "",
+                        refdomain="std",
+                        reftype="ref",
+                        reftarget=target.lower(),
+                        refexplicit=True,
+                        refwarn=True,
+                    )
+                    inner = nodes.inline("", "", classes=["std", "std-ref"])
+                    for child in _build_inline_margin_children(display, inliner=None):
+                        inner += child
+                    xref += inner
+                    return [xref]
+                except ImportError:
+                    pass
+            return _build_inline_margin_children(display, inliner=None)
+
+    esc_star = "\x00STAR\x00"
+    esc_tick = "\x00TICK\x00"
+    prepped = note_text.replace("\\*", esc_star).replace("\\`", esc_tick)
+
+    def _restore(s: str) -> str:
+        return s.replace(esc_star, "*").replace(esc_tick, "`")
+
+    out: list[nodes.Node] = []
+    for part in _INLINE_MARGIN_TOKEN_RE.split(prepped):
+        if not part:
+            continue
+        if len(part) >= 4 and part.startswith("``") and part.endswith("``"):
+            out.append(nodes.literal("", _restore(part[2:-2])))
+        elif len(part) >= 4 and part.startswith("**") and part.endswith("**"):
+            out.append(nodes.strong("", _restore(part[2:-2])))
+        elif len(part) >= 2 and part.startswith("*") and part.endswith("*"):
+            out.append(nodes.emphasis("", _restore(part[1:-1])))
+        else:
+            out.append(nodes.Text(_restore(part)))
+    return out
+
+
+def visit_margin_note_node(self: Any, node: nodes.Element) -> None:
+    """HTML visitor for inline ``:margin:`` marginalia."""
+    builder = getattr(self, "builder", None)
+    current_docname = getattr(builder, "current_docname", "") if builder is not None else ""
+    if getattr(self, "_margin_note_doc", None) != current_docname:
+        self._margin_note_doc = current_docname
+        self._margin_note_seq = 0
+    self._margin_note_seq = int(getattr(self, "_margin_note_seq", 0)) + 1
+    note_id = f"mn-{self._margin_note_seq}"
+
+    marker = str(node.get("marker") or "◦").strip() or "◦"
+    is_custom_mark = marker != "◦"
+    preview_raw = re.sub(r"\s+", " ", node.astext()).strip()
+    if len(preview_raw) > 140:
+        preview_raw = preview_raw[:137].rsplit(" ", 1)[0] + "…"
+    esc_preview = html.escape(preview_raw or "Marginal note", quote=True)
+    esc_marker = html.escape(marker)
+    toggle_cls = "margin-toggle is-custom-mark" if is_custom_mark else "margin-toggle"
+
+    self.body.append(
+        f'<span class="margin-note-wrap" data-margin-id="{note_id}">'
+        f'<button type="button" class="{toggle_cls}" aria-expanded="false" '
+        f'aria-controls="{note_id}" aria-label="Toggle marginal note" '
+        f'title="{esc_preview}">{esc_marker}</button>'
+        f'<span class="margin-note" id="{note_id}" role="note">'
+    )
+
+
+def depart_margin_note_node(self: Any, node: nodes.Element) -> None:
+    """HTML departure visitor for margin_note_node."""
+    self.body.append("</span></span>")
+
+
+def margin_role(
+    name: str,
+    rawtext: str,
+    text: str,
+    lineno: int,
+    inliner: Any,
+    options: dict[str, Any] | None = None,
+    content: list[str] | None = None,
+) -> tuple[list[nodes.Node], list[nodes.system_message]]:
+    """Role ``:margin:`` for inline marginalia floated to the right margin."""
+    restored = utils.unescape(text, restore_backslashes=True).strip()
+    marker, note_text = parse_margin_role_text(restored)
+    node = margin_note_node(rawtext)
+    node["marker"] = marker
+    for child in _build_inline_margin_children(note_text, inliner=inliner):
+        node += child
+    return [node], []
+
+
 _ROLE_NODE_VISITORS = [
     (geom_ref_node, visit_geom_ref_node, depart_geom_ref_node),
     (just_ref_node, visit_just_ref_node, depart_just_ref_node),
@@ -738,6 +965,8 @@ _ROLE_NODE_VISITORS = [
     (eq_ref_node, visit_eq_ref_node, depart_eq_ref_node),
     (coincide_ref_node, visit_coincide_ref_node, depart_coincide_ref_node),
     (fn_ref_node, visit_fn_ref_node, depart_fn_ref_node),
+    (locus_node, visit_locus_node, depart_locus_node),
+    (margin_note_node, visit_margin_note_node, depart_margin_note_node),
 ]
 
 _ROLES = {
@@ -750,6 +979,8 @@ _ROLES = {
     "eq": eq_role,
     "coincide": coincide_role,
     "fn": fn_role,
+    "locus": locus_role,
+    "margin": margin_role,
 }
 
 

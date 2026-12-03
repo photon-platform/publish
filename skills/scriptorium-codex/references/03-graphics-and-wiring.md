@@ -82,7 +82,10 @@ With centre :g:`A <0255.g1:A>` and distance :g:`AB <0255.g1:/ A B />` let the ci
 - **Geometric Roles** *(bind `:g:` strictly to real printed diagram labels—never inject synthetic modern tokens into historical prose)*:
   - `:g:` — Bidirectional text ↔ SVG hover/click highlight (use display mapping ``:g:`A' <0042.g1:A1>` `` or ``:g:`M_{01} <g1:M01>` `` for primes/subscripts).
   - `:eq:` — Highlights equal segments or angles in `--geom-assert` green and activates `#geom-tick-1..3` midpoint tick markers across `=` chains.
-  - `:just:` — Renders justification pills resolved locally or via `intersphinx` (`euclid`, `elements`).
-- **Structural Directives**: `.. enunciation::`, `.. assertion:: [just]`, `.. subclause:: [just]`, `.. step:: <kind> [just]`, `.. signature:: <kind>`, `.. porism::`, `.. lemma::`, `.. scholium::`, `.. qed::`, `.. folio:: <id>`, `.. collapse:: <title>`.
+  - `:just:` — Renders justification links resolved locally or via `intersphinx` (`euclid`, `elements`). Bracketed step justifications (`[Post. 3]`, `[Def. 15]`, `[I. 4]`) and `.. assertion::` / `.. subclause::` justifications automatically float into the right margin rail; unbracketed prose citations stay inline.
+- **Right-Margin Loci & Marginalia**:
+  - `:locus:` — Floats canonical paragraph/passage tags (e.g. Purple Numbers, Bekker, Stephanus, Summa loci) into the right margin rail as clickable `#anchor` permalinks (existing `**[tag]**` lead-ins and `bekker-`/`stephanus-` anchors are auto-promoted).
+  - `:margin:` / `.. margin::` — Floats original printed marginalia cleanly into the right margin beside their anchor line instead of demoting them to bottom footnotes (inline `:margin:\`note\`` or `:margin:\`* <note>\``; block `.. margin:: [label]` for rich RST roles/math/figures).
+- **Structural Directives**: `.. enunciation::`, `.. assertion:: [just]`, `.. subclause:: [just]`, `.. step:: <kind> [just]`, `.. signature:: <kind>`, `.. porism::`, `.. lemma::`, `.. scholium::`, `.. qed::`, `.. folio:: <id>`, `.. margin:: [label]`, `.. collapse:: <title>`.
 - **Scholarly Apparatus Roles**: `:person:` (`persons.json`), `:cite:` (`citations.json`), `:term:` (`glossary.json`).
 - **Vet in `publish folio`**: Confirm every interactive highlight, graphic crop, and folio transcription in `publish folio` and record review status in `folio_reviews.json` before running Phase 4 assembly.

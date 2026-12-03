@@ -967,8 +967,306 @@ def filter_epub_book_sources(app: Any, docname: str, source: list[str]) -> None:
     source[0] = text
 
 
+_LEADING_BRACKET_TAG_RE = re.compile(r"^\[([^\[\]]{1,34})\]$")
+_NON_LOCUS_BRACKET_RE = re.compile(
+    r"^(?:in the margin|marginalis|sic\b|note\b|ed\.|fig\.|tab\.|plate\b|p\.|pp\.)",
+    re.IGNORECASE,
+)
+_BEKKER_ID_RE = re.compile(r"^bekker-(?:el-)?(\d+[ab]\d*)(?:-.*)?$", re.IGNORECASE)
+_STEPHANUS_ID_RE = re.compile(
+    r"^stephanus-(?:el-)?(?:[a-z0-9-]+-)?(\d+[a-e](?:\d+)?)$", re.IGNORECASE
+)
+_INLINE_BEKKER_RE = re.compile(r"\[(\d{3,4}[ab])\]")
+_EXCLUDED_LOCUS_ANCESTORS = ("table", "footnote", "admonition", "list_item", "entry")
+
+
+def _parse_classical_sort_key(code: str) -> tuple[int, str, int]:
+    """Return numeric sort key ``(page, col_or_sec, line)`` for Bekker/Stephanus codes."""
+    m = re.match(r"^(\d+)([a-z])(\d*)$", code.lower())
+    if not m:
+        return (0, code.lower(), 0)
+    return (int(m.group(1)), m.group(2), int(m.group(3)) if m.group(3) else 0)
+
+
+def _format_classical_locus_group(
+    entries: list[tuple[str, str]],
+    kind: str,
+) -> tuple[str, str, str]:
+    """Collapse a paragraph's Bekker/Stephanus target list into ``(display, primary_id, tooltip)``."""
+    # Sort numerically in canonical pagination order and deduplicate by code
+    dedup: dict[str, str] = {}
+    for code, tid in sorted(entries, key=lambda pair: _parse_classical_sort_key(pair[0])):
+        dedup.setdefault(code.lower(), tid)
+
+    codes = list(dedup.keys())
+    label_prefix = "Bekker" if kind == "bekker" else "Stephanus"
+
+    if len(codes) == 1:
+        c = codes[0]
+        return c, dedup[c], f"{label_prefix} {c}"
+
+    # Group by (page, col/sec)
+    parsed = [(c, _parse_classical_sort_key(c)) for c in codes]
+    col_keys = {(p, col) for _, (p, col, _) in parsed}
+
+    if len(col_keys) == 1:
+        page_num, col_let = next(iter(col_keys))
+        bare = f"{page_num}{col_let}"
+        specific = [c for c in codes if c != bare]
+        if len(specific) == 1:
+            # Bare column + single line anchor (e.g., 76a + 76a31 -> 76a31)
+            c = specific[0]
+            return c, dedup[c], f"{label_prefix} {c}"
+        if bare in dedup:
+            # Bare column + multiple line anchors (e.g., 76b + 76b9..76b41 -> 76b)
+            return bare, dedup[bare], f"{label_prefix} {bare} ({', '.join(specific)})"
+        # Multiple line anchors in same column -> 76b9–41
+        first_c, last_c = codes[0], codes[-1]
+        last_line = _parse_classical_sort_key(last_c)[2]
+        disp = f"{first_c}\u2013{last_line}" if last_line else f"{first_c}\u2013{last_c}"
+        return disp, dedup[first_c], f"{label_prefix} {', '.join(codes)}"
+
+    # Multiple columns / Stephanus sections (e.g., 509e + 510a -> 509e–510a; 510c + 510d -> 510c–d)
+    first_c, last_c = codes[0], codes[-1]
+    p1, _col1, _l1 = _parse_classical_sort_key(first_c)
+    p2, col2, l2 = _parse_classical_sort_key(last_c)
+    if p1 == p2 and not l2:
+        disp = f"{first_c}\u2013{col2}"
+    else:
+        disp = f"{first_c}\u2013{last_c}"
+    return disp, dedup[first_c], f"{label_prefix} {', '.join(codes)}"
+
+
+def _has_excluded_locus_ancestor(node: Any) -> bool:
+    cur = getattr(node, "parent", None)
+    while cur is not None:
+        if getattr(cur, "tagname", "") in _EXCLUDED_LOCUS_ANCESTORS:
+            return True
+        cur = getattr(cur, "parent", None)
+    return False
+
+
+def _collect_paragraph_target_ids(para: Any) -> list[str]:
+    """Collect IDs attached directly to ``para`` plus any immediately preceding empty target siblings."""
+    ids: list[str] = []
+    parent = getattr(para, "parent", None)
+    if parent is not None:
+        try:
+            idx = parent.index(para)
+        except ValueError:
+            idx = -1
+        look = idx - 1
+        preceding: list[str] = []
+        while look >= 0:
+            sib = parent[look]
+            if isinstance(sib, nodes.target) and not sib.children and sib.get("ids"):
+                preceding = list(sib["ids"]) + preceding
+                look -= 1
+            else:
+                break
+        ids.extend(preceding)
+    # Docutils prepends successive `.. _label:` targets to para["ids"]; reverse restores source order
+    p_ids = list(para.get("ids", []))
+    for tid in reversed(p_ids):
+        if tid not in ids:
+            ids.append(tid)
+    return ids
+
+
+def promote_book_margin_loci(
+    doctree: Any,
+    doc_meta: dict[str, Any] | None = None,
+) -> dict[str, bool]:
+    """Promote canonical paragraph tags and Bekker/Stephanus anchors into right-margin ``locus_node`` nodes.
+
+    Returns ``{"has_margin_rail": bool, "has_margin_notes": bool}`` reflecting all right-margin
+    apparatus items present in ``doctree`` (canonical loci, marginal justifications, and marginalia).
+    """
+    if nodes is None or doctree is None or not hasattr(doctree, "findall"):
+        return {"has_margin_rail": False, "has_margin_notes": False}
+
+    from .roles.geometry import _locus_slug, locus_node
+
+    used_ids: set[str] = set()
+    for el in doctree.findall(nodes.Element):
+        for eid in el.get("ids", []):
+            used_ids.add(str(eid))
+
+    def _alloc_id(base: str) -> str:
+        cand = base
+        suffix = 2
+        while cand in used_ids:
+            cand = f"{base}-{suffix}"
+            suffix += 1
+        used_ids.add(cand)
+        return cand
+
+    meta = doc_meta or {}
+    folio_hint = f"{meta.get('folio', '')} {meta.get('folios', '')}".lower()
+    is_bekker_doc = "bekker" in folio_hint
+
+    for para in list(doctree.findall(nodes.paragraph)):
+        if _has_excluded_locus_ancestor(para):
+            continue
+        if not isinstance(para.parent, (nodes.section, nodes.document, nodes.container)):
+            continue
+        if not para.children:
+            continue
+
+        # 0. Normalize explicit leading `:locus:` role
+        first_child = para.children[0]
+        if isinstance(first_child, locus_node):
+            if "has-margin-locus" not in para["classes"]:
+                para["classes"].append("has-margin-locus")
+            p_ids = list(para.get("ids", []))
+            if p_ids:
+                if not first_child.get("anchor_id") or first_child.get("anchor_id") == _locus_slug(
+                    str(first_child.get("display") or "")
+                ):
+                    first_child["anchor_id"] = p_ids[0]
+                first_child["own_id"] = first_child.get("anchor_id") not in p_ids
+            elif first_child.get("anchor_id"):
+                aid = _alloc_id(str(first_child["anchor_id"]))
+                para["ids"].append(aid)
+                first_child["anchor_id"] = aid
+                first_child["own_id"] = False
+            continue
+
+        # Skip paragraphs that already have a locus_node inside
+        if any(isinstance(c, locus_node) for c in para.children):
+            continue
+
+        # 1. Auto-promote leading `**[tag]**` (Engelbart Purple Numbers, Aquinas Summa/Commentary)
+        if isinstance(first_child, nodes.strong) and len(para.children) >= 2:
+            raw_strong = first_child.astext().strip()
+            m_tag = _LEADING_BRACKET_TAG_RE.match(raw_strong)
+            if m_tag:
+                inner = m_tag.group(1).strip()
+                has_body = any(c.astext().strip() for c in para.children[1:])
+                if (
+                    inner
+                    and has_body
+                    and "\u00b7" not in inner
+                    and not _NON_LOCUS_BRACKET_RE.match(inner)
+                ):
+                    all_tids = _collect_paragraph_target_ids(para)
+                    if all_tids:
+                        anchor_id = all_tids[0]
+                    else:
+                        anchor_id = _alloc_id(_locus_slug(inner))
+                        para["ids"].append(anchor_id)
+                    lnode = locus_node("", inner)
+                    lnode["display"] = inner
+                    lnode["anchor_id"] = anchor_id
+                    lnode["own_id"] = False
+                    lnode["title"] = f"Canonical locus: {inner}"
+                    para.replace(first_child, lnode)
+                    # Trim single leading space on immediately following Text node
+                    if len(para.children) > 1 and isinstance(para.children[1], nodes.Text):
+                        nxt_txt = str(para.children[1])
+                        if nxt_txt.startswith(" "):
+                            para.replace(para.children[1], nodes.Text(nxt_txt[1:]))
+                    if "has-margin-locus" not in para["classes"]:
+                        para["classes"].append("has-margin-locus")
+                    continue
+
+        # 2. Auto-promote Aristotle `.. _bekker-...:` and Plato `.. _stephanus-...:` paragraph anchors
+        target_ids = _collect_paragraph_target_ids(para)
+        if target_ids:
+            bekker_hits: list[tuple[str, str]] = []
+            stephanus_hits: list[tuple[str, str]] = []
+            for tid in target_ids:
+                mb = _BEKKER_ID_RE.match(tid)
+                if mb:
+                    bekker_hits.append((mb.group(1), tid))
+                    is_bekker_doc = True
+                    continue
+                ms = _STEPHANUS_ID_RE.match(tid)
+                if ms:
+                    stephanus_hits.append((ms.group(1), tid))
+
+            if bekker_hits or stephanus_hits:
+                if bekker_hits:
+                    disp, primary_id, tooltip = _format_classical_locus_group(bekker_hits, "bekker")
+                else:
+                    disp, primary_id, tooltip = _format_classical_locus_group(
+                        stephanus_hits, "stephanus"
+                    )
+                lnode = locus_node("", disp)
+                lnode["display"] = disp
+                lnode["anchor_id"] = primary_id
+                lnode["own_id"] = False
+                lnode["title"] = tooltip
+                para.insert(0, lnode)
+                if "has-margin-locus" not in para["classes"]:
+                    para["classes"].append("has-margin-locus")
+
+    # 3. Promote inline Bekker column markers like `[1016b]` in Aristotle Greek tracks
+    if is_bekker_doc:
+        for para in list(doctree.findall(nodes.paragraph)):
+            if _has_excluded_locus_ancestor(para):
+                continue
+            if not isinstance(para.parent, (nodes.section, nodes.document, nodes.container)):
+                continue
+            for tnode in list(para.children):
+                if not isinstance(tnode, nodes.Text):
+                    continue
+                raw_s = str(tnode)
+                if "[" not in raw_s or not _INLINE_BEKKER_RE.search(raw_s):
+                    continue
+                rebuilt: list[Any] = []
+                pos = 0
+                for m in _INLINE_BEKKER_RE.finditer(raw_s):
+                    before = raw_s[pos : m.start()]
+                    if before:
+                        rebuilt.append(nodes.Text(before))
+                    code = m.group(1).lower()
+                    aid = _alloc_id(f"bekker-inline-{code}")
+                    lnode = locus_node("", code)
+                    lnode["display"] = code
+                    lnode["anchor_id"] = aid
+                    lnode["own_id"] = True
+                    lnode["inline_anchor"] = True
+                    lnode["title"] = f"Bekker {code}"
+                    rebuilt.append(lnode)
+                    pos = m.end()
+                    # Avoid double spaces left behind after stripping `[1016b]`
+                    if before.endswith(" ") and pos < len(raw_s) and raw_s[pos] == " ":
+                        pos += 1
+                if pos < len(raw_s):
+                    rebuilt.append(nodes.Text(raw_s[pos:]))
+                if rebuilt:
+                    para.replace(tnode, rebuilt)
+
+    return detect_margin_rail_flags(doctree)
+
+
+def detect_margin_rail_flags(doctree: Any) -> dict[str, bool]:
+    """Inspect a resolved doctree and return ``has_margin_rail`` / ``has_margin_notes`` flags."""
+    has_rail = False
+    has_notes = False
+    if nodes is None or doctree is None or not hasattr(doctree, "findall"):
+        return {"has_margin_rail": False, "has_margin_notes": False}
+
+    for el in doctree.findall(nodes.Element):
+        cls_name = el.__class__.__name__
+        if cls_name in ("margin_note_node", "margin_block_node"):
+            has_rail = True
+            has_notes = True
+        elif cls_name == "locus_node" or (
+            cls_name in ("assertion_node", "subclause_node")
+            and el.get("justification_display")
+        ):
+            has_rail = True
+        elif cls_name == "just_ref_node":
+            disp = str(el.get("display") or el.astext()).strip()
+            if disp.startswith("[") and disp.endswith("]") and not _has_excluded_locus_ancestor(el):
+                has_rail = True
+    return {"has_margin_rail": has_rail, "has_margin_notes": has_notes}
+
+
 def resolve_book_doctree(app: Any, doctree: Any, fromdocname: str) -> None:
-    """Consolidate footnote targets and apply EPUB 3 doctree transformations."""
+    """Consolidate footnote targets, promote right-margin loci, and apply EPUB 3 doctree transforms."""
     if nodes is None or doctree is None:
         return
 
@@ -989,6 +1287,7 @@ def resolve_book_doctree(app: Any, doctree: Any, fromdocname: str) -> None:
 
     # Collect all folio_node elements for the bottom navigation bar and suppress inline visual pills
     env = getattr(app, "env", None)
+    doc_meta: dict[str, Any] = {}
     if env is not None and hasattr(doctree, "findall"):
         doc_meta = env.metadata.setdefault(fromdocname, {}) if hasattr(env, "metadata") else {}
         fm_folio = str(doc_meta.get("folio") or "").strip()
@@ -1012,6 +1311,13 @@ def resolve_book_doctree(app: Any, doctree: Any, fromdocname: str) -> None:
                 el["in_footer"] = True
         if collected_folios:
             doc_meta["_collected_folios"] = collected_folios
+
+        # Promote canonical paragraph tags (`**[1a1]**`, Bekker/Stephanus anchors) on `:layout: book` pages
+        book_ctx_check = resolve_book_context(env, fromdocname)
+        if book_ctx_check.get("is_book_page"):
+            rail_flags = promote_book_margin_loci(doctree, doc_meta=doc_meta)
+            doc_meta["_has_margin_rail"] = rail_flags["has_margin_rail"]
+            doc_meta["_has_margin_notes"] = rail_flags["has_margin_notes"]
 
     if getattr(getattr(app, "builder", None), "name", "") != "epub":
         return
@@ -2018,6 +2324,10 @@ def setup_book_page_context(
     book_ctx = resolve_book_context(app.env, pagename, doctree=doctree)
     context.update(book_ctx)
     if book_ctx.get("is_book_page"):
+        rail_flags = detect_margin_rail_flags(doctree)
+        page_meta = getattr(app.env, "metadata", {}).get(pagename, {}) if getattr(app, "env", None) else {}
+        context["has_margin_rail"] = bool(rail_flags["has_margin_rail"] or page_meta.get("_has_margin_rail"))
+        context["has_margin_notes"] = bool(rail_flags["has_margin_notes"] or page_meta.get("_has_margin_notes"))
         _update_book_prev_next(app, pagename, context)
         book_root = book_ctx.get("book_root")
         outlines_cache = getattr(app.env, "_photon_book_outlines", None)

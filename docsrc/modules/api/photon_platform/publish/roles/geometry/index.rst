@@ -23,6 +23,8 @@ Classes
    photon_platform.publish.roles.geometry.eq_ref_node
    photon_platform.publish.roles.geometry.coincide_ref_node
    photon_platform.publish.roles.geometry.fn_ref_node
+   photon_platform.publish.roles.geometry.locus_node
+   photon_platform.publish.roles.geometry.margin_note_node
 
 
 Functions
@@ -64,6 +66,14 @@ Functions
    photon_platform.publish.roles.geometry.visit_fn_ref_node
    photon_platform.publish.roles.geometry.depart_fn_ref_node
    photon_platform.publish.roles.geometry.fn_role
+   photon_platform.publish.roles.geometry.parse_locus_role_text
+   photon_platform.publish.roles.geometry.visit_locus_node
+   photon_platform.publish.roles.geometry.depart_locus_node
+   photon_platform.publish.roles.geometry.locus_role
+   photon_platform.publish.roles.geometry.parse_margin_role_text
+   photon_platform.publish.roles.geometry.visit_margin_note_node
+   photon_platform.publish.roles.geometry.depart_margin_note_node
+   photon_platform.publish.roles.geometry.margin_role
    photon_platform.publish.roles.geometry.register_standalone_roles
    photon_platform.publish.roles.geometry.setup
 
@@ -308,6 +318,22 @@ Module Contents
    Inline AST node for geometric construction/theorem function references (:fn:).
 
 
+.. py:class:: locus_node(rawsource: str = '', text: str = '', *children, **attributes: Any)
+
+   Bases: :py:obj:`docutils.nodes.Inline`, :py:obj:`docutils.nodes.TextElement`
+
+
+   Inline AST node for canonical paragraph/passage loci (:locus:, Purple Numbers, Bekker, Stephanus).
+
+
+.. py:class:: margin_note_node(rawsource: str = '', text: str = '', *children, **attributes: Any)
+
+   Bases: :py:obj:`docutils.nodes.Inline`, :py:obj:`docutils.nodes.TextElement`
+
+
+   Inline AST node for right-margin marginalia / sidenotes (:margin:).
+
+
 .. py:function:: visit_fn_ref_node(self: Any, node: docutils.nodes.Element) -> None
 
    HTML visitor for fn_ref_node.
@@ -321,6 +347,51 @@ Module Contents
 .. py:function:: fn_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: dict[str, Any] | None = None, content: list[str] | None = None) -> tuple[list[docutils.nodes.Node], list[docutils.nodes.system_message]]
 
    Role `:fn:` for composable construction/rule function calls linking to G-nodes.
+
+
+.. py:function:: parse_locus_role_text(raw_content: str) -> tuple[str, str]
+
+   Parse ``:locus:`` content ``display <anchor_id>`` or bare ``label`` into ``(display, anchor_id)``.
+
+   Strips redundant outer square brackets from display text (e.g., ``[1a1]`` -> ``1a1``).
+
+
+.. py:function:: visit_locus_node(self: Any, node: docutils.nodes.Element) -> None
+
+   HTML visitor for locus_node (floating canonical paragraph/passage locus).
+
+
+.. py:function:: depart_locus_node(self: Any, node: docutils.nodes.Element) -> None
+
+   HTML departure visitor for locus_node.
+
+
+.. py:function:: locus_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: dict[str, Any] | None = None, content: list[str] | None = None) -> tuple[list[docutils.nodes.Node], list[docutils.nodes.system_message]]
+
+   Role ``:locus:`` for canonical paragraph/passage loci floated to the right margin.
+
+
+.. py:function:: parse_margin_role_text(raw_content: str) -> tuple[str, str]
+
+   Parse ``:margin:`` content into ``(marker, note_text)``.
+
+   Supports optional short callout mark ``* <Note text>`` or ``† <Note text>``;
+   otherwise returns ``("◦", text)``.
+
+
+.. py:function:: visit_margin_note_node(self: Any, node: docutils.nodes.Element) -> None
+
+   HTML visitor for inline ``:margin:`` marginalia.
+
+
+.. py:function:: depart_margin_note_node(self: Any, node: docutils.nodes.Element) -> None
+
+   HTML departure visitor for margin_note_node.
+
+
+.. py:function:: margin_role(name: str, rawtext: str, text: str, lineno: int, inliner: Any, options: dict[str, Any] | None = None, content: list[str] | None = None) -> tuple[list[docutils.nodes.Node], list[docutils.nodes.system_message]]
+
+   Role ``:margin:`` for inline marginalia floated to the right margin.
 
 
 .. py:function:: register_standalone_roles() -> None

@@ -49,7 +49,7 @@
 {%-   endif %}
       </header>
 {%- endif %}
-      <div class="content body book-content folio-book-page" role="main">
+      <div class="content body book-content folio-book-page{% if has_margin_rail %} has-margin-rail{% endif %}{% if has_margin_notes %} has-margin-notes{% endif %}" role="main">
         {% block book_content %}{{ body | indent(8) }}{% endblock %}
       </div>
       <footer class="book-footer">

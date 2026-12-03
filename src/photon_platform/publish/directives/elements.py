@@ -418,17 +418,31 @@ def _resolve_justification_tooltip(
 
 
 def format_justification_html(
-    display: str, target: str | None = None, translator: Any = None
+    display: str,
+    target: str | None = None,
+    translator: Any = None,
+    *,
+    marginal: bool | None = None,
 ) -> str:
-    """Render an <a class="justification"> or <span class="justification"> HTML fragment."""
+    """Render an <a class="justification"> or <span class="justification"> HTML fragment.
+
+    When ``marginal`` is ``True`` (or ``None`` and ``display`` is bracketed ``[...]``),
+    the element receives ``margin-just`` so Book Codex layouts float it cleanly into
+    the right margin rail. Unbracketed prose ``:just:`` citations receive
+    ``justification-inline`` and stay inline inside sentences.
+    """
     esc_display = html.escape(display)
     if not target and translator is not None:
         env = getattr(getattr(translator, "builder", None), "env", None)
         target = infer_justification_target(display, current_book=_get_current_book(env))
 
+    inner_disp = display.strip()
+    is_bracketed = inner_disp.startswith("[") and inner_disp.endswith("]")
+    is_marginal = is_bracketed if marginal is None else bool(marginal)
+    just_cls = "justification margin-just" if is_marginal else "justification justification-inline"
+
     if target:
         candidates = [t.strip() for t in target.split(",") if t.strip()]
-        inner_disp = display.strip()
 
         # Rule-style justification: ∵ rule_name or ∵ rule1, rule2
         if inner_disp.startswith("∵"):
@@ -459,7 +473,7 @@ def format_justification_html(
                 f'<span class="geom-because">∵</span> {", ".join(rendered_rules)}</span>'
             )
 
-        if inner_disp.startswith("[") and inner_disp.endswith("]"):
+        if is_bracketed:
             disp_parts = [p.strip() for p in inner_disp[1:-1].split(",") if p.strip()]
         else:
             disp_parts = []
@@ -482,7 +496,7 @@ def format_justification_html(
                     rendered_items.append(
                         f'<span data-ref-target="{esc_cand}" title="{esc_tip}">{esc_d}</span>'
                     )
-            return f'<span class="justification">[{", ".join(rendered_items)}]</span>'
+            return f'<span class="{just_cls}">[{", ".join(rendered_items)}]</span>'
 
         esc_target = html.escape(target, quote=True)
         tooltip = _resolve_justification_tooltip(translator, target) or target
@@ -491,14 +505,14 @@ def format_justification_html(
         if href:
             esc_href = html.escape(href, quote=True)
             return (
-                f'<a class="justification" href="{esc_href}" '
+                f'<a class="{just_cls}" href="{esc_href}" '
                 f'data-ref-target="{esc_target}" title="{esc_title}">{esc_display}</a>'
             )
         return (
-            f'<span class="justification" data-ref-target="{esc_target}" '
+            f'<span class="{just_cls}" data-ref-target="{esc_target}" '
             f'title="{esc_title}">{esc_display}</span>'
         )
-    return f'<span class="justification">{esc_display}</span>'
+    return f'<span class="{just_cls}">{esc_display}</span>'
 
 
 def record_dependency(env: Any, target: str | None) -> None:
@@ -562,6 +576,10 @@ class collapse_node(nodes.General, nodes.Element):
     """AST node for a collapsible <details> section with optional count badge."""
 
 
+class margin_block_node(nodes.General, nodes.Element):
+    """AST node for a block-level marginal note / sidenote (``.. margin::``)."""
+
+
 def _visit_single_or_multi_block(
     translator: Any,
     node: nodes.Element,
@@ -620,7 +638,11 @@ def visit_assertion_node(self: Any, node: nodes.Element) -> None:
     """HTML visitor for assertion_node."""
     just_display = node.get("justification_display", "")
     just_target = node.get("justification_target")
-    prefix = format_justification_html(just_display, just_target, translator=self) if just_display else ""
+    prefix = (
+        format_justification_html(just_display, just_target, translator=self, marginal=True)
+        if just_display
+        else ""
+    )
     extra = {"data-assert-equal": node["assert_equal"]} if node.get("assert_equal") else None
     _visit_single_or_multi_block(self, node, "assertion", prefix_html=prefix, extra_attrs=extra)
 
@@ -634,7 +656,11 @@ def visit_subclause_node(self: Any, node: nodes.Element) -> None:
     """HTML visitor for subclause_node."""
     just_display = node.get("justification_display", "")
     just_target = node.get("justification_target")
-    prefix = format_justification_html(just_display, just_target, translator=self) if just_display else ""
+    prefix = (
+        format_justification_html(just_display, just_target, translator=self, marginal=True)
+        if just_display
+        else ""
+    )
     extra = {"data-assert-equal": node["assert_equal"]} if node.get("assert_equal") else None
     _visit_single_or_multi_block(self, node, "sub-clause", prefix_html=prefix, extra_attrs=extra)
 
@@ -650,7 +676,7 @@ def visit_step_node(self: Any, node: nodes.Element) -> None:
     just_display = node.get("justification_display", "")
     just_target = node.get("justification_target")
     just_html = (
-        format_justification_html(just_display, just_target, translator=self)
+        format_justification_html(just_display, just_target, translator=self, marginal=False)
         if just_display
         else ""
     )
@@ -1175,6 +1201,70 @@ class CollapseDirective(DualModeDirective):
         return [node]
 
 
+def visit_margin_block_node(self: Any, node: nodes.Element) -> None:
+    """HTML visitor for block-level marginalia (``.. margin::``)."""
+    classes = ["margin-note", "margin-note-block"] + list(node.get("classes", []))
+    cls_str = " ".join(dict.fromkeys(c for c in classes if c))
+    ids = node.get("ids", [])
+    id_attr = f' id="{html.escape(ids[0], quote=True)}"' if ids else ""
+    folio = str(node.get("folio") or "").strip()
+    folio_attr = f' data-folio="{html.escape(folio, quote=True)}"' if folio else ""
+    label = str(node.get("label") or "").strip()
+    self.body.append(
+        f'<div class="margin-block-anchor"{id_attr}>'
+        f'<aside class="{html.escape(cls_str, quote=True)}" role="note"{folio_attr}>'
+    )
+    if label:
+        self.body.append(f'<span class="margin-note-label">{html.escape(label)}</span> ')
+    if len(node.children) == 1 and isinstance(node.children[0], nodes.paragraph):
+        for child in node.children[0].children:
+            child.walkabout(self)
+        self.body.append("</aside></div>\n")
+        raise nodes.SkipNode
+    if node.children:
+        self.body.append("\n")
+
+
+def depart_margin_block_node(self: Any, node: nodes.Element) -> None:
+    """HTML departure visitor for margin_block_node."""
+    self.body.append("</aside></div>\n")
+
+
+class MarginDirective(DualModeDirective):
+    """Directive for rich marginalia / sidenotes floating in the right margin: ``.. margin:: [label]``."""
+
+    has_content = True
+    required_arguments = 0
+    optional_arguments = 1
+    final_argument_whitespace = True
+    option_spec = {
+        "class": directives.class_option,
+        "name": directives.unchanged,
+        "label": directives.unchanged,
+        "folio": directives.unchanged,
+    }
+
+    def run(self) -> list[nodes.Node]:
+        """Parse rich marginal note block (supports inline roles, citations, math, and figures)."""
+        node = margin_block_node()
+        node["classes"] = list(self.options.get("class", []))
+        label = (self.options.get("label") or (self.arguments[0] if self.arguments else "")).strip()
+        if label:
+            node["label"] = label
+        folio = (self.options.get("folio") or "").strip()
+        if folio:
+            node["folio"] = folio
+        self.add_name(node)
+        if self.content:
+            self.state.nested_parse(self.content, self.content_offset, node)
+        elif label:
+            # Support one-line `.. margin:: Short note` form when body content is omitted
+            node.attributes.pop("label", None)
+            para = nodes.paragraph(text=label)
+            node += para
+        return [node]
+
+
 _NODE_VISITORS = [
     (enunciation_node, visit_enunciation_node, depart_enunciation_node),
     (signature_node, visit_signature_node, depart_signature_node),
@@ -1187,6 +1277,7 @@ _NODE_VISITORS = [
     (scholium_node, visit_scholium_node, depart_scholium_node),
     (folio_node, visit_folio_node, depart_folio_node),
     (collapse_node, visit_collapse_node, depart_collapse_node),
+    (margin_block_node, visit_margin_block_node, depart_margin_block_node),
 ]
 
 _DIRECTIVES = {
@@ -1202,6 +1293,8 @@ _DIRECTIVES = {
     "scholium": ScholiumDirective,
     "folio": FolioDirective,
     "collapse": CollapseDirective,
+    "margin": MarginDirective,
+    "marginalia": MarginDirective,
 }
 
 
@@ -1538,6 +1631,7 @@ def setup(app: Any) -> dict[str, Any]:
     app.add_css_file("css/geometor-svg.css")
     app.add_js_file("js/geometor-stage.js")
     app.add_js_file("js/geometor_interactive.js")
+    app.add_js_file("js/margin_notes.js")
     return {
         "version": "0.1",
         "parallel_read_safe": True,

@@ -2,6 +2,19 @@ changelog
 =========
 
 
+0.13.0
+======
+*2026-12-03*
+
+- feat(book,roles,directives,theme): Add unified Right Margin Rail for ``:layout: book`` Digital Scriptorium codices across three scholarly annotation classes:
+
+  - **Canonical paragraph/passage loci (``:locus:`` & auto-promotion)**: Automatically float Engelbart Purple Numbers (``**[1a1]**``), Aquinas loci (``**[I q. 84 a. 6 arg. 1]**``, ``**[lib. 1 l. 19 n. 1]**``), Aristotle Bekker anchors (plus Greek inline ``[1016b]`` column markers), and Plato Stephanus anchors (numerically sorted and collapsed, e.g., ``509e–510a``, ``510c–d``) into the right margin without editing existing RST sources, while providing an explicit ``:locus:`` inline role for new texts.
+  - **Marginal deductive justifications**: Float bracketed ``:just:`` citations (Heath's Euclid ``[Post. 3]``, ``[Def. 15]``, ``[C. N. 1]``) and ``.. assertion::`` / ``.. subclause::`` justifications into the right margin (`.margin-just`), keeping unbracketed mid-sentence prose ``:just:`` inline (`.justification-inline`) and fencing tables, footnotes, and `.geom-steps-viewport`.
+  - **First-class marginalia (``:margin:`` & ``.. margin::`` / ``.. marginalia::``)**: Support inline marginalia with optional historical callout marks (``*``, ``†``), safe inline emphasis, and whole-note Sphinx/InterSphinx cross-references (``Display <target>`` such as ``2. sexti. <euclid:vi.2>``), plus block marginalia for multi-paragraph or diagrammed notes, instead of demoting marginalia to footnotes.
+  - **Responsive rail layout & collision resolution (``js/margin_notes.js``)**: Keep the ``46rem`` reading column centered on wide/QHD screens (``>= 78rem`` container), shift smoothly left on ``1440px–1760px`` laptops (``52rem..77.99rem``), and fall back to inline locus pills and tap-to-expand marginalia toggles on narrow/mobile screens (``< 52rem``), with greedy vertical collision avoidance, exact inline anchor-line alignment, bottom footer clearance, and updated print/EPUB/``publish folio`` styles.
+- docs(scriptorium-codex): Codify ``:locus:``, ``:margin:``, ``.. margin::``, and marginal ``:just:`` rules in canonical ``skills/scriptorium-codex/references/{02-transcription-and-apparatus,03-graphics-and-wiring}.md``.
+
+
 0.12.6
 ======
 *2026-12-03*
