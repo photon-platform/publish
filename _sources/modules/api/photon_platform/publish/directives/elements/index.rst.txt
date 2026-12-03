@@ -34,6 +34,7 @@ Classes
    photon_platform.publish.directives.elements.scholium_node
    photon_platform.publish.directives.elements.folio_node
    photon_platform.publish.directives.elements.collapse_node
+   photon_platform.publish.directives.elements.margin_block_node
    photon_platform.publish.directives.elements.DualModeDirective
    photon_platform.publish.directives.elements.EnunciationDirective
    photon_platform.publish.directives.elements.AssertionDirective
@@ -46,6 +47,7 @@ Classes
    photon_platform.publish.directives.elements.FolioDirective
    photon_platform.publish.directives.elements.SignatureDirective
    photon_platform.publish.directives.elements.CollapseDirective
+   photon_platform.publish.directives.elements.MarginDirective
 
 
 Functions
@@ -81,6 +83,8 @@ Functions
    photon_platform.publish.directives.elements.depart_folio_node
    photon_platform.publish.directives.elements.visit_collapse_node
    photon_platform.publish.directives.elements.depart_collapse_node
+   photon_platform.publish.directives.elements.visit_margin_block_node
+   photon_platform.publish.directives.elements.depart_margin_block_node
    photon_platform.publish.directives.elements.install_fixed_section_levels
    photon_platform.publish.directives.elements.protect_rst_math_segments
    photon_platform.publish.directives.elements.register_standalone_directives
@@ -112,9 +116,14 @@ Module Contents
    Collapse whitespace and truncate a long enunciation cleanly at a word boundary.
 
 
-.. py:function:: format_justification_html(display: str, target: str | None = None, translator: Any = None) -> str
+.. py:function:: format_justification_html(display: str, target: str | None = None, translator: Any = None, *, marginal: bool | None = None) -> str
 
    Render an <a class="justification"> or <span class="justification"> HTML fragment.
+
+   When ``marginal`` is ``True`` (or ``None`` and ``display`` is bracketed ``[...]``),
+   the element receives ``margin-just`` so Book Codex layouts float it cleanly into
+   the right margin rail. Unbracketed prose ``:just:`` citations receive
+   ``justification-inline`` and stay inline inside sentences.
 
 
 .. py:function:: record_dependency(env: Any, target: str | None) -> None
@@ -208,6 +217,14 @@ Module Contents
 
 
    AST node for a collapsible <details> section with optional count badge.
+
+
+.. py:class:: margin_block_node(rawsource: str = '', *children, **attributes: Any)
+
+   Bases: :py:obj:`docutils.nodes.General`, :py:obj:`docutils.nodes.Element`
+
+
+   AST node for a block-level marginal note / sidenote (``.. margin::``).
 
 
 .. py:function:: visit_enunciation_node(self: Any, node: docutils.nodes.Element) -> None
@@ -710,6 +727,63 @@ Module Contents
    .. py:method:: run() -> list[docutils.nodes.Node]
 
       Parse collapsible <details> section.
+
+
+
+.. py:function:: visit_margin_block_node(self: Any, node: docutils.nodes.Element) -> None
+
+   HTML visitor for block-level marginalia (``.. margin::``).
+
+
+.. py:function:: depart_margin_block_node(self: Any, node: docutils.nodes.Element) -> None
+
+   HTML departure visitor for margin_block_node.
+
+
+.. py:class:: MarginDirective(name, arguments, options, content, lineno, content_offset, block_text, state, state_machine)
+
+   Bases: :py:obj:`DualModeDirective`
+
+
+   Directive for rich marginalia / sidenotes floating in the right margin: ``.. margin:: [label]``.
+
+
+   .. py:attribute:: has_content
+      :value: True
+
+
+      May the directive have content?
+
+
+   .. py:attribute:: required_arguments
+      :value: 0
+
+
+      Number of required directive arguments.
+
+
+   .. py:attribute:: optional_arguments
+      :value: 1
+
+
+      Number of optional arguments after the required arguments.
+
+
+   .. py:attribute:: final_argument_whitespace
+      :value: True
+
+
+      May the final argument contain whitespace?
+
+
+   .. py:attribute:: option_spec
+
+      Mapping of option names to validator functions.
+
+
+   .. py:method:: run() -> list[docutils.nodes.Node]
+
+      Parse rich marginal note block (supports inline roles, citations, math, and figures).
 
 
 

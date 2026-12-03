@@ -30,7 +30,7 @@
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
       "kicker": "PHOTON • publish",
-      "description": "feat(folio-assemble,book-audit,folio-review): Enforce canonical publish folio review readiness inside audit_edition_structure and publish audit-book by flagging metadata/figure-only stub body folios (stub_rst) and unmanifested raster…",
+      "description": "feat(book,roles,directives,theme): Add unified Right Margin Rail for :layout: book Digital Scriptorium codices across three scholarly annotation classes:",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
@@ -315,6 +315,30 @@
           "docs",
           "todos",
           "skills",
+          "publish"
+        ]
+      }
+    },
+    "log/26.337-144103/index": {
+      "id": "log/26.337-144103/index",
+      "docname": "log/26.337-144103/index",
+      "type": "log",
+      "title": "Unified Right Margin Rail: Loci, Justifications & Marginalia (v0.13.0)",
+      "url": "https://photon-platform.github.io/publish/log/26.337-144103/",
+      "kicker": "PHOTON • publish",
+      "description": "Implemented a unified Right Margin Rail for :layout: book Digital Scriptorium codices floating canonical paragraph loci (Engelbart Purple Numbers, Aquinas loci, Aristotle Bekker, Plato Stephanus, and :locus:), bracketed Euclid deductive…",
+      "description_source": "summary",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "Unified Right Margin Rail: Loci, Justifications & Marginalia (v0.13.0)",
+      "facets": {
+        "author": "phi",
+        "date": "26.337-144103",
+        "tags": [
+          "book",
+          "marginalia",
+          "loci",
+          "justifications",
+          "theme",
           "publish"
         ]
       }

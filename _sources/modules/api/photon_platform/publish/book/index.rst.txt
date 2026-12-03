@@ -35,6 +35,8 @@ Functions
    photon_platform.publish.book.detect_companion_tracks
    photon_platform.publish.book.resolve_book_context
    photon_platform.publish.book.filter_epub_book_sources
+   photon_platform.publish.book.promote_book_margin_loci
+   photon_platform.publish.book.detect_margin_rail_flags
    photon_platform.publish.book.resolve_book_doctree
    photon_platform.publish.book.resolve_epub_missing_reference
    photon_platform.publish.book.resolve_page_breadcrumbs
@@ -83,9 +85,22 @@ Module Contents
    Clean up non-book editorial references in source RST when building an EPUB.
 
 
+.. py:function:: promote_book_margin_loci(doctree: Any, doc_meta: dict[str, Any] | None = None) -> dict[str, bool]
+
+   Promote canonical paragraph tags and Bekker/Stephanus anchors into right-margin ``locus_node`` nodes.
+
+   Returns ``{"has_margin_rail": bool, "has_margin_notes": bool}`` reflecting all right-margin
+   apparatus items present in ``doctree`` (canonical loci, marginal justifications, and marginalia).
+
+
+.. py:function:: detect_margin_rail_flags(doctree: Any) -> dict[str, bool]
+
+   Inspect a resolved doctree and return ``has_margin_rail`` / ``has_margin_notes`` flags.
+
+
 .. py:function:: resolve_book_doctree(app: Any, doctree: Any, fromdocname: str) -> None
 
-   Consolidate footnote targets and apply EPUB 3 doctree transformations.
+   Consolidate footnote targets, promote right-margin loci, and apply EPUB 3 doctree transforms.
 
 
 .. py:function:: resolve_epub_missing_reference(app: Any, env: Any, node: Any, contnode: Any) -> Any | None

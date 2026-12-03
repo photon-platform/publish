@@ -31,7 +31,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..700&family=Fira+Sans+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600;1,700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=ea5fcf70" />
-  <link rel="stylesheet" type="text/css" href="../../../../../_static/css/styles.css?v=f413b139" />
+  <link rel="stylesheet" type="text/css" href="../../../../../_static/css/styles.css?v=b4642a73" />
   <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
   <link rel="stylesheet" type="text/css" href="../../../../../_static/css/geometor-svg.css?v=3b7c6bb1" />
   <link rel="stylesheet" href="../../../../../_static/css/print.css" type="text/css" media="print" />
@@ -139,8 +139,14 @@
         <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.book.filter_epub_book_sources" title="photon_platform.publish.book.filter_epub_book_sources"><code class="xref py py-obj docutils literal notranslate"><span class="pre">filter_epub_book_sources</span></code></a>(app, docname, source) → None</p></td>
         <td><p>Clean up non-book editorial references in source RST when building an EPUB.</p></td>
         </tr>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.book.promote_book_margin_loci" title="photon_platform.publish.book.promote_book_margin_loci"><code class="xref py py-obj docutils literal notranslate"><span class="pre">promote_book_margin_loci</span></code></a>(doctree[, doc_meta]) → dict[str, bool]</p></td>
+        <td><p>Promote canonical paragraph tags and Bekker/Stephanus anchors into right-margin <code class="docutils literal notranslate"><span class="pre">locus_node</span></code> nodes.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.book.detect_margin_rail_flags" title="photon_platform.publish.book.detect_margin_rail_flags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">detect_margin_rail_flags</span></code></a>(doctree) → dict[str, bool]</p></td>
+        <td><p>Inspect a resolved doctree and return <code class="docutils literal notranslate"><span class="pre">has_margin_rail</span></code> / <code class="docutils literal notranslate"><span class="pre">has_margin_notes</span></code> flags.</p></td>
+        </tr>
         <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.book.resolve_book_doctree" title="photon_platform.publish.book.resolve_book_doctree"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_book_doctree</span></code></a>(app, doctree, fromdocname) → None</p></td>
-        <td><p>Consolidate footnote targets and apply EPUB 3 doctree transformations.</p></td>
+        <td><p>Consolidate footnote targets, promote right-margin loci, and apply EPUB 3 doctree transforms.</p></td>
         </tr>
         <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.book.resolve_epub_missing_reference" title="photon_platform.publish.book.resolve_epub_missing_reference"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_epub_missing_reference</span></code></a>(app, env, node, contnode) → Any | None</p></td>
         <td><p>Gracefully degrade excluded website references (e.g. <code class="docutils literal notranslate"><span class="pre">about-*</span></code>) to plain text in EPUB builds.</p></td>
@@ -211,9 +217,23 @@
         </dd></dl>
 
         <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.book.promote_book_margin_loci">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.book.</span></span><span class="sig-name descname"><span class="pre">promote_book_margin_loci</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">doctree</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doc_meta</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.publish.book.promote_book_margin_loci" title="Link to this definition">¶</a></dt>
+        <dd><p>Promote canonical paragraph tags and Bekker/Stephanus anchors into right-margin <code class="docutils literal notranslate"><span class="pre">locus_node</span></code> nodes.</p>
+        <p>Returns <code class="docutils literal notranslate"><span class="pre">{&quot;has_margin_rail&quot;:</span> <span class="pre">bool,</span> <span class="pre">&quot;has_margin_notes&quot;:</span> <span class="pre">bool}</span></code> reflecting all right-margin
+        apparatus items present in <code class="docutils literal notranslate"><span class="pre">doctree</span></code> (canonical loci, marginal justifications, and marginalia).</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.book.detect_margin_rail_flags">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.book.</span></span><span class="sig-name descname"><span class="pre">detect_margin_rail_flags</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">doctree</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#dict" title="(in Python v3.13)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.13/builtins/functions.html#bool" title="(in Python v3.13)"><span class="pre">bool</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#photon_platform.publish.book.detect_margin_rail_flags" title="Link to this definition">¶</a></dt>
+        <dd><p>Inspect a resolved doctree and return <code class="docutils literal notranslate"><span class="pre">has_margin_rail</span></code> / <code class="docutils literal notranslate"><span class="pre">has_margin_notes</span></code> flags.</p>
+        </dd></dl>
+
+        <dl class="py function">
         <dt class="sig sig-object py" id="photon_platform.publish.book.resolve_book_doctree">
         <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.book.</span></span><span class="sig-name descname"><span class="pre">resolve_book_doctree</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">app</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doctree</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fromdocname</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.13/builtins/stdtypes.html#str" title="(in Python v3.13)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.13/builtins/constants.html#None" title="(in Python v3.13)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#photon_platform.publish.book.resolve_book_doctree" title="Link to this definition">¶</a></dt>
-        <dd><p>Consolidate footnote targets and apply EPUB 3 doctree transformations.</p>
+        <dd><p>Consolidate footnote targets, promote right-margin loci, and apply EPUB 3 doctree transforms.</p>
         </dd></dl>
 
         <dl class="py function">
@@ -340,11 +360,11 @@
     <aside class="aside-recent-logs">
       <h3>Recent Logs</h3>
       <ul>
+        <li><a href="../../../../../log/26.337-144103/index.html">Unified Right Margin Rail: Loci, Justifications & Marginalia (v0.13.0)</a></li>
         <li><a href="../../../../../log/26.334-153600/index.html">Lint Cleanup, Deprecation Fixes, Skill Sync & Todo Triage (v0.10.4)</a></li>
         <li><a href="../../../../../log/26.334-083500/index.html">Curated Art-Plate Pipeline & Automated Dark-Theme PNG Inversion (v0.9.0)</a></li>
         <li><a href="../../../../../log/26.334-074500/index.html">Unified Publish Agent, Modular Scriptorium References & Hero Card Docs (v0.8.1)</a></li>
         <li><a href="../../../../../log/26.334-070000/index.html">First-Class publish assemble, MCP publish_audit_book, and Warm-Build Isolation (v0.8.0)</a></li>
-        <li><a href="../../../../../log/26.333-205700/index.html">Auditable Archival Folio Pipeline & Per-Book Dashboards (v0.7.0)</a></li>
       </ul>
     </aside>
     <aside class="aside-tags">
@@ -353,6 +373,7 @@
         <li><a href="../../../../../tags/agents.html">agents</a></li>
         <li><a href="../../../../../tags/archival-plates.html">archival-plates</a></li>
         <li><a href="../../../../../tags/bibliography.html">bibliography</a></li>
+        <li><a href="../../../../../tags/book.html">book</a></li>
         <li><a href="../../../../../tags/book-audit.html">book-audit</a></li>
         <li><a href="../../../../../tags/cards.html">cards</a></li>
         <li><a href="../../../../../tags/code.html">code</a></li>
@@ -366,7 +387,10 @@
         <li><a href="../../../../../tags/foundation-theme.html">foundation-theme</a></li>
         <li><a href="../../../../../tags/hero-cards.html">hero-cards</a></li>
         <li><a href="../../../../../tags/introduction.html">introduction</a></li>
+        <li><a href="../../../../../tags/justifications.html">justifications</a></li>
         <li><a href="../../../../../tags/lint.html">lint</a></li>
+        <li><a href="../../../../../tags/loci.html">loci</a></li>
+        <li><a href="../../../../../tags/marginalia.html">marginalia</a></li>
         <li><a href="../../../../../tags/mathjax4.html">mathjax4</a></li>
         <li><a href="../../../../../tags/mcp.html">mcp</a></li>
         <li><a href="../../../../../tags/navigation.html">navigation</a></li>
@@ -378,6 +402,7 @@
         <li><a href="../../../../../tags/svg-stage.html">svg-stage</a></li>
         <li><a href="../../../../../tags/taxonomy.html">taxonomy</a></li>
         <li><a href="../../../../../tags/test.html">test</a></li>
+        <li><a href="../../../../../tags/theme.html">theme</a></li>
         <li><a href="../../../../../tags/todos.html">todos</a></li>
         <li><a href="../../../../../tags/usage.html">usage</a></li>
       </ul>
@@ -420,13 +445,14 @@
 
   <script src="../../../../../_static/jquery.js?v=5d32c60e"></script>
   <script src="../../../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-  <script src="../../../../../_static/documentation_options.js?v=0e3da525"></script>
+  <script src="../../../../../_static/documentation_options.js?v=1019fba8"></script>
   <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
   <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
   <script src="../../../../../_static/js/collection_controls.js?v=aec22690"></script>
   <script src="../../../../../_static/js/collection_directory.js?v=7a037c0e"></script>
   <script src="../../../../../_static/js/geometor-stage.js?v=7baf8423"></script>
   <script src="../../../../../_static/js/geometor_interactive.js?v=171809dd"></script>
+  <script src="../../../../../_static/js/margin_notes.js?v=b3cd3304"></script>
   <script src="../../../../../_static/js/book_outline.js?v=aca1ae7c"></script>
   <script src="../../../../../_static/js/search_highlight.js"></script>
 
