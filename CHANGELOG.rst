@@ -2,6 +2,13 @@ changelog
 =========
 
 
+0.12.6
+======
+*2026-12-03*
+
+- feat(folio-assemble,book-audit,folio-review): Enforce canonical ``publish folio`` review readiness inside ``audit_edition_structure`` and ``publish audit-book`` by flagging metadata/figure-only stub body folios (``stub_rst``) and unmanifested raster crops lacking ``<NNNN>.json`` (``missing_graphic_json``); teach ``folio_review.scanner`` to discover sibling ``<NNNN>.g<k>.svg`` companion vectors even when no scan-crop JSON exists.
+
+
 0.12.5
 ======
 *2026-12-01*

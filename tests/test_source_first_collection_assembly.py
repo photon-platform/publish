@@ -213,3 +213,45 @@ def test_assemble_repo_forwards_check_and_flags_collection_drift(tmp_path: Path)
     chk_after = assemble_repo(tmp_path, check=True)
     assert chk_after["ok"] is True
     assert chk_after["editions"][0]["collections"][0]["changed"] is False
+
+
+def test_audit_edition_structure_flags_stub_folio_and_missing_graphic_json(tmp_path: Path) -> None:
+    """Stub body folios (heading/rubric/picture only) and unmanifested graphics fail audit."""
+    from photon_platform.publish.folio_assemble import audit_edition_structure
+
+    ed = tmp_path / "resources" / "codex"
+    fdir = ed / "folios"
+    fdir.mkdir(parents=True)
+    (ed / "structure_map.json").write_text(
+        json.dumps(
+            {
+                "edition": "codex",
+                "folios": {
+                    "0001": {"kind": "body", "page": "1"},
+                    "0002": {"kind": "body", "page": "2"},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    for fid in ("0001", "0002"):
+        (fdir / f"{fid}.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+        (fdir / f"{fid}.notes.rst").write_text(f"Notes {fid}\n==========\n", encoding="utf-8")
+
+    # 0001 is a metadata/picture stub (zero prose)
+    (fdir / "0001.rst").write_text(
+        ":folio: 0001\n:page: 1\n\nFolio 0001\n==========\n\n.. rubric:: § 1\n\n.. picture:: 0001.g1.svg\n   :alt: Fig 1\n",
+        encoding="utf-8",
+    )
+    # 0002 has real prose, plus a cropped raster graphic lacking 0002.json
+    (fdir / "0002.rst").write_text(
+        ":folio: 0002\n:page: 2\n\nComplete diplomatic text of page two.\n",
+        encoding="utf-8",
+    )
+    (fdir / "0002.g1.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+
+    st = audit_edition_structure(ed)
+    assert st["ok"] is False
+    assert st["stub_rst"] == ["0001"]
+    assert st["missing_graphic_json"] == ["0002"]
+

@@ -400,7 +400,9 @@ def audit_repo_books(repo_root: Path) -> BookAuditReport:
                         "content_folios": st["content_folios"],
                         "unmapped_scans": len(st["unmapped_scans"]),
                         "missing_rst": len(st["missing_rst"]),
+                        "stub_rst": len(st.get("stub_rst", [])),
                         "missing_notes": len(st["missing_notes"]),
+                        "missing_graphic_json": len(st.get("missing_graphic_json", [])),
                         "missing_crops": len(st["missing_crops"]),
                         "missing_svgs": len(st["missing_svgs"]),
                     }

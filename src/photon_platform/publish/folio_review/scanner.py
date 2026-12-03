@@ -487,6 +487,40 @@ class FolioScanner:
                     except Exception:
                         pass
 
+                # Also discover any sibling `<NNNN>.g<k>.svg` editorial graphics not listed in JSON
+                seen_gids = {str(g.get("id")) for g in graphics}
+                for svg_path in sorted(parent_dir.glob(f"{folio_num}.g*.svg")):
+                    m_gid = re.match(rf"^{re.escape(folio_num)}\.(g\w+)\.svg$", svg_path.name)
+                    if not m_gid:
+                        continue
+                    gid = m_gid.group(1)
+                    if gid in seen_gids:
+                        continue
+                    seen_gids.add(gid)
+                    gfile = f"{folio_num}.{gid}.png"
+                    gpath = parent_dir / gfile
+                    py_file = f"{folio_num}.{gid}.py"
+                    py_path = parent_dir / py_file
+                    py_exists = py_path.exists()
+                    svg_count += 1
+                    if py_exists:
+                        py_count += 1
+                    graphics.append(
+                        {
+                            "id": gid,
+                            "type": "diagram",
+                            "file": gfile,
+                            "file_exists": gpath.exists(),
+                            "svg_file": svg_path.name,
+                            "svg_exists": True,
+                            "py_file": py_file,
+                            "py_exists": py_exists,
+                            "bbox": [],
+                            "caption": "",
+                            "white_point": None,
+                        }
+                    )
+
                 smap_entry = struct_folios.get(folio_num, {})
                 folio_kind = str(
                     frontmatter.get("kind") or smap_entry.get("kind") or "body"

@@ -268,10 +268,16 @@ def audit_book_cmd(repo, strict, as_json):
     for node in report.missing_summaries[:5]:
         click.echo(f"  ~ missing summary.rst     -> {node}")
     for gap in report.folio_layer_gaps[:5]:
+        extras = []
+        if gap.get("stub_rst"):
+            extras.append(f"stub_rst={gap['stub_rst']}")
+        if gap.get("missing_graphic_json"):
+            extras.append(f"missing_json={gap['missing_graphic_json']}")
+        extra_str = (" " + " ".join(extras)) if extras else ""
         click.echo(
             f"  ~ folio layer gap [{gap['edition']}] -> "
             f"structure_map={gap['has_structure_map']} unmapped={gap['unmapped_scans']} "
-            f"missing_rst={gap['missing_rst']} missing_notes={gap['missing_notes']}"
+            f"missing_rst={gap['missing_rst']} missing_notes={gap['missing_notes']}{extra_str}"
         )
     if strict and (report.issue_count > 0 or report.advisory_count > 0):
         raise SystemExit(1)

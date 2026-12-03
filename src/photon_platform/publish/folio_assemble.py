@@ -1292,6 +1292,34 @@ def emit_repo_stats_rst(repo_root: str | Path, *, write: bool = True) -> dict[st
     }
 
 
+_STUB_SKIP_DIRECTIVES = (
+    ".. rubric::",
+    ".. picture::",
+    ".. figure::",
+    ".. image::",
+    ".. unit-break::",
+    ".. _",
+)
+
+
+def _is_stub_folio_rst(rst_path: Path) -> bool:
+    """Return True if a body folio ``<NNNN>.rst`` lacks real transcribed prose/math."""
+    try:
+        text = rst_path.read_text(encoding="utf-8")
+    except OSError:
+        return True
+    _, body_blocks, fn_blocks = parse_rst_frontmatter_and_blocks(text)
+    prose_chars = 0
+    for blk in (*body_blocks, *fn_blocks):
+        s = blk.strip()
+        if not s or is_heading_block(s):
+            continue
+        if s.startswith(_STUB_SKIP_DIRECTIVES):
+            continue
+        prose_chars += len(re.sub(r"\s+", "", s))
+    return prose_chars == 0
+
+
 def audit_edition_structure(edition_dir: Path) -> dict[str, Any]:
     """Audit scan coverage, ``structure_map.json`` completeness, folio transcriptions, notes, and graphics."""
     edition_dir = edition_dir.resolve()
@@ -1311,7 +1339,9 @@ def audit_edition_structure(edition_dir: Path) -> dict[str, Any]:
     content_folios: list[str] = []
     non_content_folios: list[str] = []
     missing_rst: list[str] = []
+    stub_rst: list[str] = []
     missing_notes: list[str] = []
+    missing_graphic_json: list[str] = []
     missing_crops: list[str] = []
     missing_svgs: list[str] = []
     total_graphics = 0
@@ -1324,8 +1354,11 @@ def audit_edition_structure(edition_dir: Path) -> dict[str, Any]:
             continue
         content_folios.append(fid)
         parent = png_path.parent
-        if not (parent / f"{fid}.rst").is_file():
+        rst_path = parent / f"{fid}.rst"
+        if not rst_path.is_file():
             missing_rst.append(fid)
+        elif kind == "body" and _is_stub_folio_rst(rst_path):
+            stub_rst.append(fid)
         if not (parent / f"{fid}.notes.rst").is_file():
             missing_notes.append(fid)
         json_path = parent / f"{fid}.json"
@@ -1336,6 +1369,8 @@ def audit_edition_structure(edition_dir: Path) -> dict[str, Any]:
                     missing_crops.append(f"{fid}:{gfx.file}")
                 if not gfx.svg_exists and gfx.kind in ("diagram", "geometric"):
                     missing_svgs.append(f"{fid}:{gfx.svg_file}")
+        elif any(parent.glob(f"{fid}.g*.png")):
+            missing_graphic_json.append(fid)
 
     return {
         "edition": edition_dir.name,
@@ -1346,7 +1381,9 @@ def audit_edition_structure(edition_dir: Path) -> dict[str, Any]:
         "unmapped_scans": unmapped_scans,
         "missing_scans": missing_scans,
         "missing_rst": missing_rst,
+        "stub_rst": stub_rst,
         "missing_notes": missing_notes,
+        "missing_graphic_json": missing_graphic_json,
         "total_graphics": total_graphics,
         "missing_crops": missing_crops,
         "missing_svgs": missing_svgs,
@@ -1355,7 +1392,9 @@ def audit_edition_structure(edition_dir: Path) -> dict[str, Any]:
             and not unmapped_scans
             and not missing_scans
             and not missing_rst
+            and not stub_rst
             and not missing_notes
+            and not missing_graphic_json
             and not missing_crops
         ),
     }
