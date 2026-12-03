@@ -30,7 +30,7 @@
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
       "kicker": "PHOTON • publish",
-      "description": "fix(folio-assemble): Emit bare pipe separator lines in render_collection_container_rst title_page_lines as single-pipe RST line-block spacers instead of doubled pipes (preventing Docutils inline substitution warnings on multi-block title…",
+      "description": "feat(folio-assemble,book-audit,folio-review): Enforce canonical publish folio review readiness inside audit_edition_structure and publish audit-book by flagging metadata/figure-only stub body folios (stub_rst) and unmanifested raster…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
