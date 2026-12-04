@@ -1,0 +1,333 @@
+
+
+<!DOCTYPE html>
+<html lang="en" data-content_root="../">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Right Margin Rail (Loci, Justifications &amp; Marginalia) — Publish • PHOTON</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <link rel="canonical" href="https://photon-platform.github.io/publish/usage/margin_rail.html" />
+  <meta name="description" content="Live interactive demonstration and architecture guide for the unified Right Margin Rail—floating canonical loci, Euclid justifications, and printed marginalia across QHD, laptop, and mobile…" />
+  <meta property="og:site_name" content="PHOTON" />
+  <meta property="og:type" content="book" />
+  <meta property="og:title" content="Right Margin Rail (Loci, Justifications &amp; Marginalia) — Publish • PHOTON" />
+  <meta property="og:description" content="Live interactive demonstration and architecture guide for the unified Right Margin Rail—floating canonical loci, Euclid justifications, and printed marginalia across QHD, laptop, and mobile…" />
+  <meta property="og:url" content="https://photon-platform.github.io/publish/usage/margin_rail.html" />
+  <meta property="og:image" content="https://photon-platform.github.io/publish/_static/social/banner.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+  <meta property="og:image:alt" content="Publish — PHOTON" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Right Margin Rail (Loci, Justifications &amp; Marginalia) — Publish • PHOTON" />
+  <meta name="twitter:description" content="Live interactive demonstration and architecture guide for the unified Right Margin Rail—floating canonical loci, Euclid justifications, and printed marginalia across QHD, laptop, and mobile…" />
+  <meta name="twitter:image" content="https://photon-platform.github.io/publish/_static/social/banner.png" />
+  <meta name="twitter:image:alt" content="Publish — PHOTON" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..700&family=Fira+Sans+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600;1,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=ea5fcf70" />
+  <link rel="stylesheet" type="text/css" href="../_static/css/styles.css?v=b4642a73" />
+  <link rel="stylesheet" type="text/css" href="../_static/graphviz.css?v=4ae1632d" />
+  <link rel="stylesheet" type="text/css" href="../_static/css/geometor-svg.css?v=3b7c6bb1" />
+  <link rel="stylesheet" href="../_static/css/print.css" type="text/css" media="print" />
+  <link rel="icon" href="../_static/favicon.ico" />
+</head>
+
+<body class="is-book-page book-theme-classical-serif">
+  <header>
+    <div class="logo">
+      <a href="../index.html" title="Home">
+        <img src="../_static/logo.png" class="logo" alt="PHOTON publish"/>
+        <div class="org-repo">
+          <span class="org">PHOTON</span>
+          <span class="sep" aria-hidden="true">&bull;</span>
+          <span class="repo">publish</span>
+        </div>
+      </a>
+    </div>
+    <nav aria-label="Header">
+      <input type="checkbox" id="nav-Header-toggle" >
+      <label for="nav-Header-toggle" >Header</label>
+      <ul>
+        <li>
+          <a href="../mission/index.html"  >mission</a>
+        </li>
+        <li>
+          <a href="index.html" class="is-active" aria-selected="true" >Usage & Reference</a>
+        </li>
+        <li>
+          <a href="../log/index.html"  >log</a>
+        </li>
+        <li>
+          <a href="../modules/index.html"  >modules</a>
+        </li>
+        <li>
+          <a href="../refs/index.html"  >refs</a>
+        </li>
+      </ul>
+    </nav>
+    <div class="motto"></div>
+  </header>
+  <main class="book-main">
+    <article class="book-layout book-reading-pane" data-pagename="usage/margin_rail">
+      <header class="book-header">
+        <div class="book-header-bar">
+          <nav class="book-breadcrumbs" aria-label="Breadcrumb">
+            <span class="book-crumb-current is-section-root" aria-current="page">Right Margin Rail (Loci, Justifications & Marginalia)</span>
+          </nav>
+        </div>
+        <div class="book-header-nav">
+          <div class="book-nav-prev">
+            <a class="book-nav-btn" href="roles.html" title="Inline Roles Reference">&larr; <span class="nav-label">Prev</span></a>
+          </div>
+          <div class="book-nav-center">
+            <div class="book-nav-center-row">
+            </div>
+          </div>
+          <div class="book-nav-next">
+            <a class="book-nav-btn" href="figures/index.html" title="Using Images"><span class="nav-label">Next</span> &rarr;</a>
+          </div>
+        </div>
+      </header>
+      <div class="content body book-content folio-book-page has-margin-rail has-margin-notes" role="main">
+        <section class="level-1" id="right-margin-rail-loci-justifications-marginalia">
+        <span id="usage-margin-rail"></span><h1>Right Margin Rail (Loci, Justifications &amp; Marginalia)<a class="headerlink" href="#right-margin-rail-loci-justifications-marginalia" title="Link to this heading">¶</a></h1>
+        <p class="rubric">Live <code class="docutils literal notranslate"><span class="pre">:layout:</span> <span class="pre">book</span></code> Demonstration &amp; Architecture Guide (<code class="docutils literal notranslate"><span class="pre">v0.13.0</span></code>)</p>
+        <p>In traditional printed mathematics and philosophy—from Linz 1619 (<em>Harmonices Mundi</em>) and Milan 1678 (<em>De lineis rectis</em>) to Bekker’s Aristotle, Stephanus’s Plato, Heath’s Euclid, and Engelbart’s 1962 Purple Numbers—the <strong>outer margin</strong> carries three distinct scholarly instruments: canonical paragraph locators, deductive justifications, and authentic authorial marginalia.</p>
+        <p><code class="docutils literal notranslate"><span class="pre">photon-platform/publish</span></code> unifies all three into a single <strong>Right Margin Rail</strong> so marginalia stay beside the exact sentence they illuminate rather than being banished to bottom footnotes.</p>
+        <hr class="docutils" />
+        <section class="level-2" id="live-demonstration">
+        <h2>Live Demonstration<a class="headerlink" href="#live-demonstration" title="Link to this heading">¶</a></h2>
+        <p>Resize the browser window on this page to observe all three responsive tiers live (centered <code class="docutils literal notranslate"><span class="pre">46rem</span></code> spread on <code class="docutils literal notranslate"><span class="pre">1920px+</span></code>/QHD, smoothly left-shifted spread on <code class="docutils literal notranslate"><span class="pre">1440px–1760px</span></code> laptops, and inline pills + clickable <code class="docutils literal notranslate"><span class="pre">◦</span></code> / <code class="docutils literal notranslate"><span class="pre">*</span></code> disclosure buttons on mobile).</p>
+        <section class="level-3" id="canonical-paragraph-loci-auto-promoted-locus">
+        <h3>1. Canonical Paragraph Loci (Auto-Promoted &amp; <code class="docutils literal notranslate"><span class="pre">:locus:</span></code>)<a class="headerlink" href="#canonical-paragraph-loci-auto-promoted-locus" title="Link to this heading">¶</a></h3>
+        <p class="has-margin-locus" id="demo-ahi-1a1"><a class="margin-locus" href="#demo-ahi-1a1" data-locus="1a1" title="Canonical locus: 1a1">1a1</a>Leading bold bracketed tags like Engelbart’s Purple Numbers or Aquinas’s Summa/Commentary loci are automatically promoted into the right margin without editing legacy RST files. Clicking <code class="docutils literal notranslate"><span class="pre">1a1</span></code> links directly to this paragraph anchor and highlights the passage.</p>
+        <p class="has-margin-locus" id="bekker-76a31"><a class="margin-locus" href="#bekker-76a31" data-locus="76a31" title="Bekker 76a31">76a31</a>Aristotle <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">_bekker-...:</span></code> and Plato <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">_stephanus-...:</span></code> targets above a paragraph are likewise promoted automatically, numerically sorted, and collapsed into compact ranges (such as <code class="docutils literal notranslate"><span class="pre">76a31</span></code>, <code class="docutils literal notranslate"><span class="pre">76b</span></code>, or <code class="docutils literal notranslate"><span class="pre">509e–510a</span></code>).</p>
+        <p class="has-margin-locus" id="demo-explicit-locus"><a class="margin-locus" href="#demo-explicit-locus" data-locus="IV.7.1" title="Canonical locus: IV.7.1">IV.7.1</a> New texts can declare canonical locators explicitly using the <code class="docutils literal notranslate"><span class="pre">:locus:</span></code> role, which attaches its anchor directly to the containing paragraph.</p>
+        </section>
+        <section class="level-3" id="deductive-justifications-just-assertion-subclause">
+        <h3>2. Deductive Justifications (<code class="docutils literal notranslate"><span class="pre">:just:</span></code>, <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">assertion::</span></code>, <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">subclause::</span></code>)<a class="headerlink" href="#deductive-justifications-just-assertion-subclause" title="Link to this heading">¶</a></h3>
+        <p>With centre A and distance AB let the circle BCD be described; <span class="justification margin-just" data-ref-target="I.post.3" title="I.post.3">[Post. 3]</span></p>
+        <div class="assertion"><span class="justification margin-just" data-ref-target="I.def.15" title="I.def.15">[Def. 15]</span>AC is equal to AB.</div>
+        <div class="sub-clause"><span class="justification margin-just" data-ref-target="I.cn.1" title="I.cn.1">[C. N. 1]</span>Therefore CA is also equal to CB.</div>
+        <p>Unbracketed commentary citations like <span class="justification justification-inline" data-ref-target="I.1" title="I.1">Prop. I.1</span> remain inline inside running prose so historical scholia (Proclus, Pacioli) read naturally.</p>
+        </section>
+        <section class="level-3" id="inline-block-marginalia-margin-margin">
+        <h3>3. Inline &amp; Block Marginalia (<code class="docutils literal notranslate"><span class="pre">:margin:</span></code> &amp; <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">margin::</span></code>)<a class="headerlink" href="#inline-block-marginalia-margin-margin" title="Link to this heading">¶</a></h3>
+        <div class="margin-block-anchor"><aside class="margin-note margin-note-block" role="note" data-folio="demo:0001"><span class="margin-note-label">Block Note</span> Use <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">margin::</span></code> (or <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">marginalia::</span></code>) for multi-paragraph notes,
+        multiple roles, math (<span class="math notranslate nohighlight">\(a^2 + b^2 = c^2\)</span>), or compact figures.</aside></div>
+        <p>Kepler’s printed marginalia float cleanly beside their exact anchor line without interrupting prose rhythm<span class="margin-note-wrap" data-margin-id="mn-1"><button type="button" class="margin-toggle" aria-expanded="false" aria-controls="mn-1" aria-label="Toggle marginal note" title="Fol. 115. 117.">◦</button><span class="margin-note" id="mn-1" role="note">Fol. 115. 117.</span></span>—and when the original print carries an explicit callout mark, the symbol stays visible as a crisp superscript<span class="margin-note-wrap" data-margin-id="mn-2"><button type="button" class="margin-toggle is-custom-mark" aria-expanded="false" aria-controls="mn-2" aria-label="Toggle marginal note" title="Beware of ambiguity: explicit callout marks stay visible on both desktop and mobile.">*</button><span class="margin-note" id="mn-2" role="note">Beware of ambiguity: explicit callout marks stay visible on both desktop and mobile.</span></span> while unmarked notes introduce zero horizontal spacing gap in desktop prose.</p>
+        <p>Multiple marginal notes within a tight paragraph<span class="margin-note-wrap" data-margin-id="mn-3"><button type="button" class="margin-toggle" aria-expanded="false" aria-controls="mn-3" aria-label="Toggle marginal note" title="First note in a dense cluster.">◦</button><span class="margin-note" id="mn-3" role="note">First note in a dense cluster.</span></span> are automatically separated vertically by <code class="docutils literal notranslate"><span class="pre">js/margin_notes.js</span></code><span class="margin-note-wrap" data-margin-id="mn-4"><button type="button" class="margin-toggle" aria-expanded="false" aria-controls="mn-4" aria-label="Toggle marginal note" title="Second note pushed cleanly below the first with an 8px gap so notes never overlap.">◦</button><span class="margin-note" id="mn-4" role="note">Second note pushed cleanly below the first with an 8px gap so notes never overlap.</span></span> while genuine textual or diplomatic footnotes <a class="footnote-reference brackets" href="#id2" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> remain at the bottom of the page where critical apparatus belongs.</p>
+        <aside class="footnote-list brackets">
+        <aside class="footnote brackets" id="id2" role="doc-footnote">
+        <span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id1">1</a><span class="fn-bracket">]</span></span>
+        <p><em>Nota diplomatica</em>: Genuine textual variants, misprints, and modern editorial commentary stay in standard RST footnotes—separate from the author’s printed marginalia.</p>
+        </aside>
+        </aside>
+        </section>
+        </section>
+        <hr class="docutils" />
+        <section class="level-2" id="responsive-layout-geometry">
+        <h2>Responsive Layout Geometry<a class="headerlink" href="#responsive-layout-geometry" title="Link to this heading">¶</a></h2>
+        <p>The rail adapts via CSS container queries on <code class="docutils literal notranslate"><span class="pre">.book-content</span></code> (<code class="docutils literal notranslate"><span class="pre">container-name:</span> <span class="pre">book-content</span></code>) so it responds cleanly whether sidebars are open or collapsed:</p>
+        <table class="docutils align-default" id="id3">
+        <caption><span class="caption-text">Responsive Right Margin Breakpoints</span><a class="headerlink" href="#id3" title="Link to this table">¶</a></caption>
+        <colgroup>
+        <col style="width: 24.0%" />
+        <col style="width: 22.0%" />
+        <col style="width: 54.0%" />
+        </colgroup>
+        <thead>
+        <tr class="row-odd"><th class="head"><p>Viewport Tier</p></th>
+        <th class="head"><p><code class="docutils literal notranslate"><span class="pre">.book-content</span></code> Width</p></th>
+        <th class="head"><p>Layout Behavior</p></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr class="row-even"><td><p><strong>Wide / QHD</strong> (<code class="docutils literal notranslate"><span class="pre">1920px+</span></code> / <code class="docutils literal notranslate"><span class="pre">2560px</span></code>)</p></td>
+        <td><p><code class="docutils literal notranslate"><span class="pre">&gt;=</span> <span class="pre">78rem</span></code></p></td>
+        <td><p><code class="docutils literal notranslate"><span class="pre">46rem</span></code> reading column stays dead-center; <code class="docutils literal notranslate"><span class="pre">14rem–15.5rem</span></code> right margin rail floats in the natural outer whitespace.</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><strong>Medium Laptop</strong> (<code class="docutils literal notranslate"><span class="pre">1440px–1760px</span></code>)</p></td>
+        <td><p><code class="docutils literal notranslate"><span class="pre">52rem</span> <span class="pre">..</span> <span class="pre">77.99rem</span></code></p></td>
+        <td><p>Reading column shifts left via <code class="docutils literal notranslate"><span class="pre">padding-right</span></code> on <code class="docutils literal notranslate"><span class="pre">.has-margin-rail</span> <span class="pre">&gt;</span> <span class="pre">section</span></code> so headings, SVG figures, assertions, and prose move in lockstep while keeping the right rail visible between both sidebars.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><strong>Narrow / Mobile</strong> (<code class="docutils literal notranslate"><span class="pre">&lt;</span> <span class="pre">52rem</span></code>)</p></td>
+        <td><p><code class="docutils literal notranslate"><span class="pre">&lt;</span> <span class="pre">52rem</span></code></p></td>
+        <td><p>Loci render as compact inline pills; Euclid justifications right-float inside the line; <code class="docutils literal notranslate"><span class="pre">:margin:</span></code> notes collapse behind interactive <code class="docutils literal notranslate"><span class="pre">.margin-toggle</span></code> buttons; <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">margin::</span></code> blocks render as left-bordered inset cards.</p></td>
+        </tr>
+        </tbody>
+        </table>
+        </section>
+        <section class="level-2" id="safety-fences-secondary-formats">
+        <h2>Safety Fences &amp; Secondary Formats<a class="headerlink" href="#safety-fences-secondary-formats" title="Link to this heading">¶</a></h2>
+        <ul class="simple">
+        <li><p><strong>Fenced Containers</strong>: Tables, <code class="docutils literal notranslate"><span class="pre">aside.footnote</span></code>, <code class="docutils literal notranslate"><span class="pre">.geom-steps-viewport</span></code>, and <code class="docutils literal notranslate"><span class="pre">details.book-collapse</span></code> force all loci, justifications, and marginalia to remain local/inline.</p></li>
+        <li><p><strong>Collision &amp; Footer Guard</strong>: <code class="docutils literal notranslate"><span class="pre">static/js/margin_notes.js</span></code> snaps inline <code class="docutils literal notranslate"><span class="pre">:margin:</span></code> notes to their exact anchor line, resolves vertical collisions greedily (<code class="docutils literal notranslate"><span class="pre">8px</span></code> minimum gap), and adds bottom clearance when trailing marginalia extend past the last body line.</p></li>
+        <li><p><strong>Print &amp; EPUB 3.3</strong>: <code class="docutils literal notranslate"><span class="pre">print.scss</span></code> styles marginalia as clean right-floated print boxes with <code class="docutils literal notranslate"><span class="pre">break-inside:</span> <span class="pre">avoid</span></code>; <code class="docutils literal notranslate"><span class="pre">epub.css</span></code> renders graceful inline locus badges and left-accented aside boxes compatible with reflowable e-readers.</p></li>
+        </ul>
+        </section>
+        </section>
+
+      </div>
+      <footer class="book-footer">
+
+        <div class="meta">
+          <span class="tags">
+            <a href="../tags/marginalia.html">marginalia</a>
+            <a href="../tags/loci.html">loci</a>
+            <a href="../tags/justifications.html">justifications</a>
+            <a href="../tags/layout.html">layout</a>
+            <a href="../tags/book.html">book</a>
+          </span>
+        </div>
+        <div class="book-footer-ornament">&#10086;</div>
+        <div class="book-footer-nav">
+          <div class="book-nav-prev">
+            <a class="book-nav-btn" href="roles.html" title="Inline Roles Reference">&larr; <span class="nav-label">Prev</span></a>
+          </div>
+          <div class="book-nav-center">
+            <div class="book-nav-center-row">
+              <a class="book-toc-link" href="#">Right Margin Rail (Loci, Justifications & Marginalia)</a>
+            </div>
+          </div>
+          <div class="book-nav-next">
+            <a class="book-nav-btn" href="figures/index.html" title="Using Images"><span class="nav-label">Next</span> &rarr;</a>
+          </div>
+        </div>
+      </footer>
+    </article>
+  </main>
+  <div class="asides">
+    <aside class="aside-search">
+      <h3>Search</h3>
+      <div id="searchbox" role="search">
+        <form id="rtd-search-form" class="wy-form search-form" action="../search.html" method="get">
+          <div class="search-field">
+            <input type="search" name="q" placeholder="Search docs..." aria-label="Search docs" autocomplete="off" />
+            <button type="submit" class="search-submit" aria-label="Search" title="Search">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </button>
+          </div>
+          <input type="hidden" name="check_keywords" value="yes" />
+          <input type="hidden" name="area" value="default" />
+        </form>
+      </div>
+    </aside>
+    <aside class="aside-recent-logs">
+      <h3>Recent Logs</h3>
+      <ul>
+        <li><a href="../log/26.338-043446/index.html">Complete Directives, Roles & Live Right Margin Rail Documentation (v0.13.1)</a></li>
+        <li><a href="../log/26.337-144103/index.html">Unified Right Margin Rail: Loci, Justifications & Marginalia (v0.13.0)</a></li>
+        <li><a href="../log/26.334-153600/index.html">Lint Cleanup, Deprecation Fixes, Skill Sync & Todo Triage (v0.10.4)</a></li>
+        <li><a href="../log/26.334-083500/index.html">Curated Art-Plate Pipeline & Automated Dark-Theme PNG Inversion (v0.9.0)</a></li>
+        <li><a href="../log/26.334-074500/index.html">Unified Publish Agent, Modular Scriptorium References & Hero Card Docs (v0.8.1)</a></li>
+      </ul>
+    </aside>
+    <aside class="aside-tags">
+      <h3>Tags</h3>
+      <ul>
+        <li><a href="../tags/agents.html">agents</a></li>
+        <li><a href="../tags/apparatus.html">apparatus</a></li>
+        <li><a href="../tags/archival-plates.html">archival-plates</a></li>
+        <li><a href="../tags/bibliography.html">bibliography</a></li>
+        <li><a href="../tags/book.html">book</a></li>
+        <li><a href="../tags/book-audit.html">book-audit</a></li>
+        <li><a href="../tags/cards.html">cards</a></li>
+        <li><a href="../tags/code.html">code</a></li>
+        <li><a href="../tags/codex.html">codex</a></li>
+        <li><a href="../tags/collection.html">collection</a></li>
+        <li><a href="../tags/collections.html">collections</a></li>
+        <li><a href="../tags/dark-theme.html">dark-theme</a></li>
+        <li><a href="../tags/directives.html">directives</a></li>
+        <li><a href="../tags/docs.html">docs</a></li>
+        <li><a href="../tags/folio-assemble.html">folio-assemble</a></li>
+        <li><a href="../tags/folio-review.html">folio-review</a></li>
+        <li><a href="../tags/foundation-theme.html">foundation-theme</a></li>
+        <li><a href="../tags/geometry.html">geometry</a></li>
+        <li><a href="../tags/hero-cards.html">hero-cards</a></li>
+        <li><a href="../tags/introduction.html">introduction</a></li>
+        <li><a href="../tags/justifications.html">justifications</a></li>
+        <li><a href="../tags/layout.html">layout</a></li>
+        <li><a href="../tags/lint.html">lint</a></li>
+        <li><a href="../tags/loci.html">loci</a></li>
+        <li><a href="../tags/marginalia.html">marginalia</a></li>
+        <li><a href="../tags/mathjax4.html">mathjax4</a></li>
+        <li><a href="../tags/mcp.html">mcp</a></li>
+        <li><a href="../tags/navigation.html">navigation</a></li>
+        <li><a href="../tags/publish.html">publish</a></li>
+        <li><a href="../tags/reference.html">reference</a></li>
+        <li><a href="../tags/roles.html">roles</a></li>
+        <li><a href="../tags/scriptorium-codex.html">scriptorium-codex</a></li>
+        <li><a href="../tags/skills.html">skills</a></li>
+        <li><a href="../tags/social-banners.html">social-banners</a></li>
+        <li><a href="../tags/sphinx.html">sphinx</a></li>
+        <li><a href="../tags/svg-stage.html">svg-stage</a></li>
+        <li><a href="../tags/taxonomy.html">taxonomy</a></li>
+        <li><a href="../tags/test.html">test</a></li>
+        <li><a href="../tags/theme.html">theme</a></li>
+        <li><a href="../tags/todos.html">todos</a></li>
+        <li><a href="../tags/usage.html">usage</a></li>
+      </ul>
+    </aside>
+    <aside class="aside-categories">
+      <h3>Categories</h3>
+      <ul>
+        <li><a href="../categories/architecture.html">architecture</a></li>
+        <li><a href="../categories/publish.html">publish</a></li>
+        <li><a href="../categories/theme.html">theme</a></li>
+      </ul>
+    </aside>
+    <aside class="aside-types">
+      <h3>Types</h3>
+      <ul>
+        <li><a href="../types/goal.html">goal</a></li>
+        <li><a href="../types/log.html">log</a></li>
+      </ul>
+    </aside>
+  </div>
+  <footer>
+    <div class="footer-nav">
+      <ul>
+        <li><a href="../about.html"  >about</a></li>
+        <li><a href="../connect.html"  >connect</a></li>
+        <li><a href="../todos/index.html"  >todos</a></li>
+        <li><a href="../changelog.html"  >Changelog</a></li>
+        <li><a href="../orphan.html"  >Orphan Page</a></li>
+        <li><a href="https://github.com/photon-platform/publish" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a href="https://github.com/photon-platform/publish/issues" target="_blank" rel="noopener">Support</a></li>
+      </ul>
+    </div>
+    <hr />
+    <div role="contentinfo">
+      <p>
+        &copy; Copyright 2026, PHOTON.
+      </p>
+    </div>
+  </footer>
+
+  <script src="../_static/jquery.js?v=5d32c60e"></script>
+  <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+  <script src="../_static/documentation_options.js?v=b4617fb1"></script>
+  <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+  <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+  <script src="../_static/js/collection_controls.js?v=aec22690"></script>
+  <script src="../_static/js/collection_directory.js?v=7a037c0e"></script>
+  <script src="../_static/js/geometor-stage.js?v=7baf8423"></script>
+  <script src="../_static/js/geometor_interactive.js?v=171809dd"></script>
+  <script src="../_static/js/margin_notes.js?v=b3cd3304"></script>
+  <script src="../_static/js/book_outline.js?v=aca1ae7c"></script>
+  <script>window.MathJax = {"options": {"ignoreHtmlClass": ".*|etc-lazy-math", "processHtmlClass": "math|arithmatex", "enableComplexity": true, "makeCollapsible": true, "menuOptions": {"settings": {"zoom": "Click", "zscale": "200%", "collapsible": true, "enrich": true, "speech": false, "braille": false, "assistiveMml": false}}}, "output": {"displayOverflow": "linebreak", "linebreaks": {"inline": true}}}</script>
+  <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+  <script src="../_static/js/search_highlight.js"></script>
+
+</body>
+</html>

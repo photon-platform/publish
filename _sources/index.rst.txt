@@ -14,9 +14,10 @@ Core Capabilities
 
 - **Unified Classical Scriptorium Theme**: Responsive three-column layout (``EB Garamond``, ``Fira Sans Condensed``, ``Fira Code``) with warm parchment light mode, deep obsidian dark mode, subtree-aware navigation highlighting, and unified left/right sidebars.
 - **Multi-Track Book Codex (``:layout: book``)**: Hierarchical book outline, sticky reading-pane header, and automatic companion-track switching (``Pseudocode`` / ``Code`` / ``Heath``, or multi-language ``English`` / ``Italiano`` / ``Deutsch`` / ``Latin`` / ``Notes``) with track-preserving ``Prev`` / ``Next`` navigation.
-- **Interactive Geometric Directives & Roles**:
-  - Formal blocks: ``.. enunciation::``, ``.. signature::``, ``.. step::``, ``.. function::``, ``.. folio::``, and ``.. collapse::``.
-  - Semantic roles: ``:g:`` (bidirectional SVG primitive highlighting), ``:eq:`` (equality assertions with dynamic SVG tick marks), ``:just:`` (justifications with enunciation tooltips), ``:fn:`` (composable function calls), and ``:term:`` / ``:person:`` / ``:cite:`` scholarly apparatus cards.
+- **Interactive Geometric Directives, Roles & Right Margin Rail**:
+  - Complete :doc:`Directives Reference <usage/directives>`: ``.. enunciation::``, ``.. signature::``, ``.. assertion::``, ``.. subclause::``, ``.. step::``, ``.. qed::``, ``.. porism::``, ``.. lemma::``, ``.. scholium::``, ``.. margin::`` / ``.. marginalia::``, ``.. folio::``, ``.. collapse::``, ``.. picture::``, ``.. collection::``, ``.. card::``, ``.. summary::``, ``.. book-outline::``, ``.. citation-formats::``, and ``.. backlinks::``.
+  - Complete :doc:`Inline Roles Reference <usage/roles>`: ``:g:`` (bidirectional SVG primitive highlighting), ``:eq:`` / ``:coincide:`` (equality & superposition with SVG tick marks), ``:fn:`` (G-Index function links), ``:locus:`` / ``:margin:`` / ``:just:`` (right-margin loci, marginalia, and deductive justifications), ``:line:``, and ``:person:`` / ``:cite:`` / ``:term:`` scholarly apparatus links.
+  - :doc:`Right Margin Rail Guide <usage/margin_rail>`: Responsive right-margin layout floating canonical paragraph loci (Engelbart Purple Numbers, Aquinas loci, Aristotle Bekker, Plato Stephanus), Heath's Euclid justifications, and printed marginalia across QHD, laptop, and mobile screens.
   - Step-by-step interactive SVG construction playback (``All``, ``|<``, ``<``, ``>``, ``>|``).
 - **Container-Aware Collections & Taxonomies**: ``.. collection::`` directive with inline SVG thumbnails, enunciation excerpts, and ascending-ordered ``Categories``, ``Tags``, and ``Types`` index pages.
 - **Folio Review Workstation (``publish folio``)**: Side-by-side archival scan inspection, graphic bounding-box calibration, and semantic RST transcription review.

@@ -30,7 +30,7 @@
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
       "kicker": "PHOTON • publish",
-      "description": "feat(book,roles,directives,theme): Add unified Right Margin Rail for :layout: book Digital Scriptorium codices across three scholarly annotation classes:",
+      "description": "docs(usage,log): Add comprehensive user-facing documentation covering all 22 custom directives (24 including aliases) in docsrc/usage/directives.rst, all 11 semantic inline roles (plus automatic canonical locus promotion) in…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
@@ -339,6 +339,30 @@
           "loci",
           "justifications",
           "theme",
+          "publish"
+        ]
+      }
+    },
+    "log/26.338-043446/index": {
+      "id": "log/26.338-043446/index",
+      "docname": "log/26.338-043446/index",
+      "type": "log",
+      "title": "Complete Directives, Roles & Live Right Margin Rail Documentation (v0.13.1)",
+      "url": "https://photon-platform.github.io/publish/log/26.338-043446/",
+      "kicker": "PHOTON • publish",
+      "description": "Published complete user-facing reference documentation in docsrc/usage/ covering all 22 custom directives (24 including aliases), all 11 semantic inline roles, automatic canonical locus promotion, and a live :layout: book interactive…",
+      "description_source": "summary",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "Complete Directives, Roles & Live Right Margin Rail Documentation (v0.13.1)",
+      "facets": {
+        "author": "phi",
+        "date": "26.338-043446",
+        "tags": [
+          "docs",
+          "directives",
+          "roles",
+          "marginalia",
+          "usage",
           "publish"
         ]
       }
@@ -1003,6 +1027,30 @@
         "ref2025"
       ]
     },
+    "usage/directives": {
+      "id": "usage/directives",
+      "docname": "usage/directives",
+      "type": "article",
+      "title": "Directives Reference",
+      "url": "https://photon-platform.github.io/publish/usage/directives.html",
+      "kicker": "PHOTON • publish",
+      "description": "Complete reference for every custom reStructuredText directive in photon-platform/publish—covering geometric proofs, right-margin marginalia, interactive SVG pictures, collections, cards, and scholarly apparatus.",
+      "description_source": "meta",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "Directives Reference",
+      "facets": {
+        "tags": [
+          "directives",
+          "reference",
+          "book",
+          "geometry",
+          "apparatus"
+        ]
+      },
+      "labels": [
+        "usage-directives"
+      ]
+    },
     "usage/figures/featured": {
       "id": "usage/figures/featured",
       "docname": "usage/figures/featured",
@@ -1083,10 +1131,11 @@
       "id": "usage/index",
       "docname": "usage/index",
       "type": "article",
-      "title": "usage",
+      "title": "Usage & Reference",
       "url": "https://photon-platform.github.io/publish/usage/",
       "kicker": "PHOTON • publish",
-      "description_source": "empty",
+      "description": "Authoritative guides for every custom directive, semantic inline role, right-margin apparatus pattern, and Foundation theme component provided by photon-platform/publish.",
+      "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image": "https://photon-platform.github.io/publish/usage/figures/wide_300w_9e97fe04.webp",
       "image_alt": "A wide example image",
@@ -1095,6 +1144,32 @@
           "usage"
         ]
       }
+    },
+    "usage/margin_rail": {
+      "id": "usage/margin_rail",
+      "docname": "usage/margin_rail",
+      "type": "section",
+      "title": "Right Margin Rail (Loci, Justifications & Marginalia)",
+      "url": "https://photon-platform.github.io/publish/usage/margin_rail.html",
+      "kicker": "PHOTON • publish",
+      "description": "Live interactive demonstration and architecture guide for the unified Right Margin Rail—floating canonical loci, Euclid justifications, and printed marginalia across QHD, laptop, and mobile screens.",
+      "description_source": "meta",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "Right Margin Rail (Loci, Justifications & Marginalia)",
+      "facets": {
+        "tags": [
+          "marginalia",
+          "loci",
+          "justifications",
+          "layout",
+          "book"
+        ]
+      },
+      "labels": [
+        "usage-margin-rail",
+        "demo-ahi-1a1",
+        "bekker-76a31"
+      ]
     },
     "usage/organization/code_docs": {
       "id": "usage/organization/code_docs",
@@ -1131,10 +1206,62 @@
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Taxonomy & Indexes"
+    },
+    "usage/roles": {
+      "id": "usage/roles",
+      "docname": "usage/roles",
+      "type": "article",
+      "title": "Inline Roles Reference",
+      "url": "https://photon-platform.github.io/publish/usage/roles.html",
+      "kicker": "PHOTON • publish",
+      "description": "Complete reference for all 11 semantic inline roles in photon-platform/publish (:g:, :eq:, :coincide:, :fn:, :locus:, :margin:, :just:, :line:, :person:, :cite:, :term:) plus automatic locus promotion.",
+      "description_source": "meta",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "Inline Roles Reference",
+      "facets": {
+        "tags": [
+          "roles",
+          "reference",
+          "geometry",
+          "marginalia",
+          "loci",
+          "apparatus"
+        ]
+      },
+      "labels": [
+        "usage-roles",
+        "role-g",
+        "role-eq",
+        "role-coincide",
+        "role-fn",
+        "role-locus",
+        "role-margin",
+        "role-just",
+        "role-line",
+        "role-person",
+        "role-cite",
+        "role-term"
+      ]
     }
   },
   "labels": {
     "changelog": "changelog",
-    "ref2025": "usage/components/references"
+    "ref2025": "usage/components/references",
+    "usage-directives": "usage/directives",
+    "usage-margin-rail": "usage/margin_rail",
+    "demo-ahi-1a1": "usage/margin_rail",
+    "bekker-76a31": "usage/margin_rail",
+    "usage-roles": "usage/roles",
+    "role-g": "usage/roles",
+    "role-eq": "usage/roles",
+    "role-coincide": "usage/roles",
+    "role-fn": "usage/roles",
+    "role-locus": "usage/roles",
+    "role-margin": "usage/roles",
+    "role-just": "usage/roles",
+    "role-line": "usage/roles",
+    "role-person": "usage/roles",
+    "role-cite": "usage/roles",
+    "role-term": "usage/roles"
   }
 }

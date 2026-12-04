@@ -1,0 +1,466 @@
+
+
+<!DOCTYPE html>
+<html lang="en" data-content_root="../">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Inline Roles Reference — Publish • PHOTON</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <link rel="canonical" href="https://photon-platform.github.io/publish/usage/roles.html" />
+  <meta name="description" content="Complete reference for all 11 semantic inline roles in photon-platform/publish (:g:, :eq:, :coincide:, :fn:, :locus:, :margin:, :just:, :line:, :person:, :cite:, :term:) plus automatic locus…" />
+  <meta property="og:site_name" content="PHOTON" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Inline Roles Reference — Publish • PHOTON" />
+  <meta property="og:description" content="Complete reference for all 11 semantic inline roles in photon-platform/publish (:g:, :eq:, :coincide:, :fn:, :locus:, :margin:, :just:, :line:, :person:, :cite:, :term:) plus automatic locus…" />
+  <meta property="og:url" content="https://photon-platform.github.io/publish/usage/roles.html" />
+  <meta property="og:image" content="https://photon-platform.github.io/publish/_static/social/banner.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+  <meta property="og:image:alt" content="Publish — PHOTON" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Inline Roles Reference — Publish • PHOTON" />
+  <meta name="twitter:description" content="Complete reference for all 11 semantic inline roles in photon-platform/publish (:g:, :eq:, :coincide:, :fn:, :locus:, :margin:, :just:, :line:, :person:, :cite:, :term:) plus automatic locus…" />
+  <meta name="twitter:image" content="https://photon-platform.github.io/publish/_static/social/banner.png" />
+  <meta name="twitter:image:alt" content="Publish — PHOTON" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..700&family=Fira+Sans+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600;1,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=ea5fcf70" />
+  <link rel="stylesheet" type="text/css" href="../_static/css/styles.css?v=b4642a73" />
+  <link rel="stylesheet" type="text/css" href="../_static/graphviz.css?v=4ae1632d" />
+  <link rel="stylesheet" type="text/css" href="../_static/css/geometor-svg.css?v=3b7c6bb1" />
+  <link rel="stylesheet" href="../_static/css/print.css" type="text/css" media="print" />
+  <link rel="icon" href="../_static/favicon.ico" />
+</head>
+
+<body class="book-theme-classical-serif">
+  <header>
+    <div class="logo">
+      <a href="../index.html" title="Home">
+        <img src="../_static/logo.png" class="logo" alt="PHOTON publish"/>
+        <div class="org-repo">
+          <span class="org">PHOTON</span>
+          <span class="sep" aria-hidden="true">&bull;</span>
+          <span class="repo">publish</span>
+        </div>
+      </a>
+    </div>
+    <nav aria-label="Header">
+      <input type="checkbox" id="nav-Header-toggle" >
+      <label for="nav-Header-toggle" >Header</label>
+      <ul>
+        <li>
+          <a href="../mission/index.html"  >mission</a>
+        </li>
+        <li>
+          <a href="index.html" class="is-active" aria-selected="true" >Usage & Reference</a>
+        </li>
+        <li>
+          <a href="../log/index.html"  >log</a>
+        </li>
+        <li>
+          <a href="../modules/index.html"  >modules</a>
+        </li>
+        <li>
+          <a href="../refs/index.html"  >refs</a>
+        </li>
+      </ul>
+    </nav>
+    <div class="motto"></div>
+  </header>
+  <main class="book-main">
+    <article class="book-layout book-reading-pane">
+      <header class="book-header">
+        <div class="book-header-bar">
+          <nav class="book-breadcrumbs" aria-label="Breadcrumb">
+            <a class="book-section-home-link" href="index.html">Usage & Reference</a>
+            <span class="book-crumb-sep" aria-hidden="true">/</span>
+            <span class="book-crumb-current" aria-current="page">Inline Roles Reference</span>
+          </nav>
+        </div>
+        <div class="book-header-nav">
+          <div class="book-nav-prev">
+            <a class="book-nav-btn" href="directives.html" title="Directives Reference">&larr; <span class="nav-label">Prev</span></a>
+          </div>
+          <div class="book-nav-center">
+          </div>
+          <div class="book-nav-next">
+            <a class="book-nav-btn" href="margin_rail.html" title="Right Margin Rail (Loci, Justifications &amp; Marginalia)"><span class="nav-label">Next</span> &rarr;</a>
+          </div>
+        </div>
+      </header>
+      <div class="content body book-content" role="main">
+        <section class="level-1" id="inline-roles-reference">
+        <span id="usage-roles"></span><h1>Inline Roles Reference<a class="headerlink" href="#inline-roles-reference" title="Link to this heading">¶</a></h1>
+        <p><code class="docutils literal notranslate"><span class="pre">photon-platform/publish</span></code> registers <strong>11 semantic inline roles</strong> in <a class="reference internal" href="../modules/api/photon_platform/publish/roles/geometry/index.html#module-photon_platform.publish.roles.geometry" title="photon_platform.publish.roles.geometry"><code class="xref py py-mod docutils literal notranslate"><span class="pre">photon_platform.publish.roles.geometry</span></code></a>. Every role is registered for both full Sphinx builds and standalone Docutils rendering inside <code class="docutils literal notranslate"><span class="pre">publish</span> <span class="pre">folio</span></code>.</p>
+        <table class="docutils align-default" id="id1">
+        <caption><span class="caption-text">Summary of All Custom Inline Roles</span><a class="headerlink" href="#id1" title="Link to this table">¶</a></caption>
+        <colgroup>
+        <col style="width: 16.0%" />
+        <col style="width: 24.0%" />
+        <col style="width: 60.0%" />
+        </colgroup>
+        <thead>
+        <tr class="row-odd"><th class="head"><p>Role</p></th>
+        <th class="head"><p>Category</p></th>
+        <th class="head"><p>Purpose</p></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">:g:</span></code></p></td>
+        <td><p>Interactive Geometry</p></td>
+        <td><p>Bidirectional SVG geometric element reference (point, line, circle, angle, polygon)</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">:eq:</span></code></p></td>
+        <td><p>Interactive Geometry</p></td>
+        <td><p>Equality assertion with dynamic SVG tick marks</p></td>
+        </tr>
+        <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">:coincide:</span></code></p></td>
+        <td><p>Interactive Geometry</p></td>
+        <td><p>Superposition / coincidence assertion on SVG figures</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">:fn:</span></code></p></td>
+        <td><p>Interactive Geometry</p></td>
+        <td><p>Composable construction/rule function link (G-Index)</p></td>
+        </tr>
+        <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">:locus:</span></code></p></td>
+        <td><p>Right Margin Rail</p></td>
+        <td><p>Explicit canonical paragraph/passage locus floated to the right margin</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">:margin:</span></code></p></td>
+        <td><p>Right Margin Rail</p></td>
+        <td><p>Inline marginalia / sidenote floated beside its anchor line</p></td>
+        </tr>
+        <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">:just:</span></code></p></td>
+        <td><p>Right Margin Rail</p></td>
+        <td><p>Deductive justification (bracketed floats to margin; unbracketed stays inline)</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">:line:</span></code></p></td>
+        <td><p>Diplomatic Text</p></td>
+        <td><p>Diplomatic line-number superscript</p></td>
+        </tr>
+        <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">:person:</span></code></p></td>
+        <td><p>Scholarly Apparatus</p></td>
+        <td><p>Historical person link with automatic <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">backlinks::</span></code> tracking</p></td>
+        </tr>
+        <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">:cite:</span></code></p></td>
+        <td><p>Scholarly Apparatus</p></td>
+        <td><p>Bibliographic citation link with automatic <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">backlinks::</span></code> tracking</p></td>
+        </tr>
+        <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">:term:</span></code></p></td>
+        <td><p>Scholarly Apparatus</p></td>
+        <td><p>Glossary term link (overrides Sphinx <code class="docutils literal notranslate"><span class="pre">std:term</span></code>) with automatic backlinks</p></td>
+        </tr>
+        </tbody>
+        </table>
+        <hr class="docutils" />
+        <section class="level-2" id="interactive-geometry-roles">
+        <h2>1. Interactive Geometry Roles<a class="headerlink" href="#interactive-geometry-roles" title="Link to this heading">¶</a></h2>
+        <section class="level-3" id="g-geometric-element-reference">
+        <span id="role-g"></span><h3><code class="docutils literal notranslate"><span class="pre">:g:</span></code> — Geometric Element Reference<a class="headerlink" href="#g-geometric-element-reference" title="Link to this heading">¶</a></h3>
+        <p>Connects prose identifiers (points, segments, circles, arcs, angles, polygons) to primitives inside inline <code class="docutils literal notranslate"><span class="pre">.euclid-graphic</span></code> SVGs for bidirectional hover/click highlighting.</p>
+        <ul class="simple">
+        <li><p><strong>Syntax</strong>: role <code class="docutils literal notranslate"><span class="pre">:g:</span></code> taking <code class="docutils literal notranslate"><span class="pre">Display</span> <span class="pre">&lt;target&gt;</span></code> or bare <code class="docutils literal notranslate"><span class="pre">target</span></code> (see example below)</p></li>
+        <li><p><strong>Target grammar</strong>: <code class="docutils literal notranslate"><span class="pre">&lt;folio&gt;.&lt;gid&gt;:&lt;primitive&gt;</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">0255.g1:A</span></code>, <code class="docutils literal notranslate"><span class="pre">0255.g1:/</span> <span class="pre">A</span> <span class="pre">B</span> <span class="pre">/</span></code>, <code class="docutils literal notranslate"><span class="pre">0255.g1:(</span> <span class="pre">A</span> <span class="pre">B</span> <span class="pre">)</span></code>, <code class="docutils literal notranslate"><span class="pre">0255.g1:&lt;</span> <span class="pre">A</span> <span class="pre">B</span> <span class="pre">C</span> <span class="pre">&gt;</span></code>), or multiple semicolon-separated targets. Supports subscripts/superscripts in display text (<code class="docutils literal notranslate"><span class="pre">A_1</span></code> → <code class="docutils literal notranslate"><span class="pre">A₁</span></code>).</p></li>
+        <li><p><strong>Output</strong>: <code class="docutils literal notranslate"><span class="pre">&lt;span</span> <span class="pre">class=&quot;geom-ref&quot;</span> <span class="pre">data-ref=&quot;...&quot;</span> <span class="pre">title=&quot;...&quot;&gt;Display&lt;/span&gt;</span></code> (all <code class="docutils literal notranslate"><span class="pre">&lt;</span></code> / <code class="docutils literal notranslate"><span class="pre">&gt;</span></code> / <code class="docutils literal notranslate"><span class="pre">&amp;</span></code> safely XML-escaped).</p></li>
+        </ul>
+        <div class="highlight-rst notranslate"><div class="highlight"><pre><span></span>Join the straight line <span class="na">:g:</span><span class="nv">`AB &lt;0255.g1:/ A B /&gt;`</span> and describe circle
+        <span class="na">:g:</span><span class="nv">`BCD &lt;0255.g1:( A B )&gt;`</span> around centre <span class="na">:g:</span><span class="nv">`A &lt;0255.g1:A&gt;`</span>.
+        </pre></div>
+        </div>
+        </section>
+        <section class="level-3" id="eq-equality-assertion">
+        <span id="role-eq"></span><h3><code class="docutils literal notranslate"><span class="pre">:eq:</span></code> — Equality Assertion<a class="headerlink" href="#eq-equality-assertion" title="Link to this heading">¶</a></h3>
+        <p>Highlights pairs or chains of equal magnitudes (segments, angles, areas) and draws dynamic SVG equality tick marks when hovered or active.</p>
+        <ul class="simple">
+        <li><p><strong>Syntax</strong>: role <code class="docutils literal notranslate"><span class="pre">:eq:</span></code> taking <code class="docutils literal notranslate"><span class="pre">equal</span> <span class="pre">&lt;spec&gt;</span></code> or hidden marker <code class="docutils literal notranslate"><span class="pre">&lt;spec&gt;</span></code></p></li>
+        <li><p><strong>Spec grammar</strong>: <code class="docutils literal notranslate"><span class="pre">&lt;ref1&gt;</span> <span class="pre">==</span> <span class="pre">&lt;ref2&gt;</span></code> (multiple chains separated by <code class="docutils literal notranslate"><span class="pre">;</span></code>).</p></li>
+        <li><p><strong>Output</strong>: <code class="docutils literal notranslate"><span class="pre">&lt;span</span> <span class="pre">class=&quot;geom-eq-ref&quot;</span> <span class="pre">data-assert-equal=&quot;...&quot;&gt;equal&lt;/span&gt;</span></code>.</p></li>
+        </ul>
+        <div class="highlight-rst notranslate"><div class="highlight"><pre><span></span>Therefore <span class="na">:g:</span><span class="nv">`AC`</span> is <span class="na">:eq:</span><span class="nv">`equal &lt;g1:/ A C / == g1:/ A B /&gt;`</span> to <span class="na">:g:</span><span class="nv">`AB`</span>.
+        </pre></div>
+        </div>
+        </section>
+        <section class="level-3" id="coincide-coincidence-superposition">
+        <span id="role-coincide"></span><h3><code class="docutils literal notranslate"><span class="pre">:coincide:</span></code> — Coincidence / Superposition<a class="headerlink" href="#coincide-coincidence-superposition" title="Link to this heading">¶</a></h3>
+        <p>Highlights geometric superposition / congruence claims (such as Euclid I.4 side-angle-side application) with dedicated coincidence accent styling.</p>
+        <ul class="simple">
+        <li><p><strong>Syntax</strong>: role <code class="docutils literal notranslate"><span class="pre">:coincide:</span></code> taking <code class="docutils literal notranslate"><span class="pre">coincides</span> <span class="pre">with</span> <span class="pre">&lt;spec&gt;</span></code></p></li>
+        <li><p><strong>Output</strong>: <code class="docutils literal notranslate"><span class="pre">&lt;span</span> <span class="pre">class=&quot;geom-eq-ref</span> <span class="pre">geom-coincide-ref&quot;</span> <span class="pre">data-assert-coincide=&quot;...&quot;</span> <span class="pre">data-assert-equal=&quot;...&quot;&gt;</span></code>.</p></li>
+        </ul>
+        </section>
+        <section class="level-3" id="fn-construction-rule-function-call">
+        <span id="role-fn"></span><h3><code class="docutils literal notranslate"><span class="pre">:fn:</span></code> — Construction / Rule Function Call<a class="headerlink" href="#fn-construction-rule-function-call" title="Link to this heading">¶</a></h3>
+        <p>Links composable geometric operations to their defining proposition or G-Index node while recording formal dependency edges.</p>
+        <ul class="simple">
+        <li><p><strong>Syntax</strong>: role <code class="docutils literal notranslate"><span class="pre">:fn:</span></code> taking <code class="docutils literal notranslate"><span class="pre">Display</span> <span class="pre">&lt;target&gt;</span></code></p></li>
+        <li><p><strong>Output</strong>: <code class="docutils literal notranslate"><span class="pre">&lt;a</span> <span class="pre">class=&quot;geom-fn&quot;</span> <span class="pre">href=&quot;...&quot;</span> <span class="pre">data-ref-target=&quot;...&quot;</span> <span class="pre">title=&quot;...&quot;&gt;Display&lt;/a&gt;</span></code> (or <code class="docutils literal notranslate"><span class="pre">&lt;span</span> <span class="pre">class=&quot;geom-fn</span> <span class="pre">geom-fn-def&quot;&gt;</span></code> when defining the rule locally).</p></li>
+        </ul>
+        <div class="highlight-rst notranslate"><div class="highlight"><pre><span></span>Construct <span class="na">:fn:</span><span class="nv">`equilateral_triangle &lt;I.1&gt;`</span> on segment <span class="na">:g:</span><span class="nv">`AB`</span>.
+        </pre></div>
+        </div>
+        </section>
+        </section>
+        <hr class="docutils" />
+        <section class="level-2" id="right-margin-rail-roles">
+        <h2>2. Right Margin Rail Roles<a class="headerlink" href="#right-margin-rail-roles" title="Link to this heading">¶</a></h2>
+        <p>Introduced in <code class="docutils literal notranslate"><span class="pre">v0.13.0</span></code> for <code class="docutils literal notranslate"><span class="pre">:layout:</span> <span class="pre">book</span></code> pages. See <a class="reference internal" href="margin_rail.html"><span class="doc">Right Margin Rail (Loci, Justifications &amp; Marginalia)</span></a> for responsive layout rules and live examples.</p>
+        <section class="level-3" id="locus-canonical-paragraph-passage-locus">
+        <span id="role-locus"></span><h3><code class="docutils literal notranslate"><span class="pre">:locus:</span></code> — Canonical Paragraph / Passage Locus<a class="headerlink" href="#locus-canonical-paragraph-passage-locus" title="Link to this heading">¶</a></h3>
+        <p>Floats a canonical citation tag (Purple Number, Bekker number, Stephanus page, Summa article, or section locus) into the right margin and attaches a clickable self-permalink anchor to its parent paragraph.</p>
+        <ul class="simple">
+        <li><p><strong>Syntax</strong>: role <code class="docutils literal notranslate"><span class="pre">:locus:</span></code> taking <code class="docutils literal notranslate"><span class="pre">[1a1]</span></code>, <code class="docutils literal notranslate"><span class="pre">1a1</span> <span class="pre">&lt;ahi-1a1&gt;</span></code>, or <code class="docutils literal notranslate"><span class="pre">76a31</span> <span class="pre">&lt;bekker-76a31&gt;</span></code></p></li>
+        <li><p><strong>Behavior</strong>: Strips redundant outer square brackets from display text, promotes the anchor <code class="docutils literal notranslate"><span class="pre">id</span></code> onto the parent <code class="docutils literal notranslate"><span class="pre">&lt;p&gt;</span></code> when placed at paragraph start (so <code class="docutils literal notranslate"><span class="pre">#anchor</span></code> targets highlight the entire paragraph), and falls back to an inline monospace pill on mobile screens.</p></li>
+        <li><p><strong>Automatic Promotion</strong> (<code class="docutils literal notranslate"><span class="pre">:layout:</span> <span class="pre">book</span></code>): Existing codices do <strong>not</strong> need manual <code class="docutils literal notranslate"><span class="pre">:locus:</span></code> rewrites—<code class="docutils literal notranslate"><span class="pre">promote_book_margin_loci()</span></code> in <a class="reference internal" href="../modules/api/photon_platform/publish/book/index.html#module-photon_platform.publish.book" title="photon_platform.publish.book"><code class="xref py py-mod docutils literal notranslate"><span class="pre">photon_platform.publish.book</span></code></a> automatically promotes:</p>
+        <ul>
+        <li><p>Leading <code class="docutils literal notranslate"><span class="pre">**[tag]**</span></code> tags (Engelbart Purple Numbers <code class="docutils literal notranslate"><span class="pre">**[1a1]**</span></code>, Aquinas <code class="docutils literal notranslate"><span class="pre">**[I</span> <span class="pre">q.</span> <span class="pre">84</span> <span class="pre">a.</span> <span class="pre">6</span> <span class="pre">arg.</span> <span class="pre">1]**</span></code> / <code class="docutils literal notranslate"><span class="pre">**[lib.</span> <span class="pre">1</span> <span class="pre">l.</span> <span class="pre">19</span> <span class="pre">n.</span> <span class="pre">1]**</span></code>), while ignoring numbered <code class="docutils literal notranslate"><span class="pre">**1.**</span></code> paragraphs, descriptive <code class="docutils literal notranslate"><span class="pre">·</span></code> headings, tables, footnotes, lists, and admonitions.</p></li>
+        <li><p>Aristotle <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">_bekker-...:</span></code> and Plato <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">_stephanus-...:</span></code> paragraph targets (numerically sorted and collapsed, e.g., <code class="docutils literal notranslate"><span class="pre">76a31</span></code>, <code class="docutils literal notranslate"><span class="pre">76b</span></code>, <code class="docutils literal notranslate"><span class="pre">509e–510a</span></code>, <code class="docutils literal notranslate"><span class="pre">510c–d</span></code>).</p></li>
+        <li><p>Inline Greek column markers such as <code class="docutils literal notranslate"><span class="pre">[1016b]</span></code> inside Bekker-indexed Greek paragraphs.</p></li>
+        </ul>
+        </li>
+        </ul>
+        <div class="highlight-rst notranslate"><div class="highlight"><pre><span></span><span class="na">:locus:</span><span class="nv">`[1a1] &lt;ahi-1a1&gt;`</span> By augmenting human intellect we mean increasing
+        the capability of a man to approach a complex problem situation.
+        </pre></div>
+        </div>
+        </section>
+        <section class="level-3" id="margin-inline-marginalia-sidenote">
+        <span id="role-margin"></span><h3><code class="docutils literal notranslate"><span class="pre">:margin:</span></code> — Inline Marginalia / Sidenote<a class="headerlink" href="#margin-inline-marginalia-sidenote" title="Link to this heading">¶</a></h3>
+        <p>Anchors an authentic marginal gloss, printed marginal citation, or concise sidenote directly inside a paragraph so it floats into the right margin <strong>on the exact line of its anchor</strong> instead of being banished to bottom footnotes.</p>
+        <ul class="simple">
+        <li><p><strong>Syntax</strong>:</p>
+        <ul>
+        <li><p><strong>Standard unmarked marginal note</strong>: <code class="docutils literal notranslate"><span class="pre">:margin:</span></code> with <code class="docutils literal notranslate"><span class="pre">Fol.</span> <span class="pre">115.</span> <span class="pre">117.</span></code> (preceded mid-paragraph by a backslash-space escape)</p></li>
+        <li><p><strong>Explicit historical callout mark</strong> (<code class="docutils literal notranslate"><span class="pre">*</span></code>, <code class="docutils literal notranslate"><span class="pre">†</span></code>, <code class="docutils literal notranslate"><span class="pre">‡</span></code>, <code class="docutils literal notranslate"><span class="pre">§</span></code>, <code class="docutils literal notranslate"><span class="pre">#</span></code>, <code class="docutils literal notranslate"><span class="pre">¶</span></code>, <code class="docutils literal notranslate"><span class="pre">[a]</span></code>, digit, or single letter): <code class="docutils literal notranslate"><span class="pre">:margin:</span></code> with <code class="docutils literal notranslate"><span class="pre">*</span> <span class="pre">&lt;Cave</span> <span class="pre">ambiguitatem.&gt;</span></code></p></li>
+        <li><p><strong>Lightweight inline emphasis</strong>: supports <code class="docutils literal notranslate"><span class="pre">*italic*</span></code>, <code class="docutils literal notranslate"><span class="pre">**bold**</span></code>, double-backtick code, and <code class="docutils literal notranslate"><span class="pre">\*</span></code> literal asterisks without emitting Docutils warnings.</p></li>
+        <li><p><strong>Whole-note Sphinx / InterSphinx link</strong>: <code class="docutils literal notranslate"><span class="pre">:margin:</span></code> with <code class="docutils literal notranslate"><span class="pre">2.</span> <span class="pre">sexti.</span> <span class="pre">&lt;euclid:vi.2&gt;</span></code> resolves through Sphinx’s standard <code class="docutils literal notranslate"><span class="pre">:ref:</span></code> / InterSphinx resolver (falling back to clean display text in standalone <code class="docutils literal notranslate"><span class="pre">publish</span> <span class="pre">folio</span></code> previews).</p></li>
+        </ul>
+        </li>
+        <li><p><strong>RST Spacing Rule</strong>: Prefix mid-paragraph notes with an escaped space (backslash + space immediately before <code class="docutils literal notranslate"><span class="pre">:margin:</span></code>, as shown below) so desktop prose renders with zero stray spaces before punctuation and zero double spaces mid-sentence.</p></li>
+        <li><p><strong>Responsive Behavior</strong>: On desktop (<code class="docutils literal notranslate"><span class="pre">&gt;=</span> <span class="pre">52rem</span></code> container), unmarked notes take zero horizontal width in the prose while <code class="docutils literal notranslate"><span class="pre">js/margin_notes.js</span></code> snaps each note to its anchor line and prevents collisions; explicit callout marks (<code class="docutils literal notranslate"><span class="pre">*</span></code>, <code class="docutils literal notranslate"><span class="pre">†</span></code>) stay visible as crisp superscripts. On narrow/mobile screens (<code class="docutils literal notranslate"><span class="pre">&lt;</span> <span class="pre">52rem</span></code>), every note collapses behind a compact clickable <code class="docutils literal notranslate"><span class="pre">.margin-toggle</span></code> pill (<code class="docutils literal notranslate"><span class="pre">◦</span></code> or the custom mark).</p></li>
+        <li><p><strong>Rich / Multi-Paragraph Notes</strong>: Use the block <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">margin::</span></code> (or <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">marginalia::</span></code>) directive when a marginal note contains multiple paragraphs, multiple inline roles, math blocks, or figures.</p></li>
+        </ul>
+        <div class="highlight-rst notranslate"><div class="highlight"><pre><span></span>Sit triangulum <span class="na">:g:</span><span class="nv">`ABC`</span>, &amp; in eo data puncta <span class="na">:g:</span><span class="nv">`FE`</span>\ <span class="na">:margin:</span><span class="nv">`tab. 5. fig. 44.`</span>,
+        ergo linea <span class="na">:g:</span><span class="nv">`EK`</span> parallela erit diametro <span class="na">:g:</span><span class="nv">`BG`</span>\ <span class="na">:margin:</span><span class="nv">`2. sexti. &lt;euclid:vi.2&gt;`</span>.
+        </pre></div>
+        </div>
+        </section>
+        <section class="level-3" id="just-deductive-justification">
+        <span id="role-just"></span><h3><code class="docutils literal notranslate"><span class="pre">:just:</span></code> — Deductive Justification<a class="headerlink" href="#just-deductive-justification" title="Link to this heading">¶</a></h3>
+        <p>Links a deductive step to the supporting definition, postulate, common notion, or prior proposition (locally or cross-codex via InterSphinx) with a hover tooltip displaying the target’s enunciation.</p>
+        <ul class="simple">
+        <li><p><strong>Syntax</strong>: role <code class="docutils literal notranslate"><span class="pre">:just:</span></code> taking bracketed <code class="docutils literal notranslate"><span class="pre">[Post.</span> <span class="pre">3]</span> <span class="pre">&lt;euclid:i.post.3&gt;</span></code> or unbracketed <code class="docutils literal notranslate"><span class="pre">Prop.</span> <span class="pre">I.1</span> <span class="pre">&lt;euclid:i.1&gt;</span></code></p></li>
+        <li><p><strong>Marginal vs. Inline Distinction</strong>:
+        - <strong>Bracketed</strong> justifications (<code class="docutils literal notranslate"><span class="pre">[Post.</span> <span class="pre">3]</span></code>, <code class="docutils literal notranslate"><span class="pre">[Def.</span> <span class="pre">15]</span></code>, <code class="docutils literal notranslate"><span class="pre">[C.</span> <span class="pre">N.</span> <span class="pre">1]</span></code>, <code class="docutils literal notranslate"><span class="pre">[I.</span> <span class="pre">4]</span></code>) receive <code class="docutils literal notranslate"><span class="pre">class=&quot;justification</span> <span class="pre">margin-just&quot;</span></code> and float cleanly into the right margin rail beside their proof line (Heath’s Euclid style).
+        - <strong>Unbracketed</strong> prose citations (<code class="docutils literal notranslate"><span class="pre">Prop.</span> <span class="pre">I.1</span></code> in Proclus or Pacioli commentary) receive <code class="docutils literal notranslate"><span class="pre">class=&quot;justification</span> <span class="pre">justification-inline&quot;</span></code> and remain inline in the sentence.
+        - Inside tables, footnotes, and <code class="docutils literal notranslate"><span class="pre">.geom-steps-viewport</span></code>, justifications are fenced to remain inline/local.</p></li>
+        </ul>
+        <div class="highlight-rst notranslate"><div class="highlight"><pre><span></span>With centre <span class="na">:g:</span><span class="nv">`A`</span> and distance <span class="na">:g:</span><span class="nv">`AB`</span> let the circle <span class="na">:g:</span><span class="nv">`BCD`</span> be described;
+        <span class="na">:just:</span><span class="nv">`[Post. 3] &lt;euclid:i.post.3&gt;`</span>
+        </pre></div>
+        </div>
+        </section>
+        </section>
+        <hr class="docutils" />
+        <section class="level-2" id="diplomatic-scholarly-apparatus-roles">
+        <h2>3. Diplomatic &amp; Scholarly Apparatus Roles<a class="headerlink" href="#diplomatic-scholarly-apparatus-roles" title="Link to this heading">¶</a></h2>
+        <section class="level-3" id="line-diplomatic-line-number">
+        <span id="role-line"></span><h3><code class="docutils literal notranslate"><span class="pre">:line:</span></code> — Diplomatic Line Number<a class="headerlink" href="#line-diplomatic-line-number" title="Link to this heading">¶</a></h3>
+        <p>Renders a subtle diplomatic folio line-number superscript (<code class="docutils literal notranslate"><span class="pre">&lt;sup</span> <span class="pre">class=&quot;line-num&quot;</span> <span class="pre">data-line=&quot;14&quot;&gt;14&lt;/sup&gt;</span></code>) for critical apparatus or line-by-line manuscript alignment.</p>
+        <div class="highlight-rst notranslate"><div class="highlight"><pre><span></span><span class="na">:line:</span><span class="nv">`14`</span> Quoniam igitur <span class="na">:g:</span><span class="nv">`FB`</span> contingit sectionem in <span class="na">:g:</span><span class="nv">`F`</span>.
+        </pre></div>
+        </div>
+        </section>
+        <section class="level-3" id="person-historical-person-reference">
+        <span id="role-person"></span><h3><code class="docutils literal notranslate"><span class="pre">:person:</span></code> — Historical Person Reference<a class="headerlink" href="#person-historical-person-reference" title="Link to this heading">¶</a></h3>
+        <p>Links a name in prose to its structured biographical record in <code class="docutils literal notranslate"><span class="pre">people/</span></code> (or <code class="docutils literal notranslate"><span class="pre">resources/persons.json</span></code>) with small-caps typography and automatic bidirectional <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">backlinks::</span></code> registration.</p>
+        <ul class="simple">
+        <li><p><strong>Syntax</strong>: role <code class="docutils literal notranslate"><span class="pre">:person:</span></code> taking <code class="docutils literal notranslate"><span class="pre">Display</span> <span class="pre">&lt;slug&gt;</span></code> or bare <code class="docutils literal notranslate"><span class="pre">Name</span></code></p></li>
+        </ul>
+        <div class="highlight-rst notranslate"><div class="highlight"><pre><span></span>Timaeus Locrensis apud <span class="na">:person:</span><span class="nv">`Platonem &lt;plato&gt;`</span> defendit;
+        <span class="na">:person:</span><span class="nv">`Proclus &lt;proclus&gt;`</span> stabilivit.
+        </pre></div>
+        </div>
+        </section>
+        <section class="level-3" id="cite-bibliographic-citation-reference">
+        <span id="role-cite"></span><h3><code class="docutils literal notranslate"><span class="pre">:cite:</span></code> — Bibliographic Citation Reference<a class="headerlink" href="#cite-bibliographic-citation-reference" title="Link to this heading">¶</a></h3>
+        <p>Links an inline reference to a bibliographic record in <code class="docutils literal notranslate"><span class="pre">bibliography/</span></code> (or <code class="docutils literal notranslate"><span class="pre">resources/citations.json</span></code>) and registers the citing passage for automated <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">backlinks::</span></code>.</p>
+        <ul class="simple">
+        <li><p><strong>Syntax</strong>: role <code class="docutils literal notranslate"><span class="pre">:cite:</span></code> taking <code class="docutils literal notranslate"><span class="pre">Display</span> <span class="pre">&lt;citation_key&gt;</span></code> or bare <code class="docutils literal notranslate"><span class="pre">citation_key</span></code></p></li>
+        </ul>
+        <div class="highlight-rst notranslate"><div class="highlight"><pre><span></span>See <span class="na">:cite:</span><span class="nv">`Heath 1908, Vol. I, p. 241 &lt;heath-1908&gt;`</span>.
+        </pre></div>
+        </div>
+        </section>
+        <section class="level-3" id="term-glossary-concept-reference">
+        <span id="role-term"></span><h3><code class="docutils literal notranslate"><span class="pre">:term:</span></code> — Glossary &amp; Concept Reference<a class="headerlink" href="#term-glossary-concept-reference" title="Link to this heading">¶</a></h3>
+        <p>Overrides Sphinx’s default <code class="docutils literal notranslate"><span class="pre">std:term</span></code> role to resolve canonical scholarly concepts against <code class="docutils literal notranslate"><span class="pre">glossary.json</span></code> / <code class="docutils literal notranslate"><span class="pre">glossary.rst</span></code> with hover definitions and bidirectional <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">backlinks::</span></code> support.</p>
+        <ul class="simple">
+        <li><p><strong>Syntax</strong>: role <code class="docutils literal notranslate"><span class="pre">:term:</span></code> taking <code class="docutils literal notranslate"><span class="pre">Display</span> <span class="pre">&lt;term_slug&gt;</span></code> or bare <code class="docutils literal notranslate"><span class="pre">Term</span></code></p></li>
+        </ul>
+        <div class="highlight-rst notranslate"><div class="highlight"><pre><span></span>Construct the <span class="na">:term:</span><span class="nv">`Divine Proportion &lt;sectio-divina&gt;`</span> on a finite straight line.
+        </pre></div>
+        </div>
+        </section>
+        </section>
+        </section>
+
+      </div>
+      <footer class="book-footer">
+
+        <div class="meta">
+          <span class="tags">
+            <a href="../tags/roles.html">roles</a>
+            <a href="../tags/reference.html">reference</a>
+            <a href="../tags/geometry.html">geometry</a>
+            <a href="../tags/marginalia.html">marginalia</a>
+            <a href="../tags/loci.html">loci</a>
+            <a href="../tags/apparatus.html">apparatus</a>
+          </span>
+        </div>
+        <div class="book-footer-ornament">&#10086;</div>
+        <div class="book-footer-nav">
+          <div class="book-nav-prev">
+            <a class="book-nav-btn" href="directives.html" title="Directives Reference">&larr; <span class="nav-label">Prev</span></a>
+          </div>
+          <div class="book-nav-center">
+            <a class="book-toc-link" href="index.html">Usage & Reference</a>
+          </div>
+          <div class="book-nav-next">
+            <a class="book-nav-btn" href="margin_rail.html" title="Right Margin Rail (Loci, Justifications &amp; Marginalia)"><span class="nav-label">Next</span> &rarr;</a>
+          </div>
+        </div>
+      </footer>
+    </article>
+  </main>
+  <div class="asides">
+    <aside class="aside-search">
+      <h3>Search</h3>
+      <div id="searchbox" role="search">
+        <form id="rtd-search-form" class="wy-form search-form" action="../search.html" method="get">
+          <div class="search-field">
+            <input type="search" name="q" placeholder="Search docs..." aria-label="Search docs" autocomplete="off" />
+            <button type="submit" class="search-submit" aria-label="Search" title="Search">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </button>
+          </div>
+          <input type="hidden" name="check_keywords" value="yes" />
+          <input type="hidden" name="area" value="default" />
+        </form>
+      </div>
+    </aside>
+    <aside class="aside-recent-logs">
+      <h3>Recent Logs</h3>
+      <ul>
+        <li><a href="../log/26.338-043446/index.html">Complete Directives, Roles & Live Right Margin Rail Documentation (v0.13.1)</a></li>
+        <li><a href="../log/26.337-144103/index.html">Unified Right Margin Rail: Loci, Justifications & Marginalia (v0.13.0)</a></li>
+        <li><a href="../log/26.334-153600/index.html">Lint Cleanup, Deprecation Fixes, Skill Sync & Todo Triage (v0.10.4)</a></li>
+        <li><a href="../log/26.334-083500/index.html">Curated Art-Plate Pipeline & Automated Dark-Theme PNG Inversion (v0.9.0)</a></li>
+        <li><a href="../log/26.334-074500/index.html">Unified Publish Agent, Modular Scriptorium References & Hero Card Docs (v0.8.1)</a></li>
+      </ul>
+    </aside>
+    <aside class="aside-tags">
+      <h3>Tags</h3>
+      <ul>
+        <li><a href="../tags/agents.html">agents</a></li>
+        <li><a href="../tags/apparatus.html">apparatus</a></li>
+        <li><a href="../tags/archival-plates.html">archival-plates</a></li>
+        <li><a href="../tags/bibliography.html">bibliography</a></li>
+        <li><a href="../tags/book.html">book</a></li>
+        <li><a href="../tags/book-audit.html">book-audit</a></li>
+        <li><a href="../tags/cards.html">cards</a></li>
+        <li><a href="../tags/code.html">code</a></li>
+        <li><a href="../tags/codex.html">codex</a></li>
+        <li><a href="../tags/collection.html">collection</a></li>
+        <li><a href="../tags/collections.html">collections</a></li>
+        <li><a href="../tags/dark-theme.html">dark-theme</a></li>
+        <li><a href="../tags/directives.html">directives</a></li>
+        <li><a href="../tags/docs.html">docs</a></li>
+        <li><a href="../tags/folio-assemble.html">folio-assemble</a></li>
+        <li><a href="../tags/folio-review.html">folio-review</a></li>
+        <li><a href="../tags/foundation-theme.html">foundation-theme</a></li>
+        <li><a href="../tags/geometry.html">geometry</a></li>
+        <li><a href="../tags/hero-cards.html">hero-cards</a></li>
+        <li><a href="../tags/introduction.html">introduction</a></li>
+        <li><a href="../tags/justifications.html">justifications</a></li>
+        <li><a href="../tags/layout.html">layout</a></li>
+        <li><a href="../tags/lint.html">lint</a></li>
+        <li><a href="../tags/loci.html">loci</a></li>
+        <li><a href="../tags/marginalia.html">marginalia</a></li>
+        <li><a href="../tags/mathjax4.html">mathjax4</a></li>
+        <li><a href="../tags/mcp.html">mcp</a></li>
+        <li><a href="../tags/navigation.html">navigation</a></li>
+        <li><a href="../tags/publish.html">publish</a></li>
+        <li><a href="../tags/reference.html">reference</a></li>
+        <li><a href="../tags/roles.html">roles</a></li>
+        <li><a href="../tags/scriptorium-codex.html">scriptorium-codex</a></li>
+        <li><a href="../tags/skills.html">skills</a></li>
+        <li><a href="../tags/social-banners.html">social-banners</a></li>
+        <li><a href="../tags/sphinx.html">sphinx</a></li>
+        <li><a href="../tags/svg-stage.html">svg-stage</a></li>
+        <li><a href="../tags/taxonomy.html">taxonomy</a></li>
+        <li><a href="../tags/test.html">test</a></li>
+        <li><a href="../tags/theme.html">theme</a></li>
+        <li><a href="../tags/todos.html">todos</a></li>
+        <li><a href="../tags/usage.html">usage</a></li>
+      </ul>
+    </aside>
+    <aside class="aside-categories">
+      <h3>Categories</h3>
+      <ul>
+        <li><a href="../categories/architecture.html">architecture</a></li>
+        <li><a href="../categories/publish.html">publish</a></li>
+        <li><a href="../categories/theme.html">theme</a></li>
+      </ul>
+    </aside>
+    <aside class="aside-types">
+      <h3>Types</h3>
+      <ul>
+        <li><a href="../types/goal.html">goal</a></li>
+        <li><a href="../types/log.html">log</a></li>
+      </ul>
+    </aside>
+  </div>
+  <footer>
+    <div class="footer-nav">
+      <ul>
+        <li><a href="../about.html"  >about</a></li>
+        <li><a href="../connect.html"  >connect</a></li>
+        <li><a href="../todos/index.html"  >todos</a></li>
+        <li><a href="../changelog.html"  >Changelog</a></li>
+        <li><a href="../orphan.html"  >Orphan Page</a></li>
+        <li><a href="https://github.com/photon-platform/publish" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a href="https://github.com/photon-platform/publish/issues" target="_blank" rel="noopener">Support</a></li>
+      </ul>
+    </div>
+    <hr />
+    <div role="contentinfo">
+      <p>
+        &copy; Copyright 2026, PHOTON.
+      </p>
+    </div>
+  </footer>
+
+  <script src="../_static/jquery.js?v=5d32c60e"></script>
+  <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+  <script src="../_static/documentation_options.js?v=b4617fb1"></script>
+  <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+  <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+  <script src="../_static/js/collection_controls.js?v=aec22690"></script>
+  <script src="../_static/js/collection_directory.js?v=7a037c0e"></script>
+  <script src="../_static/js/geometor-stage.js?v=7baf8423"></script>
+  <script src="../_static/js/geometor_interactive.js?v=171809dd"></script>
+  <script src="../_static/js/margin_notes.js?v=b3cd3304"></script>
+  <script src="../_static/js/book_outline.js?v=aca1ae7c"></script>
+  <script src="../_static/js/search_highlight.js"></script>
+
+</body>
+</html>

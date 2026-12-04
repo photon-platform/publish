@@ -46,3 +46,13 @@ Verification
   desktop (``1920px``), laptop (``1440px``), and mobile (``520px``) on
   ``engelbart``, ``aristotle``, ``plato``, ``aquinas``, ``euclid``, ``kepler``
   (*Harmonices Mundi* IV.Cap. VII), and ``ceva`` (*De lineis rectis* II.Prop. IX).
+
+Documentation & Live Showcase
+-----------------------------
+
+- :doc:`/usage/margin_rail` — Live interactive demonstration and responsive
+  architecture guide for the unified Right Margin Rail.
+- :doc:`/usage/directives` — Reference for all 22 custom directives
+  (24 including aliases).
+- :doc:`/usage/roles` — Reference for all 11 semantic inline roles and
+  automatic locus promotion rules.
