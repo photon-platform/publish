@@ -2,6 +2,13 @@ changelog
 =========
 
 
+0.13.1
+======
+*2026-12-04*
+
+- docs(usage,log): Add comprehensive user-facing documentation covering all **22 custom directives** (24 including aliases) in ``docsrc/usage/directives.rst``, all **11 semantic inline roles** (plus automatic canonical locus promotion) in ``docsrc/usage/roles.rst``, and a live ``:layout: book`` Right Margin Rail demonstration and responsive layout guide in ``docsrc/usage/margin_rail.rst``; wire direct links from ``docsrc/index.rst``, ``docsrc/usage/index.rst``, and the chronicle log.
+
+
 0.13.0
 ======
 *2026-12-03*
