@@ -9,6 +9,14 @@ photon_platform.publish.images.processor
 
 
 
+Attributes
+----------
+
+.. autoapisummary::
+
+   photon_platform.publish.images.processor.CARD_SPECS
+
+
 Classes
 -------
 
@@ -19,6 +27,9 @@ Classes
 
 Module Contents
 ---------------
+
+.. py:data:: CARD_SPECS
+   :type:  dict[str, dict[str, int]]
 
 .. py:class:: ImageProcessor(app: Any)
 
@@ -34,10 +45,10 @@ Module Contents
    .. py:attribute:: outdir
 
 
-   .. py:attribute:: cache_dir
-
-
    .. py:attribute:: final_images_dir
+
+
+   .. py:attribute:: thumbs_dir
 
 
    .. py:method:: ensure_dirs() -> None
@@ -64,6 +75,15 @@ Module Contents
 
       :returns: Paths to the processed 'main' and 'thumb' images relative to output root.
       :rtype: dict
+
+
+
+   .. py:method:: process_card_image(source_path: pathlib.Path | str) -> dict[str, Any] | None
+
+      Generate cached WebP `thumb` (480w) and `hero` (960w) card variants in `outdir/_thumbs`.
+
+      Returns a dict containing relative URIs and intrinsic pixel dimensions, or `None`
+      if `source_path` is not a readable raster image.
 
 
 

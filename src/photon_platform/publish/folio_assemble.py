@@ -834,64 +834,58 @@ def render_provenance_table(
     gh_branch: str = "main",
     unit_rel_docsrc: str = "",
 ) -> str:
-    """Generate a scholar-auditable RST provenance table linking every folio to GitHub scan, RST, and notes."""
+    """Generate a compact, zero-table archival provenance colophon linking to GitHub witness files.
+
+    Individual 300-DPI scan links are rendered in the bottom navigation bar
+    (``nav.book-footer-folios``); this colophon keeps ``notes.rst`` clean while
+    preserving direct editorial auditability on GitHub.
+    """
     repo_root = repo_root.resolve()
-    lines = [
-        "Folio Audit Trail & Scholarly Provenance",
-        "----------------------------------------",
-        "",
-        ("Every paragraph and figure in this section is compiled directly from visually vetted per-folio transcriptions. "
-        "Scholars can inspect the original 300-DPI scan, diplomatic transcription, and philological decision log for each folio below, "
-        "or propose refinements directly via a GitHub Pull Request:"),
-        "",
-        ".. list-table:: Primary-Source Folio Traceability",
-        "   :header-rows: 1",
-        "   :widths: 14 14 14 58",
-        "",
-        "   * - Folio",
-        "     - Printed Page",
-        "     - Signature",
-        "     - Source Witness & Decision Log (GitHub)",
-    ]
+    folio_ids = [rec.folio_id for rec in folios if rec.folio_id]
+    pages = [rec.page for rec in folios if rec.page]
 
+    parts: list[str] = []
+    if folio_ids:
+        if len(folio_ids) == 1:
+            span = f"Folio ``{folio_ids[0]}``"
+        else:
+            span = f"Folios ``{folio_ids[0]}``–``{folio_ids[-1]}``"
+        if pages:
+            page_span = f"p. {pages[0]}" if len(pages) == 1 or pages[0] == pages[-1] else f"pp. {pages[0]}–{pages[-1]}"
+            span = f"{span} ({page_span})"
+        parts.append(span)
+
+    folio_dir_rel = ""
     for rec in folios:
-        links: list[str] = []
-        if rec.png_path and rec.png_path.is_file():
-            rel = rec.png_path.resolve().relative_to(repo_root).as_posix()
-            links.append(f"`Scan (.png) <{_github_raw_url(gh_org, gh_repo, gh_branch, rel)}>`_")
-        if rec.rst_path and rec.rst_path.is_file():
-            rel = rec.rst_path.resolve().relative_to(repo_root).as_posix()
-            links.append(f"`Transcription (.rst) <{_github_blob_url(gh_org, gh_repo, gh_branch, rel)}>`_")
-        if rec.notes_path and rec.notes_path.is_file():
-            rel = rec.notes_path.resolve().relative_to(repo_root).as_posix()
-            links.append(f"`Folio Notes (.notes.rst) <{_github_blob_url(gh_org, gh_repo, gh_branch, rel)}>`_")
-        if rec.json_path and rec.json_path.is_file():
-            rel = rec.json_path.resolve().relative_to(repo_root).as_posix()
-            links.append(f"`Graphics (.json) <{_github_blob_url(gh_org, gh_repo, gh_branch, rel)}>`_")
+        for candidate in (rec.png_path, rec.rst_path, rec.notes_path):
+            if candidate is not None:
+                try:
+                    folio_dir_rel = candidate.resolve().parent.relative_to(repo_root).as_posix()
+                    break
+                except ValueError:
+                    continue
+        if folio_dir_rel:
+            break
 
-        page_disp = rec.page or "—"
-        sig_disp = rec.signature or "—"
-        links_cell = " · ".join(links) if links else "—"
-
-        lines.extend(
-            [
-                f"   * - ``{rec.folio_id}``",
-                f"     - {page_disp}",
-                f"     - {sig_disp}",
-                f"     - {links_cell}",
-            ]
-        )
+    if folio_dir_rel:
+        tree_url = f"https://github.com/{gh_org}/{gh_repo}/tree/{gh_branch}/{quote(folio_dir_rel, safe='/')}"
+        parts.append(f"`Inspect witness scans & transcriptions on GitHub <{tree_url}>`_")
 
     if unit_rel_docsrc:
-        unit_url = _github_blob_url(gh_org, gh_repo, gh_branch, f"docsrc/{unit_rel_docsrc.strip('/')}")
-        lines.extend(
-            [
-                "",
-                f"* **Contribute or Audit on GitHub**: Browse or edit this unit's files at `{unit_rel_docsrc} <{unit_url}>`_.",
-            ]
-        )
+        unit_clean = unit_rel_docsrc.strip("/")
+        unit_url = f"https://github.com/{gh_org}/{gh_repo}/tree/{gh_branch}/{quote(f'docsrc/{unit_clean}', safe='/')}"
+        parts.append(f"`Edit this unit <{unit_url}>`_")
 
-    return "\n".join(lines) + "\n"
+    if not parts:
+        return ""
+
+    return (
+        ".. container:: provenance-colophon\n\n"
+        f"   **Archival Provenance:** {' · '.join(parts)}.\n"
+    )
+
+
+render_provenance_colophon = render_provenance_table
 
 
 _NON_BOOK_DIRS = {
@@ -1783,6 +1777,7 @@ def assemble_repo(
     edition: str | None = None,
     check: bool = False,
     notes_only: bool = False,
+    emit_stats: bool = False,
     _allow_venv_fallback: bool = True,
 ) -> dict[str, Any]:
     """Run a repository's auditable folio-to-codex assembler (or structural audit fallback).
@@ -1838,7 +1833,7 @@ def assemble_repo(
             }
             for ed_dir in edition_dirs
         ]
-        stats_info = emit_repo_stats_rst(root, write=not check)
+        stats_info = emit_repo_stats_rst(root, write=not check) if emit_stats else {"path": None, "paths": []}
         return {
             "ok": all(bool(item["audit"].get("ok")) for item in editions_out),
             "repo": str(root),
@@ -1979,7 +1974,7 @@ def assemble_repo(
             and (not check or not any(c.get("changed") for c in item.get("collections", [])))
             for item in editions_out
         )
-        stats_info = emit_repo_stats_rst(root, write=not check)
+        stats_info = emit_repo_stats_rst(root, write=not check) if emit_stats else {"path": None, "paths": []}
         return {
             "ok": all_ok,
             "repo": str(root),

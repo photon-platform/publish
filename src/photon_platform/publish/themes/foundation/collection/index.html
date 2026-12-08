@@ -5,6 +5,7 @@
       </header>
 {%- endif %}
 {%- set is_hero = (collection.layout == 'hero') -%}
+{%- set is_banner = (collection.layout == 'banners') -%}
 {%- for article in collection.articles %}
 {%     include "article/excerpt.html" %}
 {%- endfor %}

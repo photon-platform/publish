@@ -233,9 +233,15 @@ def _absolute_asset_url(base_url: str, rel_or_abs: str) -> str:
     return urljoin(base_url.rstrip("/") + "/", val.lstrip("/"))
 
 
-def _read_inline_svg(svg_path: Path, *, as_thumbnail: bool = True) -> str:
+def _read_inline_svg(svg_path: Path, *, as_thumbnail: bool = True, max_bytes: int = 49_152) -> str:
     if not svg_path.is_file() or svg_path.suffix.lower() != ".svg":
         return ""
+    if as_thumbnail:
+        try:
+            if svg_path.stat().st_size > max_bytes:
+                return ""
+        except OSError:
+            return ""
     try:
         from .images.directive import prepare_inline_svg
 
@@ -269,6 +275,12 @@ class Card:
     emblem: str = ""
     emblem_svg: str = ""
     image: str = ""
+    image_thumb: str = ""
+    image_thumb_width: int | None = None
+    image_thumb_height: int | None = None
+    image_hero: str = ""
+    image_hero_width: int | None = None
+    image_hero_height: int | None = None
     image_alt: str = ""
     image_width: str = ""
     image_svg: str = ""
@@ -345,6 +357,18 @@ class Card:
             data["emblem"] = _absolute_asset_url(base_url, self.emblem)
         if self.image:
             data["image"] = _absolute_asset_url(base_url, self.image)
+        if self.image_thumb:
+            data["image_thumb"] = _absolute_asset_url(base_url, self.image_thumb)
+        if self.image_thumb_width:
+            data["image_thumb_width"] = self.image_thumb_width
+        if self.image_thumb_height:
+            data["image_thumb_height"] = self.image_thumb_height
+        if self.image_hero:
+            data["image_hero"] = _absolute_asset_url(base_url, self.image_hero)
+        if self.image_hero_width:
+            data["image_hero_width"] = self.image_hero_width
+        if self.image_hero_height:
+            data["image_hero_height"] = self.image_hero_height
         if self.image_alt:
             data["image_alt"] = self.image_alt
         if self.media_style:
@@ -438,6 +462,12 @@ class Card:
             description_source="remote",
             emblem=emblem,
             image=str(raw.get("image") or ""),
+            image_thumb=str(raw.get("image_thumb") or ""),
+            image_thumb_width=raw.get("image_thumb_width"),
+            image_thumb_height=raw.get("image_thumb_height"),
+            image_hero=str(raw.get("image_hero") or ""),
+            image_hero_width=raw.get("image_hero_width"),
+            image_hero_height=raw.get("image_hero_height"),
             image_alt=str(raw.get("image_alt") or raw.get("title") or ""),
             media_style=str(raw.get("media_style") or ""),
             featured=parse_featured_value(raw.get("featured")),
@@ -493,6 +523,12 @@ class Card:
                 "emblem": self.emblem,
                 "emblem_svg": self.emblem_svg,
                 "image": self.image,
+                "image_thumb": self.image_thumb,
+                "image_thumb_width": self.image_thumb_width,
+                "image_thumb_height": self.image_thumb_height,
+                "image_hero": self.image_hero,
+                "image_hero_width": self.image_hero_width,
+                "image_hero_height": self.image_hero_height,
                 "excerpt_figure_filename": self.image or None,
                 "excerpt_figure_alt": self.image_alt or self.title,
                 "excerpt_figure_width": self.image_width or "",
@@ -790,6 +826,12 @@ def resolve_document_card(
     else:
         emblem_uri, emblem_svg = resolve_site_emblem(env, meta)
     image_uri = ""
+    image_thumb = ""
+    image_thumb_width: int | None = None
+    image_thumb_height: int | None = None
+    image_hero = ""
+    image_hero_width: int | None = None
+    image_hero_height: int | None = None
     image_alt = card_title
     image_width = ""
     image_svg = ""
@@ -847,6 +889,19 @@ def resolve_document_card(
         should_inline_svg = inline_hero_svg or entity_type in ("book", "project") or featured_val is not None
         if should_inline_svg and fig_info.get("svg_disk_path"):
             image_svg = _read_inline_svg(Path(fig_info["svg_disk_path"]), as_thumbnail=True)
+        elif fig_info.get("disk_path") and not fig_info.get("svg_disk_path"):
+            app_obj = getattr(env, "app", None) or getattr(builder, "app", None)
+            if app_obj is not None and getattr(app_obj, "outdir", None):
+                from .images.processor import ImageProcessor
+
+                thumbs = ImageProcessor(app_obj).process_card_image(Path(fig_info["disk_path"]))
+                if thumbs:
+                    image_thumb = str(thumbs.get("thumb") or "")
+                    image_thumb_width = thumbs.get("thumb_width")
+                    image_thumb_height = thumbs.get("thumb_height")
+                    image_hero = str(thumbs.get("hero") or "")
+                    image_hero_width = thumbs.get("hero_width")
+                    image_hero_height = thumbs.get("hero_height")
 
     # Companion tracks
     companion_tracks: list[dict[str, Any]] = []
@@ -909,6 +964,12 @@ def resolve_document_card(
         emblem=emblem_uri,
         emblem_svg=emblem_svg,
         image=image_uri,
+        image_thumb=image_thumb,
+        image_thumb_width=image_thumb_width,
+        image_thumb_height=image_thumb_height,
+        image_hero=image_hero,
+        image_hero_width=image_hero_width,
+        image_hero_height=image_hero_height,
         image_alt=image_alt,
         image_width=image_width,
         image_svg=image_svg,
@@ -965,6 +1026,12 @@ def _merge_inherited_card(local: Card, canonical: Card) -> None:
         local.description_source = "remote"
     if not local.image and canonical.image:
         local.image = canonical.image
+        local.image_thumb = canonical.image_thumb
+        local.image_thumb_width = canonical.image_thumb_width
+        local.image_thumb_height = canonical.image_thumb_height
+        local.image_hero = canonical.image_hero
+        local.image_hero_width = canonical.image_hero_width
+        local.image_hero_height = canonical.image_hero_height
         local.image_alt = canonical.image_alt or local.title
     if not local.emblem and canonical.emblem:
         local.emblem = canonical.emblem

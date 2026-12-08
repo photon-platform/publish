@@ -1,5 +1,6 @@
 :navigation: footer
 :order: 99
+:nav_title: Archive
 
 Orphan Page
 ===========

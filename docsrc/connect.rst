@@ -1,5 +1,6 @@
 :navigation: footer
 :order: 20
+:nav_title: Connect
 
 =======
 connect

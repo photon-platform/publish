@@ -2,6 +2,15 @@ changelog
 =========
 
 
+0.14.0
+======
+*2026-12-08*
+
+- **added**: Build-time WebP card (``480px`` max width, ``q=82``) and hero (``960px`` max width, ``q=85``) thumbnail pipeline in :class:`~photon_platform.publish.images.processor.ImageProcessor` (``docs/_thumbs/*.webp`` backed by ``photon_cache``), thumbnail URLs and dimensions in ``docs/cards.json``, explicit ``width``/``height`` and ``loading="lazy"``/``fetchpriority="high"`` attributes in ``components/card.html``, **48 KB** inline-SVG embedding cap in ``_read_inline_svg``, and ``color-plate`` / ``plate`` un-inverted dark/light plate styling.
+- **added**: Rendered-HTML and RST content hygiene auditor in ``content_audit.py`` checking unwrapped/duplicate tables, manual index tables, and internal process leakage, alongside responsive table/print SCSS and CSS updates.
+- **changed**: Simplified ``docsrc/sources/`` assembly to preserve clean archival witness dossiers without legacy ``_stats.rst.inc`` metrics tables.
+
+
 0.13.1
 ======
 *2026-12-04*

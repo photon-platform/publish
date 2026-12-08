@@ -11,6 +11,7 @@
 {%- set is_dir = is_directory | default(false) -%}
 {%- set is_soc = is_social | default(false) -%}
 {%- set is_hr = is_hero | default(false) -%}
+{%- set is_bn = is_banner | default(false) -%}
 {%- set primary_href = article.site_url or article.url or (pathto(article.docname) if article.docname else '#') -%}
 {%- set opens_external = bool(article.site_url or article.is_remote) if bool is defined else (true if (article.site_url or article.is_remote) else false) -%}
 {%- set langs_str = (article.languages | join('|')) if (article.languages is iterable and article.languages is not string) else (article.languages or '') -%}
@@ -23,11 +24,24 @@
 {%- set pub_str = article.published_at or '' -%}
 {%- set hero_src = article.excerpt_figure_filename or article.image or '' -%}
 {%- set hero_svg = article.excerpt_svg_content or '' -%}
+{%- if is_soc -%}
+{%-   set render_src = hero_src -%}
+{%-   set render_w = '' -%}
+{%-   set render_h = '' -%}
+{%- elif is_hr or is_bn -%}
+{%-   set render_src = article.image_hero or hero_src -%}
+{%-   set render_w = article.image_hero_width or '' -%}
+{%-   set render_h = article.image_hero_height or '' -%}
+{%- else -%}
+{%-   set render_src = article.image_thumb or hero_src -%}
+{%-   set render_w = article.image_thumb_width or '' -%}
+{%-   set render_h = article.image_thumb_height or '' -%}
+{%- endif -%}
 {%- set emblem_src = article.emblem or '' -%}
 {%- set emblem_svg = article.emblem_svg or '' -%}
 {%- set show_medallion = (is_soc or article.is_remote) and not is_hr and (emblem_svg or emblem_src) -%}
 {%- set media_style = article.media_style or '' -%}
-{%- set has_media = bool(hero_svg or hero_src) if bool is defined else (true if (hero_svg or hero_src) else false) -%}
+{%- set has_media = bool(hero_svg or render_src) if bool is defined else (true if (hero_svg or render_src) else false) -%}
 <article class="card excerpt{% if is_dir %} collection-directory-card{% endif %}{% if is_soc %} card--social{% endif %}{% if is_hr %} card--hero{% if not has_media %} card--no-media{% endif %}{% endif %}{% if extra_class %} {{ extra_class }}{% endif %}"
          data-card-id="{{ (article.id or article.docname or '') | e }}"
          data-card-type="{{ (article.type or 'article') | e }}"
@@ -42,12 +56,12 @@
          data-search="{{ ((article.title or '') ~ ' ' ~ (article.author or '') ~ ' ' ~ (article.native_title or '') ~ ' ' ~ year_disp ~ ' ' ~ (article.edition_year or '') ~ ' ' ~ (article.era or '') ~ ' ' ~ (article.series or '') ~ ' ' ~ (article.description or article.excerpt or '') ~ ' ' ~ kinds_str ~ ' ' ~ topics_str ~ ' ' ~ langs_str) | striptags | e }}">
   <div class="content card-inner">
 {%- if has_media %}
-    <figure class="card-media{% if hero_svg %} excerpt-svg{% endif %}{% if media_style == 'inverted-plate' %} card-media--inverted{% elif media_style == 'dark-plate' %} card-media--dark-plate{% elif media_style == 'matted-plate' %} card-media--matted{% endif %}"{% if article.excerpt_figure_width and not is_hr %} style="width: {{ article.excerpt_figure_width }};"{% endif %}>
+    <figure class="card-media{% if hero_svg %} excerpt-svg{% endif %}{% if media_style == 'inverted-plate' %} card-media--inverted{% elif media_style == 'dark-plate' %} card-media--dark-plate{% elif media_style == 'matted-plate' %} card-media--matted{% elif media_style in ('color-plate', 'plate') %} card-media--color-plate{% endif %}"{% if article.excerpt_figure_width and not is_hr %} style="width: {{ article.excerpt_figure_width }};"{% endif %}>
       <a href="{{ primary_href | e }}"{% if opens_external %} target="_blank" rel="noopener"{% endif %}{% if article.excerpt_figure_alt %} aria-label="{{ article.excerpt_figure_alt | e }}"{% endif %}>
 {%-   if hero_svg %}
         {{ hero_svg | safe }}
 {%-   else %}
-        <img src="{{ pathto(hero_src, 1) }}" alt="{{ (article.excerpt_figure_alt or article.title) | e }}" {% if is_soc or is_hr %}loading="eager" decoding="sync"{% else %}loading="lazy" decoding="async"{% endif %} />
+        <img src="{{ pathto(render_src, 1) }}" alt="{{ (article.excerpt_figure_alt or article.title) | e }}"{% if render_w and render_h %} width="{{ render_w }}" height="{{ render_h }}"{% endif %} {% if is_soc %}loading="eager" decoding="sync"{% elif is_hr %}loading="eager" decoding="async" fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %} />
 {%-   endif %}
       </a>
     </figure>

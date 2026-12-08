@@ -1,11 +1,20 @@
 """Image processing logic."""
 
 import hashlib
+import logging
+import re
 import shutil
 from pathlib import Path
 from typing import Any
 
-from PIL import Image
+from PIL import Image, ImageOps
+
+_LOGGER = logging.getLogger(__name__)
+_RASTER_EXTS = frozenset({".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".bmp"})
+CARD_SPECS: dict[str, dict[str, int]] = {
+    "thumb": {"max_w": 480, "max_h": 960, "quality": 82},
+    "hero": {"max_w": 960, "max_h": 1920, "quality": 85},
+}
 
 
 class ImageProcessor:
@@ -21,11 +30,16 @@ class ImageProcessor:
         self.app = app
         self.srcdir = Path(app.srcdir)
         self.outdir = Path(app.outdir)
-        
+
         # Internal cache directory (persistent across builds if config allows)
-        self.cache_dir = Path(app.doctreedir).parent / 'photon_cache'
-        self.final_images_dir = self.outdir / '_images'
-        
+        doctreedir = getattr(app, "doctreedir", None)
+        if doctreedir:
+            self.cache_dir = Path(doctreedir).parent / "photon_cache"
+        else:
+            self.cache_dir = self.outdir.parent / "photon_cache"
+        self.final_images_dir = self.outdir / "_images"
+        self.thumbs_dir = self.outdir / "_thumbs"
+
         self.ensure_dirs()
 
     def ensure_dirs(self) -> None:
@@ -170,3 +184,91 @@ class ImageProcessor:
                 save_kwargs['quality'] = spec['quality']
                 
             processed.save(output_path, **save_kwargs)
+
+    def process_card_image(self, source_path: Path | str) -> dict[str, Any] | None:
+        """Generate cached WebP `thumb` (480w) and `hero` (960w) card variants in `outdir/_thumbs`.
+
+        Returns a dict containing relative URIs and intrinsic pixel dimensions, or `None`
+        if `source_path` is not a readable raster image.
+        """
+        src = Path(source_path).resolve()
+        if not src.is_file() or src.suffix.lower() not in _RASTER_EXTS:
+            return None
+
+        try:
+            mtime_ns = src.stat().st_mtime_ns
+        except OSError:
+            return None
+
+        build_cache: dict[tuple[str, int], dict[str, Any]] | None = getattr(
+            self.app, "_photon_card_thumb_cache", None
+        )
+        if build_cache is None and hasattr(self.app, "__dict__"):
+            build_cache = {}
+            self.app._photon_card_thumb_cache = build_cache
+
+        cache_key = (str(src), mtime_ns)
+        if build_cache is not None and cache_key in build_cache:
+            cached_res = build_cache[cache_key]
+            thumb_rel = cached_res.get("thumb", "")
+            if thumb_rel and (self.outdir / thumb_rel).is_file():
+                return dict(cached_res)
+
+        stem = re.sub(r"[^a-zA-Z0-9_-]+", "_", src.stem).strip("_")[:48] or "img"
+        self.thumbs_dir.mkdir(parents=True, exist_ok=True)
+        out: dict[str, Any] = {}
+
+        try:
+            for preset, spec in CARD_SPECS.items():
+                img_hash = self.get_image_hash(
+                    src,
+                    spec["max_w"],
+                    f"card-{preset}-{spec['max_h']}-q{spec['quality']}-v1",
+                )
+                short_hash = img_hash[:10]
+                filename = f"{stem}_{preset}_{short_hash}.webp"
+                cached_path = self.cache_dir / filename
+                final_path = self.thumbs_dir / filename
+
+                if not cached_path.is_file():
+                    with Image.open(src) as raw_img:
+                        img = ImageOps.exif_transpose(raw_img)
+                        if img.mode in ("RGBA", "LA") or (
+                            img.mode == "P" and "transparency" in img.info
+                        ):
+                            img = img.convert("RGBA")
+                        elif img.mode != "RGB":
+                            img = img.convert("RGB")
+                        else:
+                            img = img.copy()
+
+                        img.thumbnail(
+                            (spec["max_w"], spec["max_h"]),
+                            Image.Resampling.LANCZOS,
+                        )
+                        img.save(
+                            cached_path,
+                            format="WEBP",
+                            quality=spec["quality"],
+                            method=5,
+                        )
+
+                if (
+                    not final_path.is_file()
+                    or final_path.stat().st_mtime < cached_path.stat().st_mtime
+                ):
+                    shutil.copy2(cached_path, final_path)
+
+                with Image.open(final_path) as out_img:
+                    w, h = out_img.size
+
+                out[preset] = f"_thumbs/{filename}"
+                out[f"{preset}_width"] = int(w)
+                out[f"{preset}_height"] = int(h)
+        except (OSError, ValueError, RuntimeError) as exc:
+            _LOGGER.warning("Skipping card thumbnail for %s: %s", src, exc)
+            return None
+
+        if build_cache is not None:
+            build_cache[cache_key] = dict(out)
+        return out

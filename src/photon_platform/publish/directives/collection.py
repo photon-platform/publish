@@ -685,7 +685,7 @@ def _extract_direct_figure(
     srcdir_path = Path(str(env.srcdir)).resolve()
     outdir_path = Path(str(builder.outdir)).resolve()
 
-    def _resolve_asset_paths(raw_ref: str) -> tuple[str, str | None]:
+    def _resolve_asset_paths(raw_ref: str) -> tuple[str, str | None, str | None]:
         clean_ref = raw_ref.strip().lstrip("/")
         is_svg = clean_ref.lower().endswith(".svg")
         candidates: list[Path] = []
@@ -697,16 +697,18 @@ def _extract_direct_figure(
             candidates.append((outdir_path / builder.imagedir / os.path.basename(clean_ref)).resolve())
 
         disk_found = next((c for c in candidates if c.is_file()), None)
+        disk_path = str(disk_found) if disk_found is not None else None
+        svg_disk = disk_path if (disk_found is not None and is_svg) else None
         # Compute URI relative to outdir root using component-safe Path.is_relative_to
         # (avoiding 'docsrc'.startswith('docs') prefix collisions!)
         if disk_found is not None:
             if disk_found.is_relative_to(outdir_path):
                 out_rel = disk_found.relative_to(outdir_path).as_posix()
-                return out_rel, (str(disk_found) if is_svg else None)
+                return out_rel, svg_disk, disk_path
             if disk_found.is_relative_to(srcdir_path):
                 src_rel = disk_found.relative_to(srcdir_path).as_posix()
                 if src_rel.startswith("_static/") or (outdir_path / src_rel).is_file():
-                    return src_rel, (str(disk_found) if is_svg else None)
+                    return src_rel, svg_disk, disk_path
                 if hasattr(builder, "imagedir"):
                     dest_name = disk_found.name
                     env_images = getattr(env, "images", None)
@@ -721,16 +723,17 @@ def _extract_direct_figure(
                     if hasattr(builder, "images") and isinstance(builder.images, dict):
                         builder.images.setdefault(src_rel, dest_name)
                     out_rel = f"{builder.imagedir}/{dest_name}".replace(os.sep, "/")
-                    return out_rel, (str(disk_found) if is_svg else None)
-                return src_rel, (str(disk_found) if is_svg else None)
-        return clean_ref, (str(disk_found) if (disk_found is not None and is_svg) else None)
+                    return out_rel, svg_disk, disk_path
+                return src_rel, svg_disk, disk_path
+        return clean_ref, svg_disk, disk_path
 
     if meta.get("featured_image"):
-        uri, svg_disk = _resolve_asset_paths(str(meta["featured_image"]))
+        uri, svg_disk, disk_path = _resolve_asset_paths(str(meta["featured_image"]))
         return {
             "uri": uri,
             "alt": meta.get("featured_image_alt") or "",
             "svg_disk_path": svg_disk,
+            "disk_path": disk_path,
         }
 
     if doctree is None:
@@ -739,18 +742,19 @@ def _extract_direct_figure(
     if picture_node:
         for n in doctree.findall(picture_node):
             if n.get("main_src"):
-                uri, svg_disk = _resolve_asset_paths(str(n["main_src"]))
+                uri, svg_disk, disk_path = _resolve_asset_paths(str(n["main_src"]))
                 return {
                     "uri": uri,
                     "alt": n.get("alt", ""),
                     "svg_disk_path": svg_disk,
+                    "disk_path": disk_path,
                 }
 
     for fig_n in doctree.findall(nodes.figure):
         image_node = next(iter(fig_n.findall(nodes.image)), None)
         if image_node and image_node.get("uri"):
             raw_uri = str(image_node["uri"])
-            uri, svg_disk = _resolve_asset_paths(raw_uri)
+            uri, svg_disk, disk_path = _resolve_asset_paths(raw_uri)
             if not svg_disk and hasattr(builder, "imagedir") and not uri.startswith(f"{builder.imagedir}/"):
                 uri = os.path.join(builder.imagedir, os.path.basename(raw_uri)).replace(os.sep, "/")
             return {
@@ -758,6 +762,7 @@ def _extract_direct_figure(
                 "alt": image_node.get("alt", ""),
                 "width": fig_n.get("width"),
                 "svg_disk_path": svg_disk,
+                "disk_path": disk_path,
             }
 
     # Check bare top-level image nodes (excluding folio initial drop-caps)
@@ -766,11 +771,12 @@ def _extract_direct_figure(
             continue
         if img_n.get("uri"):
             raw_uri = str(img_n["uri"])
-            uri, svg_disk = _resolve_asset_paths(raw_uri)
+            uri, svg_disk, disk_path = _resolve_asset_paths(raw_uri)
             return {
                 "uri": uri,
                 "alt": img_n.get("alt", ""),
                 "svg_disk_path": svg_disk,
+                "disk_path": disk_path,
             }
 
     return None
@@ -894,9 +900,22 @@ def _build_taxonomy_article_item(app: Any, env: Any, docname: str, meta: dict[st
         if fig_info.get('width'):
             item['excerpt_figure_width'] = fig_info['width']
         if prepare_inline_svg and fig_info.get('svg_disk_path'):
-            item['excerpt_svg_content'] = prepare_inline_svg(
-                fig_info['svg_disk_path'], as_thumbnail=True
-            )
+            svg_p = Path(fig_info['svg_disk_path'])
+            if svg_p.is_file() and svg_p.stat().st_size <= 49_152:
+                item['excerpt_svg_content'] = prepare_inline_svg(
+                    svg_p, as_thumbnail=True
+                )
+        elif fig_info.get('disk_path') and not fig_info.get('svg_disk_path'):
+            from ..images.processor import ImageProcessor
+
+            thumbs = ImageProcessor(app).process_card_image(fig_info['disk_path'])
+            if thumbs:
+                item['image_thumb'] = thumbs['thumb']
+                item['image_thumb_width'] = thumbs['thumb_width']
+                item['image_thumb_height'] = thumbs['thumb_height']
+                item['image_hero'] = thumbs['hero']
+                item['image_hero_width'] = thumbs['hero_width']
+                item['image_hero_height'] = thumbs['hero_height']
 
     try:
         from ..book import detect_companion_tracks

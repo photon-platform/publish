@@ -97,7 +97,7 @@ class CardDirective(SphinxDirective):
         "kicker": directives.unchanged,
         "highlights": directives.unchanged,
         "media-style": lambda arg: directives.choice(
-            arg, ("vector", "inverted-plate", "dark-plate", "matted-plate")
+            arg, ("vector", "inverted-plate", "dark-plate", "matted-plate", "color-plate", "plate")
         ),
         "note-label": directives.unchanged,
         "class": directives.unchanged,
@@ -199,6 +199,7 @@ def render_card_html(
         note_label=note_label,
         is_directory=is_directory,
         is_hero=is_hero or variant == "hero",
+        is_banner=variant == "banner",
         pathto=pathto,
     )
 

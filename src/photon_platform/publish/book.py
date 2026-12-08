@@ -1265,6 +1265,43 @@ def detect_margin_rail_flags(doctree: Any) -> dict[str, bool]:
     return {"has_margin_rail": has_rail, "has_margin_notes": has_notes}
 
 
+def _wrap_content_tables(doctree: Any) -> None:
+    """Wrap Docutils content tables in a centered, responsive `.table-wrap` container."""
+    if nodes is None or doctree is None or not hasattr(doctree, "findall"):
+        return
+    skip_classes = {"autosummary", "field-list", "footnote", "citation"}
+    for tbl in list(doctree.findall(nodes.table)):
+        tbl_classes = set(tbl.get("classes") or [])
+        if tbl_classes & skip_classes:
+            continue
+        parent = tbl.parent
+        if parent is None:
+            continue
+        if "table-wrap" in (parent.get("classes") or []):
+            continue
+        # Never wrap nested tables inside another table
+        anc = parent
+        nested_in_table = False
+        while anc is not None:
+            if isinstance(anc, nodes.table):
+                nested_in_table = True
+                break
+            anc = anc.parent
+        if nested_in_table:
+            continue
+
+        tgroups = list(tbl.findall(nodes.tgroup))
+        cols = int(tgroups[0].get("cols", 0)) if tgroups else 0
+        wrap_classes = ["table-wrap"]
+        top_level_parent = isinstance(parent, (nodes.section, nodes.document))
+        if top_level_parent and (cols >= 6 or "wide-table" in tbl_classes):
+            wrap_classes.append("table-wrap--wide")
+
+        wrapper = nodes.container(classes=wrap_classes)
+        parent.replace(tbl, wrapper)
+        wrapper.append(tbl)
+
+
 def resolve_book_doctree(app: Any, doctree: Any, fromdocname: str) -> None:
     """Consolidate footnote targets, promote right-margin loci, and apply EPUB 3 doctree transforms."""
     if nodes is None or doctree is None:
@@ -1320,6 +1357,7 @@ def resolve_book_doctree(app: Any, doctree: Any, fromdocname: str) -> None:
             doc_meta["_has_margin_notes"] = rail_flags["has_margin_notes"]
 
     if getattr(getattr(app, "builder", None), "name", "") != "epub":
+        _wrap_content_tables(doctree)
         return
 
     # 2. Rewrite relative .html concordance back-links to .xhtml and mark internal=True

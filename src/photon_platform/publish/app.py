@@ -283,6 +283,50 @@ def audit_book_cmd(repo, strict, as_json):
         raise SystemExit(1)
 
 
+@cli.command("audit-content")
+@click.option("--repo", default=".", help="Path to target repository root (default: current directory).")
+@click.option("--strict", is_flag=True, help="Exit non-zero if any content or table hygiene issue is found.")
+@click.option("--json", "as_json", is_flag=True, help="Emit structured JSON report.")
+def audit_content_cmd(repo, strict, as_json):
+    """Audits rendered HTML for table containment, collection redundancy, and internal process leakage."""
+    import json
+    from pathlib import Path
+
+    from .content_audit import audit_content_hygiene
+
+    report = audit_content_hygiene(Path(repo).resolve())
+    if as_json:
+        click.echo(json.dumps(report.to_dict(), indent=2))
+        if strict and not report.ok:
+            raise SystemExit(1)
+        return
+
+    click.echo(
+        f"[{report.repo}] html={report.scanned_html} | tables={report.scanned_tables} | "
+        f"issues={report.issue_count} | "
+        f"unwrapped={len(report.unwrapped_tables)} | "
+        f"dup_coll={len(report.tables_duplicating_collection)} | "
+        f"manual_idx={len(report.manual_index_tables)} | "
+        f"conspectus={len(report.redundant_single_row_conspectus)} | "
+        f"folio_audit={len(report.folio_audit_tables)} | "
+        f"process_leak={len(report.internal_process_leakage)}"
+    )
+    for item in report.unwrapped_tables[:5]:
+        click.echo(f"  ! unwrapped table       -> {item['page']}")
+    for item in report.tables_duplicating_collection[:5]:
+        click.echo(f"  ! duplicates collection -> {item['page']} ({item['heading']})")
+    for item in report.manual_index_tables[:5]:
+        click.echo(f"  ! manual index table    -> {item['page']} ({item['internal_links']} links)")
+    for item in report.redundant_single_row_conspectus[:5]:
+        click.echo(f"  ! redundant conspectus  -> {item['page']}")
+    for page in report.folio_audit_tables[:5]:
+        click.echo(f"  ! legacy folio table    -> {page}")
+    for item in report.internal_process_leakage[:5]:
+        click.echo(f"  ! internal process leak -> {item['page']} ({', '.join(item['signals'])})")
+    if strict and not report.ok:
+        raise SystemExit(1)
+
+
 @cli.command("assemble")
 @click.option("--repo", default=".", help="Path to target repository root (default: current directory).")
 @click.option("--edition", default=None, help="Optional edition slug to assemble (all registered editions if omitted).")

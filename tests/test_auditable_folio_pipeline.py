@@ -192,9 +192,11 @@ def test_folio_assemble_heals_hyphens_and_emits_clean_milestones(tmp_path: Path)
         gh_repo="kepler",
         unit_rel_docsrc="strena/sec_01",
     )
-    assert "resources/strena/folios/0025.png" in prov
-    assert "resources/strena/folios/0025.rst" in prov
-    assert "resources/strena/folios/0025.notes.rst" in prov
+    assert ".. list-table::" not in prov
+    assert ".. container:: provenance-colophon" in prov
+    assert "Folios ``0025``–``0026`` (pp. 3–4)" in prov
+    assert "https://github.com/geometor/kepler/tree/main/resources/strena/folios" in prov
+    assert "https://github.com/geometor/kepler/tree/main/docsrc/strena/sec_01" in prov
 
 
 def test_assemble_three_folio_spanning_paragraph(tmp_path: Path) -> None:
