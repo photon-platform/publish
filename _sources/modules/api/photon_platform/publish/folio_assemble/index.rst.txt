@@ -21,6 +21,7 @@ Attributes
    photon_platform.publish.folio_assemble.NON_CONTENT_FOLIO_KINDS
    photon_platform.publish.folio_assemble.ARTWORK_GRAPHIC_KINDS
    photon_platform.publish.folio_assemble.NON_INVERT_GRAPHIC_KINDS
+   photon_platform.publish.folio_assemble.render_provenance_colophon
 
 
 Classes
@@ -346,8 +347,14 @@ Module Contents
 
 .. py:function:: render_provenance_table(folios: list[FolioRecord], *, repo_root: pathlib.Path, gh_org: str, gh_repo: str, gh_branch: str = 'main', unit_rel_docsrc: str = '') -> str
 
-   Generate a scholar-auditable RST provenance table linking every folio to GitHub scan, RST, and notes.
+   Generate a compact, zero-table archival provenance colophon linking to GitHub witness files.
 
+   Individual 300-DPI scan links are rendered in the bottom navigation bar
+   (``nav.book-footer-folios``); this colophon keeps ``notes.rst`` clean while
+   preserving direct editorial auditability on GitHub.
+
+
+.. py:data:: render_provenance_colophon
 
 .. py:function:: collect_repo_stats(repo_root: str | pathlib.Path) -> dict[str, Any]
 
@@ -405,7 +412,7 @@ Module Contents
    Discover edition directories under ``resources/`` containing folio scans or ``structure_map.json``.
 
 
-.. py:function:: assemble_repo(repo_root: pathlib.Path | str, *, edition: str | None = None, check: bool = False, notes_only: bool = False, _allow_venv_fallback: bool = True) -> dict[str, Any]
+.. py:function:: assemble_repo(repo_root: pathlib.Path | str, *, edition: str | None = None, check: bool = False, notes_only: bool = False, emit_stats: bool = False, _allow_venv_fallback: bool = True) -> dict[str, Any]
 
    Run a repository's auditable folio-to-codex assembler (or structural audit fallback).
 

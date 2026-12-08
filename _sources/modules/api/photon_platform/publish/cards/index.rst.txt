@@ -172,6 +172,42 @@ Module Contents
 
 
 
+   .. py:attribute:: image_thumb
+      :type:  str
+      :value: ''
+
+
+
+   .. py:attribute:: image_thumb_width
+      :type:  int | None
+      :value: None
+
+
+
+   .. py:attribute:: image_thumb_height
+      :type:  int | None
+      :value: None
+
+
+
+   .. py:attribute:: image_hero
+      :type:  str
+      :value: ''
+
+
+
+   .. py:attribute:: image_hero_width
+      :type:  int | None
+      :value: None
+
+
+
+   .. py:attribute:: image_hero_height
+      :type:  int | None
+      :value: None
+
+
+
    .. py:attribute:: image_alt
       :type:  str
       :value: ''

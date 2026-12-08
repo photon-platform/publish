@@ -1,6 +1,7 @@
 :navigation: header
 :order: 20
 :tags: usage
+:nav_title: Usage
 
 Usage & Reference
 =================

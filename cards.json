@@ -30,7 +30,7 @@
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
       "kicker": "PHOTON • publish",
-      "description": "docs(usage,log): Add comprehensive user-facing documentation covering all 22 custom directives (24 including aliases) in docsrc/usage/directives.rst, all 11 semantic inline roles (plus automatic canonical locus promotion) in…",
+      "description": "added: Build-time WebP card (480px max width, q=82) and hero (960px max width, q=85) thumbnail pipeline in ImageProcessor (docs/_thumbs/.webp backed by photon_cache), thumbnail URLs and dimensions in docs/cards.json, explicit width/height…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
@@ -61,6 +61,12 @@
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image": "https://photon-platform.github.io/publish/_static/logo_300w_d79e16c5.webp",
+      "image_thumb": "https://photon-platform.github.io/publish/_thumbs/logo_300w_d79e16c5_thumb_e7b03edc83.webp",
+      "image_thumb_width": 300,
+      "image_thumb_height": 300,
+      "image_hero": "https://photon-platform.github.io/publish/_thumbs/logo_300w_d79e16c5_hero_df9e91d24d.webp",
+      "image_hero_width": 300,
+      "image_hero_height": 300,
       "image_alt": "PHOTON • publish"
     },
     "log/24.125-164141/index": {
@@ -367,6 +373,32 @@
         ]
       }
     },
+    "log/26.342-055500/index": {
+      "id": "log/26.342-055500/index",
+      "docname": "log/26.342-055500/index",
+      "type": "log",
+      "title": "Release v0.14.0 — Build-Time WebP Card Thumbnails & Content Hygiene",
+      "url": "https://photon-platform.github.io/publish/log/26.342-055500/",
+      "kicker": "PHOTON • publish",
+      "description": "Release 0.14.0 ships two major improvements across the PHOTON and GEOMETOR publishing ecosystem:",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "Release v0.14.0 — Build-Time WebP Card Thumbnails & Content Hygiene",
+      "facets": {
+        "author": "phi",
+        "date": "26.342-055500",
+        "tags": [
+          "publish",
+          "thumbnails",
+          "webp",
+          "content-audit",
+          "v0.14.0"
+        ],
+        "categories": [
+          "release"
+        ]
+      }
+    },
     "log/index": {
       "id": "log/index",
       "docname": "log/index",
@@ -522,6 +554,18 @@
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "photon_platform.publish.cards"
+    },
+    "modules/api/photon_platform/publish/content_audit/index": {
+      "id": "modules/api/photon_platform/publish/content_audit/index",
+      "docname": "modules/api/photon_platform/publish/content_audit/index",
+      "type": "article",
+      "title": "photon_platform.publish.content_audit",
+      "url": "https://photon-platform.github.io/publish/modules/api/photon_platform/publish/content_audit/",
+      "kicker": "PHOTON • publish",
+      "description": "Rendered-HTML and RST content hygiene auditor for tables, collections, and process leakage.",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "photon_platform.publish.content_audit"
     },
     "modules/api/photon_platform/publish/directives/card/index": {
       "id": "modules/api/photon_platform/publish/directives/card/index",
@@ -1062,6 +1106,12 @@
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image": "https://photon-platform.github.io/publish/usage/figures/wide_300w_9e97fe04.webp",
+      "image_thumb": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_thumb_bed8584d85.webp",
+      "image_thumb_width": 300,
+      "image_thumb_height": 167,
+      "image_hero": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_hero_7a4349e3ac.webp",
+      "image_hero_width": 300,
+      "image_hero_height": 167,
       "image_alt": "A wide example image"
     },
     "usage/figures/index": {
@@ -1074,6 +1124,12 @@
       "description_source": "empty",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image": "https://photon-platform.github.io/publish/usage/figures/wide_300w_9e97fe04.webp",
+      "image_thumb": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_thumb_bed8584d85.webp",
+      "image_thumb_width": 300,
+      "image_thumb_height": 167,
+      "image_hero": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_hero_7a4349e3ac.webp",
+      "image_hero_width": 300,
+      "image_hero_height": 167,
       "image_alt": "A wide example image"
     },
     "usage/figures/square": {
@@ -1087,6 +1143,12 @@
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image": "https://photon-platform.github.io/publish/usage/figures/square_300w_12f3971e.webp",
+      "image_thumb": "https://photon-platform.github.io/publish/_thumbs/square_300w_12f3971e_thumb_ba7183d1b5.webp",
+      "image_thumb_width": 300,
+      "image_thumb_height": 300,
+      "image_hero": "https://photon-platform.github.io/publish/_thumbs/square_300w_12f3971e_hero_98b648b205.webp",
+      "image_hero_width": 300,
+      "image_hero_height": 300,
       "image_alt": "square"
     },
     "usage/figures/tall": {
@@ -1100,6 +1162,12 @@
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image": "https://photon-platform.github.io/publish/usage/figures/tall_300w_8b42a984.webp",
+      "image_thumb": "https://photon-platform.github.io/publish/_thumbs/tall_300w_8b42a984_thumb_37f322638b.webp",
+      "image_thumb_width": 167,
+      "image_thumb_height": 300,
+      "image_hero": "https://photon-platform.github.io/publish/_thumbs/tall_300w_8b42a984_hero_a17878ef6d.webp",
+      "image_hero_width": 167,
+      "image_hero_height": 300,
       "image_alt": "tall"
     },
     "usage/figures/wide": {
@@ -1113,6 +1181,12 @@
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image": "https://photon-platform.github.io/publish/usage/figures/wide_300w_9e97fe04.webp",
+      "image_thumb": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_thumb_bed8584d85.webp",
+      "image_thumb_width": 300,
+      "image_thumb_height": 167,
+      "image_hero": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_hero_7a4349e3ac.webp",
+      "image_hero_width": 300,
+      "image_hero_height": 167,
       "image_alt": "wide"
     },
     "usage/fonts": {
@@ -1138,6 +1212,12 @@
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image": "https://photon-platform.github.io/publish/usage/figures/wide_300w_9e97fe04.webp",
+      "image_thumb": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_thumb_bed8584d85.webp",
+      "image_thumb_width": 300,
+      "image_thumb_height": 167,
+      "image_hero": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_hero_7a4349e3ac.webp",
+      "image_hero_width": 300,
+      "image_hero_height": 167,
       "image_alt": "A wide example image",
       "facets": {
         "tags": [
