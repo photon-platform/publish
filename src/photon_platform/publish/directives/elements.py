@@ -1628,7 +1628,8 @@ def setup(app: Any) -> dict[str, Any]:
     for name, directive_cls in _DIRECTIVES.items():
         app.add_directive(name, directive_cls, override=True)
 
-    app.add_css_file("css/geometor-svg.css")
+    builder_name = getattr(getattr(app, "builder", None), "name", "")
+    app.add_css_file("geometor-svg.css" if builder_name == "epub" else "css/geometor-svg.css")
     app.add_js_file("js/geometor-stage.js")
     app.add_js_file("js/geometor_interactive.js")
     app.add_js_file("js/margin_notes.js")

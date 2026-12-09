@@ -326,7 +326,7 @@ Module Contents
    frontmatter and inline ``.. folio::`` directives.
 
 
-.. py:function:: assemble_unit_folios(folios: list[FolioRecord], *, edition_slug: str, heading: str, canonical_id: str = '', order: int | None = None, track_type: str = 'la', rst_class: str = 'latin-source', anchor: str = '', skip_leading_headings: bool = True, strip_superseded_pngs: bool = True, emit_inline_folios: bool = False) -> str
+.. py:function:: assemble_unit_folios(folios: list[FolioRecord], *, edition_slug: str, heading: str, subtitle: str = '', canonical_id: str = '', order: int | None = None, track_type: str = 'la', rst_class: str = 'latin-source', anchor: str = '', skip_leading_headings: bool = True, strip_superseded_pngs: bool = True, emit_inline_folios: bool = False) -> str
 
    Deterministically compile ordered ``FolioRecord`` instances into a single de-paginated RST unit.
 

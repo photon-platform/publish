@@ -80,7 +80,7 @@
         <div class="card-header-text">
 {%- if is_hr %}
 {%-   if article.hero_kicker %}
-          <div class="card-kicker card-kicker--hero">{{ article.hero_kicker }}</div>
+          <div class="card-kicker card-kicker--hero">{{ article.hero_kicker | e }}</div>
 {%-   endif %}
 {%- elif is_soc or article.is_remote %}
           <div class="card-kicker">
@@ -94,30 +94,30 @@
             </span>
 {%-   endif %}
 {%-   if article.kicker %}
-            <span class="card-kicker-org">{{ article.kicker }}</span>
+            <span class="card-kicker-org">{{ article.kicker | e }}</span>
 {%-   endif %}
 {%-   if not is_soc and article.type and article.type not in ('article', 'project_record', 'book_record', 'social', 'book', 'project') %}
-            <span class="card-type-badge">{{ article.type }}</span>
+            <span class="card-type-badge">{{ article.type | e }}</span>
 {%-   endif %}
           </div>
 {%- endif %}
-          <h2 class="card-title"><a href="{{ primary_href | e }}"{% if opens_external %} target="_blank" rel="noopener"{% endif %}>{{ article.title }}</a></h2>
+          <h2 class="card-title"><a href="{{ primary_href | e }}"{% if opens_external %} target="_blank" rel="noopener"{% endif %}>{{ article.title | e }}</a></h2>
 {%- if article.native_title and article.native_title != article.title %}
-          <p class="card-subtitle collection-directory-native"><em>{{ article.native_title }}</em></p>
+          <p class="card-subtitle collection-directory-native"><em>{{ article.native_title | e }}</em></p>
 {%- elif article.subtitle and article.subtitle != article.title and article.subtitle != article.lifespan %}
-          <p class="card-subtitle"><em>{{ article.subtitle }}</em></p>
+          <p class="card-subtitle"><em>{{ article.subtitle | e }}</em></p>
 {%- endif %}
         </div>
       </header>
 {%- if not is_hr and (is_dir or article.author or article.lifespan or article.death_label or year_disp or article.era or article.series) %}
       <div class="card-meta collection-directory-meta">
 {%-   set meta_ns = namespace(has_prev=false) -%}
-{%-   if article.author %}<span>{% if article.author_doc %}<a href="{{ pathto(article.author_doc) }}">{{ article.author }}</a>{% else %}{{ article.author }}{% endif %}</span>{% set meta_ns.has_prev = true %}{% endif %}
-{%-   if article.lifespan %}{% if meta_ns.has_prev %}<span class="card-meta-sep" aria-hidden="true">&middot;</span>{% endif %}<span>{{ article.lifespan }}</span>{% set meta_ns.has_prev = true %}{% endif %}
-{%-   if article.death_label and article.death_label != article.lifespan %}{% if meta_ns.has_prev %}<span class="card-meta-sep" aria-hidden="true">&middot;</span>{% endif %}<span>{{ article.death_label }}</span>{% set meta_ns.has_prev = true %}{% endif %}
-{%-   if year_disp %}{% if meta_ns.has_prev %}<span class="card-meta-sep" aria-hidden="true">&middot;</span>{% endif %}<span>{{ year_disp }}</span>{% set meta_ns.has_prev = true %}{% endif %}
-{%-   if article.era %}{% if meta_ns.has_prev %}<span class="card-meta-sep" aria-hidden="true">&middot;</span>{% endif %}<span>{{ article.era }}</span>{% set meta_ns.has_prev = true %}{% endif %}
-{%-   if article.series %}{% if meta_ns.has_prev %}<span class="card-meta-sep" aria-hidden="true">&middot;</span>{% endif %}<span>{{ article.series }}</span>{% endif %}
+{%-   if article.author %}<span>{% if article.author_doc %}<a href="{{ pathto(article.author_doc) }}">{{ article.author | e }}</a>{% else %}{{ article.author | e }}{% endif %}</span>{% set meta_ns.has_prev = true %}{% endif %}
+{%-   if article.lifespan %}{% if meta_ns.has_prev %}<span class="card-meta-sep" aria-hidden="true">·</span>{% endif %}<span>{{ article.lifespan | e }}</span>{% set meta_ns.has_prev = true %}{% endif %}
+{%-   if article.death_label and article.death_label != article.lifespan %}{% if meta_ns.has_prev %}<span class="card-meta-sep" aria-hidden="true">·</span>{% endif %}<span>{{ article.death_label | e }}</span>{% set meta_ns.has_prev = true %}{% endif %}
+{%-   if year_disp %}{% if meta_ns.has_prev %}<span class="card-meta-sep" aria-hidden="true">·</span>{% endif %}<span>{{ year_disp | e }}</span>{% set meta_ns.has_prev = true %}{% endif %}
+{%-   if article.era %}{% if meta_ns.has_prev %}<span class="card-meta-sep" aria-hidden="true">·</span>{% endif %}<span>{{ article.era | e }}</span>{% set meta_ns.has_prev = true %}{% endif %}
+{%-   if article.series %}{% if meta_ns.has_prev %}<span class="card-meta-sep" aria-hidden="true">·</span>{% endif %}<span>{{ article.series | e }}</span>{% endif %}
       </div>
 {%- endif %}
 {%- if article.excerpt_text or article.local_note_html %}
@@ -135,14 +135,14 @@
 {%- endif %}
 {%- if is_hr %}
       <footer class="card-hero-footer">
-        <a class="card-primary-link" href="{{ primary_href | e }}"{% if opens_external %} target="_blank" rel="noopener"{% endif %}>{% if article.type == 'book' %}Open Book{% else %}Explore{% endif %} &rarr;</a>
+        <a class="card-primary-link" href="{{ primary_href | e }}"{% if opens_external %} target="_blank" rel="noopener"{% endif %}>{% if article.type == 'book' %}Open Book{% else %}Explore{% endif %} →</a>
 {%-   if article.highlights %}
         <div class="card-highlights" role="navigation" aria-label="Highlights">
           <span class="card-highlights-label">Highlights:</span>
 {%-     for hl in article.highlights %}
-{%-       if not loop.first %}<span class="card-highlights-sep" aria-hidden="true">&middot;</span>{% endif %}
+{%-       if not loop.first %}<span class="card-highlights-sep" aria-hidden="true">·</span>{% endif %}
 {%-       set hl_href = hl.url or (pathto(hl.docname) ~ ('#' ~ hl.anchor if hl.anchor else '') if hl.docname else '#') %}
-          <a href="{{ hl_href | e }}">{{ hl.title }}</a>
+          <a href="{{ hl_href | e }}">{{ hl.title | e }}</a>
 {%-     endfor %}
         </div>
 {%-   endif %}
@@ -152,9 +152,9 @@
       <nav class="excerpt-tracks" aria-label="Tracks">
 {%-     for tr in article.companion_tracks %}
 {%-       if not loop.first %}
-        <span class="excerpt-track-sep">&middot;</span>
+        <span class="excerpt-track-sep">·</span>
 {%-       endif %}
-        <a class="excerpt-track-link" href="{{ pathto(tr.docname) }}">{{ tr.label }}</a>
+        <a class="excerpt-track-link" href="{{ pathto(tr.docname) }}">{{ tr.label | e }}</a>
 {%-     endfor %}
       </nav>
 {%-   endif %}
@@ -163,27 +163,27 @@
 {%-     if article.languages %}
         <div class="card-tags collection-directory-tags">
 {%-       for lang in article.languages %}
-          <span class="card-tag collection-directory-tag">{{ lang }}</span>
+          <span class="card-tag collection-directory-tag">{{ lang | e }}</span>
 {%-       endfor %}
         </div>
 {%-     elif is_dir and article.topics %}
         <div class="card-tags collection-directory-tags">
 {%-       for topic in article.topics[:2] %}
-          <span class="card-tag collection-directory-tag">{{ topic }}</span>
+          <span class="card-tag collection-directory-tag">{{ topic | e }}</span>
 {%-       endfor %}
         </div>
 {%-     endif %}
 {%-     if is_dir %}
         <div class="excerpt-tracks collection-directory-links" role="navigation" aria-label="Record links">
 {%-       if article.site_url %}
-          <a class="excerpt-track-link" href="{{ article.site_url | e }}" target="_blank" rel="noopener">Open &rarr;</a>
+          <a class="excerpt-track-link" href="{{ article.site_url | e }}" target="_blank" rel="noopener">Open →</a>
 {%-       elif article.docname and not article.is_remote %}
-          <a class="excerpt-track-link" href="{{ pathto(article.docname) }}">Open &rarr;</a>
+          <a class="excerpt-track-link" href="{{ pathto(article.docname) }}">Open →</a>
 {%-       elif article.url %}
-          <a class="excerpt-track-link" href="{{ article.url | e }}" target="_blank" rel="noopener">Open &rarr;</a>
+          <a class="excerpt-track-link" href="{{ article.url | e }}" target="_blank" rel="noopener">Open →</a>
 {%-       endif %}
 {%-       if article.github_url %}
-          <span class="excerpt-track-sep">&middot;</span>
+          <span class="excerpt-track-sep">·</span>
           <a class="excerpt-track-link" href="{{ article.github_url | e }}" target="_blank" rel="noopener">GitHub</a>
 {%-       endif %}
         </div>

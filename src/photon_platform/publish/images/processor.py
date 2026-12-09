@@ -2,6 +2,7 @@
 
 import hashlib
 import logging
+import os
 import re
 import shutil
 from pathlib import Path
@@ -75,7 +76,7 @@ class ImageProcessor:
         
         return hasher.hexdigest()
 
-    def process_image(self, rel_source_path: str, options: dict = None) -> dict[str, str]:
+    def process_image(self, rel_source_path: str, options: dict | None = None) -> dict[str, str]:
         """Process an image generating variants.
         
         Returns:
@@ -84,8 +85,10 @@ class ImageProcessor:
         """
         options = options or {}
         
-        abs_source_path = (self.srcdir / rel_source_path).resolve()
-        
+        logical_srcdir = Path(os.path.normpath(self.srcdir))
+        logical_path = Path(os.path.normpath(self.srcdir / rel_source_path))
+        abs_source_path = logical_path.resolve()
+
         if not abs_source_path.exists():
             raise FileNotFoundError(f"Image not found: {abs_source_path}")
 
@@ -94,15 +97,21 @@ class ImageProcessor:
             'main': {'width': 800, 'lossless': True, 'quality': None},
             'thumb': {'width': 300, 'lossless': False, 'quality': 80}
         }
-        
+
         results = {}
         original_stem = abs_source_path.stem
 
         # Calculate relative path of the source directory from srcdir
         try:
-            rel_dir = abs_source_path.parent.relative_to(self.srcdir)
+            rel_dir = logical_path.parent.relative_to(logical_srcdir)
         except ValueError:
-            rel_dir = abs_source_path.parent.relative_to(self.srcdir.parent)
+            try:
+                rel_dir = logical_path.parent.relative_to(logical_srcdir.parent)
+            except ValueError:
+                try:
+                    rel_dir = abs_source_path.parent.relative_to(self.srcdir)
+                except ValueError:
+                    rel_dir = abs_source_path.parent.relative_to(self.srcdir.parent)
 
         if abs_source_path.suffix.lower() == '.svg':
             dest_dir = self.outdir / rel_dir

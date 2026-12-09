@@ -2083,9 +2083,12 @@ body #search-results .context {
   --geom-font-sans: 'Fira Sans Condensed', 'Fira Sans', sans-serif;
   --geom-fg: #18181b;
   --geom-bg: #ffffff;
+  --geom-canvas-bg: #ffffff;
   --geom-muted: #71717a;
+  --geom-border: #d4d4d8;
   --geom-point-stroke: #ffffff;
   --geom-poly-fill: #000000;
+  --geom-label-halo: #ffffff;
   --geom-accent: #c88a1e;
   --geom-accent-bg: rgba(200, 138, 30, 0.12);
   --geom-accent-border: rgba(200, 138, 30, 0.55);
@@ -2097,15 +2100,29 @@ body #search-results .context {
   --geom-coincide: #0891b2;
   --geom-coincide-bg: rgba(8, 145, 178, 0.12);
   --geom-coincide-border: rgba(8, 145, 178, 0.55);
+  --geom-primary: var(--geom-fg);
+  --geom-secondary: var(--geom-muted);
+  --geom-text: var(--geom-fg);
+  --geom-label: var(--geom-fg);
+  --geom-point-fill: var(--geom-fg);
+  --geom-point: var(--geom-fg);
+  --geom-highlight: var(--geom-accent);
+  --geom-accent-fill: var(--geom-accent-bg);
+  --geom-carrier: var(--geom-muted);
+  --geom-stroke-primary: var(--geom-fg);
+  --geom-stroke-secondary: var(--geom-muted);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --geom-fg: #d6cfc5;
     --geom-bg: transparent;
+    --geom-canvas-bg: #1e1e20;
     --geom-muted: #a1a1aa;
+    --geom-border: #3d3934;
     --geom-point-stroke: #1e1e20;
     --geom-poly-fill: #d6cfc5;
+    --geom-label-halo: #1e1e20;
     --geom-accent: #e8b85a;
     --geom-accent-bg: rgba(232, 184, 90, 0.12);
     --geom-accent-border: rgba(232, 184, 90, 0.55);
@@ -2117,6 +2134,17 @@ body #search-results .context {
     --geom-coincide: #38bdf8;
     --geom-coincide-bg: rgba(56, 189, 248, 0.14);
     --geom-coincide-border: rgba(56, 189, 248, 0.60);
+    --geom-primary: var(--geom-fg);
+    --geom-secondary: var(--geom-muted);
+    --geom-text: var(--geom-fg);
+    --geom-label: var(--geom-fg);
+    --geom-point-fill: var(--geom-fg);
+    --geom-point: var(--geom-fg);
+    --geom-highlight: var(--geom-accent);
+    --geom-accent-fill: var(--geom-accent-bg);
+    --geom-carrier: var(--geom-muted);
+    --geom-stroke-primary: var(--geom-fg);
+    --geom-stroke-secondary: var(--geom-muted);
   }
 }
 
@@ -2150,12 +2178,19 @@ article.book-reading-pane {
   --book-font-display: 'EB Garamond', Garamond, 'Georgia', serif;
   --book-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   --geom-font-sans: 'Fira Sans Condensed', 'Fira Sans', sans-serif;
+}
+
+:root,
+body.is-book-page {
   /* Geometric SVG Palette (Light lines matching text on dark codex background) */
   --geom-fg: var(--book-text, #d6cfc5);
   --geom-bg: transparent;
+  --geom-canvas-bg: var(--book-bg, #1e1e20);
   --geom-muted: #a1a1aa;
+  --geom-border: var(--book-border, #3d3934);
   --geom-point-stroke: var(--book-bg, #1e1e20);
   --geom-poly-fill: var(--book-text, #d6cfc5);
+  --geom-label-halo: var(--book-bg, #1e1e20);
   --geom-accent: #e8b85a;
   --geom-accent-bg: rgba(232, 184, 90, 0.12);
   --geom-accent-border: rgba(232, 184, 90, 0.55);
@@ -2167,15 +2202,33 @@ article.book-reading-pane {
   --geom-coincide: #38bdf8;
   --geom-coincide-bg: rgba(56, 189, 248, 0.14);
   --geom-coincide-border: rgba(56, 189, 248, 0.60);
+  --geom-primary: var(--geom-fg);
+  --geom-secondary: var(--geom-muted);
+  --geom-text: var(--geom-fg);
+  --geom-label: var(--geom-fg);
+  --geom-point-fill: var(--geom-fg);
+  --geom-point: var(--geom-fg);
+  --geom-highlight: var(--geom-accent);
+  --geom-accent-fill: var(--geom-accent-bg);
+  --geom-carrier: var(--geom-muted);
+  --geom-stroke-primary: var(--geom-fg);
+  --geom-stroke-secondary: var(--geom-muted);
 }
 
 body.light-mode,
-[data-theme="light"] {
+[data-theme="light"],
+body.light-mode article.book-layout,
+body.light-mode article.book-reading-pane,
+[data-theme="light"] article.book-layout,
+[data-theme="light"] article.book-reading-pane {
   --geom-fg: #18181b;
   --geom-bg: #ffffff;
+  --geom-canvas-bg: #ffffff;
   --geom-muted: #71717a;
+  --geom-border: #d4d4d8;
   --geom-point-stroke: #ffffff;
   --geom-poly-fill: #000000;
+  --geom-label-halo: #ffffff;
   --geom-accent: #c88a1e;
   --geom-accent-bg: rgba(200, 138, 30, 0.12);
   --geom-accent-border: rgba(200, 138, 30, 0.55);
@@ -2187,6 +2240,17 @@ body.light-mode,
   --geom-coincide: #0891b2;
   --geom-coincide-bg: rgba(8, 145, 178, 0.12);
   --geom-coincide-border: rgba(8, 145, 178, 0.55);
+  --geom-primary: var(--geom-fg);
+  --geom-secondary: var(--geom-muted);
+  --geom-text: var(--geom-fg);
+  --geom-label: var(--geom-fg);
+  --geom-point-fill: var(--geom-fg);
+  --geom-point: var(--geom-fg);
+  --geom-highlight: var(--geom-accent);
+  --geom-accent-fill: var(--geom-accent-bg);
+  --geom-carrier: var(--geom-muted);
+  --geom-stroke-primary: var(--geom-fg);
+  --geom-stroke-secondary: var(--geom-muted);
 }
 
 @media print {
@@ -2196,14 +2260,29 @@ article.book-reading-pane,
 :root {
     --geom-fg: #000000;
     --geom-bg: #ffffff;
+    --geom-canvas-bg: #ffffff;
     --geom-muted: #52525b;
+    --geom-border: #a1a1aa;
     --geom-point-stroke: #ffffff;
     --geom-poly-fill: #000000;
+    --geom-label-halo: #ffffff;
     --geom-accent: #b47814;
+    --geom-accent-bg: rgba(180, 120, 40, 0.10);
     --geom-assert: #15803d;
     --geom-hyper: #1d4ed8;
     --geom-rose: #9f1239;
     --geom-coincide: #0e7490;
+    --geom-primary: var(--geom-fg);
+    --geom-secondary: var(--geom-muted);
+    --geom-text: var(--geom-fg);
+    --geom-label: var(--geom-fg);
+    --geom-point-fill: var(--geom-fg);
+    --geom-point: var(--geom-fg);
+    --geom-highlight: var(--geom-accent);
+    --geom-accent-fill: var(--geom-accent-bg);
+    --geom-carrier: var(--geom-muted);
+    --geom-stroke-primary: var(--geom-fg);
+    --geom-stroke-secondary: var(--geom-muted);
   }
 }
 
@@ -2633,7 +2712,7 @@ article.book-layout nav a::before, article.book-layout nav a::after,
   font-feature-settings: "locl" 0, "kern" 1, "liga" 1;
   /* Anchor scroll margin for sticky header */
   /* Headings */
-  /* Chapter Subtitle Rubric (.. rubric::) */
+  /* Chapter Subtitle Rubric (.. rubric:: or :subtitle:) */
   /* Paragraphs & Classical 2em First-Line Indentation (for folio-book-page) */
   /* Explicit resets where first-line paragraph indentation is NOT desired */
   /* Line Blocks (e.g. mathematical arrays, verse, or title blocks) */
@@ -2740,7 +2819,9 @@ article.book-layout nav a::before, article.book-layout nav a::after,
 }
 
 .book-reading-pane .book-content p.rubric,
-.folio-book-page p.rubric {
+.book-reading-pane .book-content p.book-page-subtitle,
+.folio-book-page p.rubric,
+.folio-book-page p.book-page-subtitle {
   font-family: var(--book-font-serif);
   font-size: 1.22rem;
   font-style: italic;
@@ -7551,8 +7632,22 @@ body.light-mode .home-actions a:hover {
   text-decoration: none !important;
 }
 
+.book-outline-title:has(+ .book-outline-subtitle) {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 .book-outline-title:hover {
   color: var(--book-link-hover) !important;
+}
+
+.book-outline-subtitle {
+  flex: 1 1 auto;
+  min-width: 8rem;
+  font-family: var(--book-font-serif);
+  font-style: italic;
+  color: var(--book-text-muted);
+  font-size: 0.92em;
 }
 
 .book-outline-item.has-children > .book-outline-row > .book-outline-title {

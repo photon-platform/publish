@@ -7,6 +7,7 @@ import functools
 import http.server
 import io
 import os
+import re
 import shutil
 import socket
 import socketserver
@@ -15,6 +16,7 @@ import sys
 import time
 import webbrowser
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import click
@@ -521,6 +523,354 @@ def discover_books(docsrc_dir: str) -> list[dict[str, str]]:
     return books
 
 
+def _split_rst_meta_and_body(lines: list[str]) -> tuple[dict[str, str], list[str]]:
+    """Split leading RST ``:key: value`` metadata fields from body lines."""
+    meta: dict[str, str] = {}
+    last_key: str | None = None
+    body_start = 0
+    for idx, line in enumerate(lines):
+        stripped = line.strip()
+        if not stripped:
+            if meta:
+                body_start = idx + 1
+                break
+            continue
+        m = re.match(r"^:([A-Za-z0-9_.-]+):\s*(.*)$", line)
+        if m:
+            last_key = m.group(1).strip()
+            meta[last_key] = m.group(2).strip()
+            body_start = idx + 1
+            continue
+        if last_key and line.startswith((" ", "\t")) and stripped:
+            meta[last_key] = f"{meta[last_key]} {stripped}".strip()
+            body_start = idx + 1
+            continue
+        body_start = idx
+        break
+    return meta, lines[body_start:]
+
+
+def _extract_static_apparatus_record(rst_path: Path) -> tuple[dict[str, str], str, str, str]:
+    """Extract clean metadata, title, anchor, and static prose from an apparatus RST file."""
+    lines = rst_path.read_text(encoding="utf-8", errors="ignore").splitlines()
+    meta, body = _split_rst_meta_and_body(lines)
+    title = ""
+    anchor = ""
+    prose: list[str] = []
+    i = 0
+    seen_title = False
+    while i < len(body):
+        ln = body[i]
+        s = ln.strip()
+        if not s:
+            if prose and prose[-1] != "":
+                prose.append("")
+            i += 1
+            continue
+        m_a = re.match(r"^\.\.\s+_([A-Za-z0-9_.:-]+):\s*$", s)
+        if m_a and not seen_title:
+            anchor = m_a.group(1)
+            i += 1
+            continue
+        if not seen_title and i + 1 < len(body) and re.fullmatch(r"={3,}", body[i + 1].strip()):
+            title = s
+            seen_title = True
+            i += 2
+            continue
+        if re.fullmatch(r"[-=~`^]{3,}", s):
+            seen_title = True
+            i += 1
+            continue
+        if s.startswith(".. summary::"):
+            i += 1
+            while i < len(body) and (not body[i].strip() or body[i].startswith((" ", "\t"))):
+                b = body[i].strip()
+                if b:
+                    prose.append(b)
+                i += 1
+            continue
+        if s.startswith((".. citation-formats::", ".. backlinks::", ".. people-directory::", ".. reference-directory::")):
+            i += 1
+            while i < len(body) and (not body[i].strip() or body[i].startswith((" ", "\t"))):
+                i += 1
+            continue
+        if re.match(r"^\*\s+\*\*(?:GEOMETOR Website|GitHub Repository|Directory|Primary Codices)\*\*:", s):
+            i += 1
+            continue
+        prose.append(ln.rstrip())
+        i += 1
+    if not title:
+        title = meta.get("title") or rst_path.stem.replace("-", " ").title()
+    body_text = "\n".join(prose).strip()
+    return meta, title, anchor, body_text
+
+
+def _sanitize_epub_glossary_rst(
+    glossary_src: Path,
+    book_slug: str,
+    *,
+    fallback_anchor: str = "_backmatter-glossary",
+) -> str:
+    """Convert a project or book ``glossary.rst`` into a self-contained static EPUB RST chapter."""
+    raw = glossary_src.read_text(encoding="utf-8", errors="ignore")
+    lines = raw.splitlines()
+    _, body = _split_rst_meta_and_body(lines)
+
+    out_lines: list[str] = []
+    skip_heading = False
+    for ln in body:
+        s = ln.strip()
+        if s.startswith("**Occurrences:**"):
+            continue
+        if s.startswith((".. people-directory::", ".. reference-directory::", ".. backlinks::", ".. collection::")):
+            skip_heading = True
+            continue
+        if skip_heading:
+            if not s or ln.startswith((" ", "\t")):
+                continue
+            skip_heading = False
+        # Rewrite absolute book links like </de_divina_proportione/compendio/cap_48/index>
+        if book_slug and book_slug != ".":
+            ln = ln.replace(f"</{book_slug}/", "<")
+        out_lines.append(ln)
+
+    body_txt = "\n".join(out_lines).strip()
+    if not re.search(r"={3,}", body_txt[:400]):
+        body_txt = f".. {fallback_anchor}:\n\nGlossary & Index\n================\n\n{body_txt}"
+
+    header = (
+        ":layout: book\n"
+        ":type: apparatus\n"
+        ":title: Glossary & Index\n"
+        ":breadcrumb_title: Glossary & Index\n\n"
+    )
+    return header + body_txt + "\n"
+
+
+def _compile_static_bib_rst(bib_dir: Path | None, bib_file: Path | None) -> str | None:
+    """Compile bibliography records or single-file ``bibliography.rst`` into clean static RST."""
+    entries: list[tuple[str, str, str]] = []
+    if bib_dir is not None and bib_dir.is_dir():
+        for p in sorted(bib_dir.glob("*.rst")):
+            if p.name == "index.rst":
+                continue
+            meta, title, anchor, body_txt = _extract_static_apparatus_record(p)
+            author = meta.get("author", "").strip()
+            year = meta.get("year_label", "").strip() or meta.get("year", "").strip()
+            place = meta.get("place", "").strip()
+            publisher = meta.get("publisher", "").strip()
+            desc = meta.get("description", "").strip()
+            target_anc = anchor or f"cite-{p.stem}"
+            head_parts = [p_part for p_part in (author, f"({year})" if year else "") if p_part]
+            heading = f"{' '.join(head_parts)} — {title}" if head_parts else title
+            imprint_bits = [b for b in (place, publisher) if b]
+            imprint_line = f"**Imprint:** {', '.join(imprint_bits)}" if imprint_bits else ""
+            detail = body_txt or desc
+            block_parts = [f".. _{target_anc}:", "", heading, "-" * max(len(heading), 4)]
+            if imprint_line:
+                block_parts.extend(["", imprint_line])
+            if detail:
+                block_parts.extend(["", detail])
+            entries.append((author.lower() or title.lower(), str(year or ""), "\n".join(block_parts)))
+        entries.sort(key=lambda item: (item[0], item[1]))
+    elif bib_file is not None and bib_file.is_file():
+        _, body = _split_rst_meta_and_body(bib_file.read_text(encoding="utf-8", errors="ignore").splitlines())
+        body_clean = "\n".join(
+            ln for ln in body if not ln.strip().startswith((".. reference-directory::", ".. backlinks::", ".. citation-formats::"))
+        ).strip()
+        if body_clean:
+            return (
+                ":layout: book\n:type: apparatus\n:title: Bibliography\n:breadcrumb_title: Bibliography\n\n"
+                + body_clean
+                + "\n"
+            )
+        return None
+    if not entries:
+        return None
+    body_joined = "\n\n".join(item[2] for item in entries)
+    return (
+        ":layout: book\n"
+        ":type: apparatus\n"
+        ":title: Bibliography\n"
+        ":breadcrumb_title: Bibliography\n\n"
+        ".. _backmatter-bibliography:\n\n"
+        "Bibliography\n"
+        "============\n\n"
+        ".. rubric:: Primary Sources, Critical Editions & Authorities Cited\n\n"
+        f"{body_joined}\n"
+    )
+
+
+def _compile_static_people_rst(ppl_dir: Path | None, ppl_file: Path | None) -> str | None:
+    """Compile ``people/*.rst`` records or single-file ``persons.rst`` into clean static RST."""
+    entries: list[tuple[str, str]] = []
+    if ppl_dir is not None and ppl_dir.is_dir():
+        for p in sorted(ppl_dir.glob("*.rst")):
+            if p.name == "index.rst":
+                continue
+            meta, name, anchor, body_txt = _extract_static_apparatus_record(p)
+            lifespan = meta.get("lifespan", "").strip() or meta.get("death_label", "").strip()
+            excerpt = meta.get("excerpt", "").strip()
+            target_anc = anchor or f"person-{p.stem}"
+            heading = f"{name} ({lifespan})" if lifespan and lifespan not in name else name
+            detail = body_txt or excerpt
+            block_parts = [f".. _{target_anc}:", "", heading, "-" * max(len(heading), 4)]
+            if detail:
+                block_parts.extend(["", detail])
+            entries.append((name.lower(), "\n".join(block_parts)))
+        entries.sort(key=lambda item: item[0])
+    elif ppl_file is not None and ppl_file.is_file():
+        _, body = _split_rst_meta_and_body(ppl_file.read_text(encoding="utf-8", errors="ignore").splitlines())
+        body_clean = "\n".join(
+            ln for ln in body if not ln.strip().startswith((".. people-directory::", ".. backlinks::"))
+        ).strip()
+        if body_clean:
+            return (
+                ":layout: book\n:type: apparatus\n:title: Biographical Register\n:breadcrumb_title: Biographical Register\n\n"
+                + body_clean
+                + "\n"
+            )
+        return None
+    if not entries:
+        return None
+    body_joined = "\n\n".join(item[1] for item in entries)
+    return (
+        ":layout: book\n"
+        ":type: apparatus\n"
+        ":title: Biographical Register\n"
+        ":breadcrumb_title: Biographical Register\n\n"
+        ".. _backmatter-people:\n\n"
+        "Biographical Register\n"
+        "=====================\n\n"
+        ".. rubric:: Geometers, Astronomers, Translators & Editors\n\n"
+        f"{body_joined}\n"
+    )
+
+
+def _hardlink_or_copy_tree(
+    src: Path,
+    dst: Path,
+    *,
+    skip_names: set[str],
+    copy_names: set[str],
+) -> None:
+    """Populate ``dst`` with real dirs and hardlinked/copied files from ``src``."""
+    dst.mkdir(parents=True, exist_ok=True)
+    for item in sorted(src.iterdir()):
+        if item.name in skip_names:
+            continue
+        target = dst / item.name
+        if item.is_dir():
+            _hardlink_or_copy_tree(
+                item,
+                target,
+                skip_names={".epub_build", ".archive", ".docs"},
+                copy_names=set(),
+            )
+        elif item.is_file():
+            if item.name in copy_names:
+                shutil.copy2(item, target)
+            else:
+                try:
+                    os.link(item, target)
+                except OSError:
+                    shutil.copy2(item, target)
+
+
+def _stage_epub_backmatter(
+    docsrc_dir: Path,
+    book_srcdir: Path,
+    epub_src_dir: Path,
+    book_slug: str,
+) -> list[str]:
+    """Stage ``epub_src_dir`` with hardlinked tree and inject static Back Matter (Glossary, Bib, Bios)."""
+    _hardlink_or_copy_tree(
+        book_srcdir,
+        epub_src_dir,
+        skip_names={".epub_build", ".archive", ".docs", "conf.py", "people", "bibliography"},
+        copy_names={"index.rst", "glossary.rst"},
+    )
+    if book_srcdir != docsrc_dir and (docsrc_dir / "_static").is_dir():
+        _hardlink_or_copy_tree(
+            docsrc_dir / "_static",
+            epub_src_dir.parent / "_static",
+            skip_names=set(),
+            copy_names=set(),
+        )
+    if (docsrc_dir.parent / "resources").is_dir():
+        res_link = epub_src_dir.parent / "resources"
+        if not res_link.exists() and not res_link.is_symlink():
+            os.symlink(docsrc_dir.parent / "resources", res_link)
+
+    idx_path = epub_src_dir / "index.rst"
+    idx_text = idx_path.read_text(encoding="utf-8", errors="ignore") if idx_path.is_file() else ""
+    existing_toc_refs = {line.strip() for line in idx_text.splitlines()}
+    backmatter_entries: list[str] = []
+
+    # 1. Glossary & Index
+    glossary_src = next(
+        (c for c in (book_srcdir / "glossary.rst", docsrc_dir / "glossary.rst") if c.is_file()),
+        None,
+    )
+    if glossary_src is not None:
+        cleaned_glossary = _sanitize_epub_glossary_rst(glossary_src, book_slug)
+        if "glossary" in existing_toc_refs and (book_srcdir / "glossary.rst").is_file():
+            dst_g = epub_src_dir / "glossary.rst"
+            if dst_g.exists() or dst_g.is_symlink():
+                dst_g.unlink()
+            dst_g.write_text(cleaned_glossary, encoding="utf-8")
+        else:
+            if (book_srcdir / "glossary.rst").is_file():
+                dst_g = epub_src_dir / "glossary.rst"
+                if dst_g.exists() or dst_g.is_symlink():
+                    dst_g.unlink()
+                dst_g.write_text(cleaned_glossary, encoding="utf-8")
+                backmatter_entries.append("glossary")
+            else:
+                (epub_src_dir / "backmatter_glossary.rst").write_text(cleaned_glossary, encoding="utf-8")
+                backmatter_entries.append("backmatter_glossary")
+
+    # 2. Bibliography
+    bib_dir = next(
+        (c for c in (book_srcdir / "bibliography", docsrc_dir / "bibliography") if c.is_dir()),
+        None,
+    )
+    bib_file = next(
+        (c for c in (book_srcdir / "bibliography.rst", docsrc_dir / "bibliography.rst") if c.is_file()),
+        None,
+    )
+    bib_rst = _compile_static_bib_rst(bib_dir, bib_file)
+    if bib_rst and "backmatter_bibliography" not in existing_toc_refs:
+        (epub_src_dir / "backmatter_bibliography.rst").write_text(bib_rst, encoding="utf-8")
+        backmatter_entries.append("backmatter_bibliography")
+
+    # 3. Biographical Register
+    ppl_dir = next(
+        (c for c in (book_srcdir / "people", docsrc_dir / "people") if c.is_dir()),
+        None,
+    )
+    ppl_file = next(
+        (c for c in (book_srcdir / "persons.rst", docsrc_dir / "persons.rst") if c.is_file()),
+        None,
+    )
+    ppl_rst = _compile_static_people_rst(ppl_dir, ppl_file)
+    if ppl_rst and "backmatter_people" not in existing_toc_refs:
+        (epub_src_dir / "backmatter_people.rst").write_text(ppl_rst, encoding="utf-8")
+        backmatter_entries.append("backmatter_people")
+
+    if backmatter_entries and idx_path.is_file():
+        toc_block = (
+            "\n\n.. toctree::\n"
+            "   :maxdepth: 1\n"
+            "   :caption: Back Matter\n\n"
+            + "\n".join(f"   {entry}" for entry in backmatter_entries)
+            + "\n"
+        )
+        idx_path.write_text(idx_text.rstrip() + toc_block, encoding="utf-8")
+
+    return backmatter_entries
+
+
 def build_epub(
     book: str | None = None,
     output: str | None = None,
@@ -587,11 +937,20 @@ def build_epub(
             click.echo(f"Building EPUB 3 for '{full_title}' ({slug})...")
 
         epub_work_dir = os.path.join(docs_dir, ".epub_build", slug)
+        epub_stage_root = os.path.join(docs_dir, ".epub_build", f"{slug}_stage")
+        epub_src_dir = os.path.join(epub_stage_root, slug)
         doctree_dir = os.path.join(docs_dir, ".epub_build", f"{slug}_doctrees")
-        for d in (epub_work_dir, doctree_dir):
+        for d in (epub_work_dir, epub_stage_root, doctree_dir):
             if os.path.exists(d):
                 shutil.rmtree(d)
+        os.makedirs(epub_src_dir, exist_ok=True)
         os.makedirs(doctree_dir, exist_ok=True)
+        _stage_epub_backmatter(
+            Path(docsrc_dir),
+            Path(book_srcdir),
+            Path(epub_src_dir),
+            slug,
+        )
 
         confoverrides = {
             "master_doc": "index",
@@ -648,7 +1007,7 @@ def build_epub(
             sys.modules.pop("photon_platform.publish.global_conf", None)
             with _isolated_sphinx_docutils(docsrc_dir):
                 app = Sphinx(
-                    srcdir=book_srcdir,
+                    srcdir=epub_src_dir,
                     confdir=docsrc_dir,
                     outdir=epub_work_dir,
                     doctreedir=doctree_dir,

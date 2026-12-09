@@ -775,3 +775,38 @@ def test_emit_repo_stats_rst_root_and_per_book_includes(tmp_path: Path) -> None:
     # Second run is idempotent (changed=False)
     emitted2 = emit_repo_stats_rst(tmp_path, write=True)
     assert emitted2["changed"] is False
+
+
+def test_assemble_unit_folios_emits_subtitle_and_strips_duplicate_leads(tmp_path: Path) -> None:
+    """assemble_unit_folios emits :subtitle: and pops duplicate bold/italic title/subtitle leads."""
+    from photon_platform.publish.folio_assemble import FolioRecord, assemble_unit_folios
+
+    f_path = tmp_path / "0010.rst"
+    f_path.write_text("dummy", encoding="utf-8")
+    rec = FolioRecord(
+        folio_id="0010",
+        rst_path=f_path,
+        png_path=None,
+        notes_path=None,
+        json_path=None,
+        page="10",
+        body_blocks=[
+            "Caput I\n=======",
+            "**CAPUT I.**",
+            "*De causis consonantiarum.*",
+            "Actual opening sentence of the chapter.",
+        ],
+    )
+    out = assemble_unit_folios(
+        [rec],
+        edition_slug="harmonices_mundi",
+        heading="Caput I",
+        subtitle="De causis consonantiarum",
+        canonical_id="I",
+        order=1,
+        skip_leading_headings=True,
+    )
+    assert ":subtitle: De causis consonantiarum\n" in out
+    assert "**CAPUT I.**" not in out
+    assert "*De causis consonantiarum.*" not in out
+    assert "Actual opening sentence of the chapter." in out

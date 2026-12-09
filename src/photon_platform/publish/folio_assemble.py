@@ -636,11 +636,18 @@ def migrate_inline_folios_to_frontmatter(
     return f"{new_body}\n" if new_body else ""
 
 
+def _norm_title_cmp(text: str) -> str:
+    """Normalize heading or rubric text for duplicate leading-line detection."""
+    cleaned = re.sub(r"[*_`]+", "", text or "")
+    return re.sub(r"[^a-z0-9\u00c0-\u024f]+", " ", cleaned.lower()).strip()
+
+
 def assemble_unit_folios(
     folios: list[FolioRecord],
     *,
     edition_slug: str,
     heading: str,
+    subtitle: str = "",
     canonical_id: str = "",
     order: int | None = None,
     track_type: str = "la",
@@ -671,6 +678,8 @@ def assemble_unit_folios(
     if track_type:
         header_lines.append(f":type: {track_type}")
     header_lines.append(":layout: book")
+    if subtitle:
+        header_lines.append(f":subtitle: {subtitle}")
     if canonical_id:
         header_lines.append(f":canonical_id: {canonical_id}")
     if order is not None:
@@ -698,8 +707,20 @@ def assemble_unit_folios(
         all_footnotes.extend(rec.footnote_blocks)
 
         if f_idx == 0 and skip_leading_headings:
-            while blocks and is_heading_block(blocks[0]):
-                blocks.pop(0)
+            cmp_targets = {t for t in (_norm_title_cmp(heading), _norm_title_cmp(subtitle)) if t}
+            while blocks:
+                first_blk = blocks[0].strip()
+                if is_heading_block(first_blk):
+                    blocks.pop(0)
+                    continue
+                if "\n" not in first_blk and re.fullmatch(
+                    r"(?:\*\*[^*]+\*\*|\*[^*]+\*)[.\s]*",
+                    first_blk,
+                ):
+                    if _norm_title_cmp(first_blk) in cmp_targets:
+                        blocks.pop(0)
+                        continue
+                break
 
         milestone = format_folio_directive(edition_slug, rec.folio_id, rec.page) if emit_inline_folios else ""
 

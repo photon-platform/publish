@@ -14,17 +14,32 @@ from docutils.writers.html5_polyglot import HTMLTranslator as HTML5Translator
 _GLOBAL_THEME_VARS = frozenset({
     '--geom-fg',
     '--geom-bg',
+    '--geom-muted',
+    '--geom-border',
+    '--geom-canvas-bg',
+    '--geom-label-halo',
+    '--geom-primary',
+    '--geom-secondary',
+    '--geom-text',
+    '--geom-label',
+    '--geom-point-fill',
+    '--geom-point',
     '--geom-point-stroke',
     '--geom-poly-fill',
     '--geom-accent',
     '--geom-accent-bg',
+    '--geom-accent-fill',
     '--geom-accent-border',
+    '--geom-highlight',
     '--geom-assert',
     '--geom-assert-bg',
     '--geom-assert-border',
     '--geom-coincide',
     '--geom-coincide-bg',
     '--geom-coincide-border',
+    '--geom-carrier',
+    '--geom-stroke-primary',
+    '--geom-stroke-secondary',
     '--geom-font-sans',
 })
 
@@ -349,7 +364,9 @@ def _scope_svg_styles(
     css_raw: str, scope_id: str, root_classes: set[str]
 ) -> str:
     """Scope embedded SVG CSS safely to `svg[data-svg-scope="..."]` with codex light/dark parity."""
-    cleaned = re.sub(r'/\*.*?\*/', '', css_raw, flags=re.DOTALL).strip()
+    unwrapped = re.sub(r'<!\[CDATA\[(.*?)\]\]>', r'\1', css_raw, flags=re.DOTALL)
+    unwrapped = unwrapped.replace('<![CDATA[', '').replace(']]>', '')
+    cleaned = re.sub(r'/\*.*?\*/', '', unwrapped, flags=re.DOTALL).strip()
     if not cleaned:
         return ''
     blocks = _iter_css_blocks(cleaned)
@@ -639,7 +656,7 @@ def visit_picture_node(self: Any, node: nodes.Element) -> None:
     # WebP Source
     if 'main_src' in node:
         src = _resolve_node_uri(self, node['main_src'])
-        self.body.append(f'<source srcset="{src}" type="image/webp">\n')
+        self.body.append(f'<source srcset="{src}" type="image/webp" />\n')
 
     fallback_src = _resolve_node_uri(self, node.get('fallback_src', ''))
 
@@ -649,7 +666,7 @@ def visit_picture_node(self: Any, node: nodes.Element) -> None:
     }
 
     # Construct img tag
-    img_tag = '<img ' + ' '.join([f'{k}="{v}"' for k, v in img_atts.items()]) + '>'
+    img_tag = '<img ' + ' '.join([f'{k}="{v}"' for k, v in img_atts.items()]) + ' />'
     self.body.append(f'    {img_tag}\n')
 
     self.body.append('</picture>\n')

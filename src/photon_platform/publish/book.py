@@ -702,9 +702,8 @@ def resolve_book_context(
             for k in ("book_title", "book_subtitle", "book_theme", "author"):
                 if meta.get(k):
                     book_meta.setdefault(k, meta[k])
-            for k in ("title", "subtitle"):
-                if meta.get(k):
-                    book_meta[k] = meta[k]
+            if meta.get("title"):
+                book_meta["title"] = meta["title"]
 
     if not is_book_page:
         return {"is_book_page": False}
@@ -873,12 +872,15 @@ def resolve_book_context(
     outline_doc = f"{book_dir}/outline" if book_dir else "outline"
     outline_data_js = f"{book_dir}/outline-data.js" if book_dir else "outline-data.js"
 
+    page_subtitle = str(page_meta.get("subtitle") or "").strip()
+
     return {
         "is_book_page": True,
         "book_root": book_root,
         "book_title": book_title,
         "book_short_title": book_short_title,
         "book_subtitle": book_subtitle,
+        "page_subtitle": page_subtitle,
         "book_theme": book_theme,
         "book_outline_doc": outline_doc,
         "book_outline_data_js": outline_data_js,
@@ -1424,7 +1426,7 @@ def _build_epub_tracks_bar_html(
             else:
                 rel_uri = _html.escape(builder.get_relative_uri(pagename, tr["docname"]), quote=True)
                 track_items.append(f'<a class="book-track-item" href="{rel_uri}">{label}</a>')
-        parts_html.append(' <span class="book-track-sep">&middot;</span> '.join(track_items))
+        parts_html.append(' <span class="book-track-sep">·</span> '.join(track_items))
 
     # Add Contents & Apparatus quick links (English default, metadata-overridable e.g. for Hoenen)
     book_prefix = os.path.dirname(book_root)
@@ -1468,13 +1470,154 @@ def _build_epub_tracks_bar_html(
                 util_links.append(f'<a class="book-track-item book-util-link" href="{app_uri}">{app_label}</a>')
 
     if util_links:
-        parts_html.append(' <span class="book-track-sep">&middot;</span> '.join(util_links))
+        parts_html.append(' <span class="book-track-sep">·</span> '.join(util_links))
 
     if not parts_html:
         return ""
 
     inner = ' <span class="book-track-divider">|</span> '.join(parts_html)
     return f'<nav class="book-tracks-nav epub-tracks-nav" aria-label="Edition Tracks">{inner}</nav>\n'
+
+
+_NAMED_ENTITY_RE = re.compile(r"&(?!amp;|lt;|gt;|quot;|apos;)([A-Za-z][A-Za-z0-9]+);")
+_BARE_AMP_RE = re.compile(r"&(?!amp;|lt;|gt;|quot;|apos;|#[0-9]+;|#x[0-9a-fA-F]+;)")
+_BARE_LT_RE = re.compile(r"<(?=\s|\d|=)")
+_VOID_TAG_RE = re.compile(
+    r"<(source|img|br|hr|meta|link|input|wbr)\b([^>]*?)(?<!/)>",
+    flags=re.IGNORECASE,
+)
+_CDATA_RE = re.compile(r"(<!\[CDATA\[.*?\]\]>)", flags=re.DOTALL)
+
+
+def _sanitize_epub_xhtml(html_str: str) -> str:
+    """Convert HTML5 entities, bare ampersands, bare less-than signs, and unclosed void tags for strict XHTML."""
+    import html.entities
+
+    def _repl_entity(m: re.Match[str]) -> str:
+        val = html.entities.html5.get(f"{m.group(1)};")
+        if val is None:
+            return m.group(0)
+        return val.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+    def _clean_segment(seg: str) -> str:
+        out = _NAMED_ENTITY_RE.sub(_repl_entity, seg)
+        out = _BARE_AMP_RE.sub("&amp;", out)
+        out = _BARE_LT_RE.sub("&lt;", out)
+        return _VOID_TAG_RE.sub(r"<\1\2 />", out)
+
+    parts = _CDATA_RE.split(html_str)
+    return "".join(
+        p if p.startswith("<![CDATA[") else _clean_segment(p) for p in parts
+    )
+
+
+def _build_epub_breadcrumbs_html(
+    app: Any,
+    pagename: str,
+    book_ctx: dict[str, Any],
+) -> str:
+    """Build top-of-chapter breadcrumb navigation for EPUB 3 pages."""
+    import html as _html
+
+    builder = getattr(app, "builder", None)
+    if builder is None or not hasattr(builder, "get_relative_uri"):
+        return ""
+    book_root = book_ctx.get("book_root") or getattr(getattr(app, "config", None), "master_doc", "index")
+    if pagename == book_root:
+        return ""
+
+    crumbs = list(book_ctx.get("page_breadcrumbs") or book_ctx.get("book_breadcrumbs") or [])
+    if not crumbs:
+        return ""
+
+    parts: list[str] = []
+    for c in crumbs:
+        title = _html.escape(str(c.get("title") or "").strip())
+        docname = c.get("docname")
+        if not title:
+            continue
+        if c.get("is_current") or not docname or docname == pagename:
+            parts.append(f'<span class="epub-crumb is-current">{title}</span>')
+        else:
+            href = _html.escape(builder.get_relative_uri(pagename, docname), quote=True)
+            parts.append(f'<a class="epub-crumb" href="{href}">{title}</a>')
+    if not parts:
+        return ""
+    inner = ' <span class="epub-crumb-sep" aria-hidden="true">›</span> '.join(parts)
+    return f'<nav class="epub-breadcrumbs" aria-label="Breadcrumb">{inner}</nav>\n'
+
+
+def _build_epub_chapter_nav_html(
+    app: Any,
+    pagename: str,
+    book_ctx: dict[str, Any],
+) -> str:
+    """Build previous / contents / next sequential navigation footer for EPUB 3 pages."""
+    import html as _html
+
+    builder = getattr(app, "builder", None)
+    if builder is None or not hasattr(builder, "get_relative_uri"):
+        return ""
+    env = getattr(app, "env", None)
+    found_docs: set[str] = set(getattr(env, "found_docs", set())) if env else set()
+    book_root = book_ctx.get("book_root") or getattr(getattr(app, "config", None), "master_doc", "index")
+
+    def _resolve_rel(item: Any) -> tuple[str, str] | None:
+        if not isinstance(item, dict):
+            return None
+        title = _html.escape(str(item.get("title") or "").strip())
+        if not title:
+            return None
+        if item.get("link"):
+            return (_html.escape(str(item["link"]), quote=True), title)
+        if item.get("docname"):
+            return (_html.escape(builder.get_relative_uri(pagename, str(item["docname"])), quote=True), title)
+        return None
+
+    prev_pair = _resolve_rel(book_ctx.get("prev") or book_ctx.get("book_prev"))
+    next_pair = _resolve_rel(book_ctx.get("next") or book_ctx.get("book_next"))
+
+    links: list[str] = []
+    if prev_pair:
+        links.append(f'<a class="epub-nav-prev" rel="prev" href="{prev_pair[0]}">&#8592; {prev_pair[1]}</a>')
+    if pagename != book_root and book_root in found_docs:
+        root_meta = getattr(env, "metadata", {}).get(book_root, {}) if env else {}
+        toc_lbl = _html.escape(str(root_meta.get("toc_label") or "Contents"))
+        root_href = _html.escape(builder.get_relative_uri(pagename, book_root), quote=True)
+        links.append(f'<a class="epub-nav-contents" href="{root_href}">{toc_lbl}</a>')
+    if next_pair:
+        links.append(f'<a class="epub-nav-next" rel="next" href="{next_pair[0]}">{next_pair[1]} &#8594;</a>')
+
+    if not links:
+        return ""
+    return f'\n<nav class="epub-chapter-nav" aria-label="Chapter Navigation">{" ".join(links)}</nav>\n'
+
+
+def _inject_page_subtitle_html(body_html: str, page_subtitle: str) -> str:
+    """Insert ``<p class="book-page-subtitle">`` directly after the first ``</h1>``."""
+    import html as _html
+
+    sub = (page_subtitle or "").strip()
+    if not sub or 'class="book-page-subtitle"' in body_html:
+        return body_html
+    sub_tag = f'<p class="book-page-subtitle">{_html.escape(sub)}</p>'
+
+    def _norm(s: str) -> str:
+        plain = re.sub(r"<[^>]+>", "", s or "")
+        return re.sub(r"[^a-z0-9\u00c0-\u024f]+", " ", plain.lower()).strip()
+
+    rubric_m = re.search(
+        r"(</h1>\s*)(<p\s+class=[\"']rubric[\"'][^>]*>(.*?)</p>)",
+        body_html,
+        flags=re.DOTALL,
+    )
+    if rubric_m and _norm(_html.unescape(rubric_m.group(3))) == _norm(sub):
+        start, end = rubric_m.span(2)
+        return f"{body_html[:start]}{sub_tag}{body_html[end:]}"
+
+    if "</h1>" in body_html:
+        return body_html.replace("</h1>", f"</h1>\n{sub_tag}", 1)
+    return f"{sub_tag}\n{body_html}"
 
 
 def _enhance_epub_body_html(
@@ -1555,10 +1698,27 @@ def _enhance_epub_body_html(
 
         body_html = sec_pattern.sub(_add_sec_counterpart, body_html)
 
-    # 3. Inject in-page Track & Apparatus navigation bar after chapter rubric or h1
+    # 3. Inject top breadcrumb bar, page subtitle, and in-page Track & Apparatus navigation bar
+    crumbs_html = _build_epub_breadcrumbs_html(app, pagename, book_ctx)
+    if crumbs_html:
+        if "<h1" in body_html:
+            body_html = re.sub(r"(<h1\b)", crumbs_html.replace("\\", "\\\\") + r"\1", body_html, count=1)
+        else:
+            body_html = crumbs_html + body_html
+
+    body_html = _inject_page_subtitle_html(body_html, str(book_ctx.get("page_subtitle") or ""))
+
     tracks_bar = _build_epub_tracks_bar_html(app, pagename, book_ctx)
     if tracks_bar:
-        if '<p class="rubric">' in body_html:
+        if '<p class="book-page-subtitle">' in body_html:
+            body_html = re.sub(
+                r'(<p class="book-page-subtitle">.*?</p>\s*)',
+                r"\1" + tracks_bar.replace("\\", "\\\\"),
+                body_html,
+                count=1,
+                flags=re.DOTALL,
+            )
+        elif '<p class="rubric">' in body_html:
             body_html = re.sub(
                 r'(<p class="rubric">.*?</p>\s*)',
                 r"\1" + tracks_bar.replace("\\", "\\\\"),
@@ -1571,7 +1731,17 @@ def _enhance_epub_body_html(
         else:
             body_html = tracks_bar + body_html
 
-    return body_html
+    # 4. Append sequential Prev / Contents / Next chapter navigation footer
+    chapter_nav = _build_epub_chapter_nav_html(app, pagename, book_ctx)
+    if chapter_nav:
+        stripped_body = body_html.rstrip()
+        if stripped_body.endswith("</section>"):
+            cut = body_html.rfind("</section>")
+            body_html = f"{body_html[:cut]}{chapter_nav}{body_html[cut:]}"
+        else:
+            body_html = body_html + chapter_nav
+
+    return _sanitize_epub_xhtml(body_html)
 
 
 _AUX_TRACK_BASENAMES: set[str] = {
@@ -2145,6 +2315,7 @@ def build_book_outline_tree(env: Any, book_root: str) -> list[dict[str, Any]]:
                 {
                     "docname": child,
                     "title": ctitle,
+                    "subtitle": str(cmeta.get("subtitle") or "").strip(),
                     "canonical_id": str(cmeta.get("canonical_id") or "").strip(),
                     "folio": str(cmeta.get("folio") or "").strip(),
                     "tracks": ctracks,
@@ -2178,13 +2349,15 @@ def _render_outline_nodes_html(
     parts: list[str] = [f'<ul class="{cls}" data-depth="{depth}">']
     for item in tree:
         docname = item["docname"]
-        title = _html.escape(str(item.get("title") or docname))
+        raw_title = str(item.get("title") or docname)
+        raw_sub = str(item.get("subtitle") or "").strip()
+        title = _html.escape(raw_title)
         href = _html.escape(builder.get_relative_uri(fromdocname, docname), quote=True)
         children = item.get("children") or []
         tracks = item.get("tracks") or []
         folio = str(item.get("folio") or "").strip()
         search_txt = _html.escape(
-            f"{item.get('title', '')} {item.get('canonical_id', '')} {folio}".lower(),
+            f"{raw_title} {raw_sub} {item.get('canonical_id', '')} {folio}".lower(),
             quote=True,
         )
 
@@ -2195,15 +2368,17 @@ def _render_outline_nodes_html(
         if has_kids:
             parts.append('<button type="button" class="book-outline-toggle" aria-expanded="true" aria-label="Toggle section">&#9662;</button>')
         else:
-            parts.append('<span class="book-outline-dot" aria-hidden="true">&middot;</span>')
+            parts.append('<span class="book-outline-dot" aria-hidden="true">·</span>')
         parts.append(f'<a class="book-outline-title" href="{href}">{title}</a>')
+        if raw_sub and raw_sub.lower() != raw_title.lower():
+            parts.append(f'<span class="book-outline-subtitle"> — {_html.escape(raw_sub)}</span>')
         if len(tracks) > 1:
             t_links: list[str] = []
             for tr in tracks:
                 tr_href = _html.escape(builder.get_relative_uri(fromdocname, tr["docname"]), quote=True)
                 tr_lbl = _html.escape(str(tr["label"]))
                 t_links.append(f'<a class="excerpt-track-link" href="{tr_href}">{tr_lbl}</a>')
-            parts.append('<span class="excerpt-tracks">' + '<span class="excerpt-track-sep">&middot;</span>'.join(t_links) + "</span>")
+            parts.append('<span class="excerpt-tracks">' + '<span class="excerpt-track-sep">·</span>'.join(t_links) + "</span>")
         parts.append("</div>")
         if has_kids:
             parts.append(_render_outline_nodes_html(builder, fromdocname, children, depth + 1))
@@ -2373,19 +2548,37 @@ def setup_book_page_context(
             context["book_has_outline"] = book_root in outlines_cache
         elif book_root:
             context["book_has_outline"] = bool(build_book_outline_tree(app.env, book_root))
-    if getattr(getattr(app, "builder", None), "name", "") == "epub":
-        context["script_files"] = []
-        if "body" in context and isinstance(context["body"], str):
-            context["body"] = _enhance_epub_body_html(app, pagename, context["body"], book_ctx)
-        return None
-
     crumb_ctx = resolve_page_breadcrumbs(app, app.env, pagename, context)
     context.update(crumb_ctx)
+
+    if getattr(getattr(app, "builder", None), "name", "") == "epub":
+        context["script_files"] = []
+        css_files = context.get("css_files")
+        if isinstance(css_files, list):
+            normalized_css: list[Any] = []
+            for css_item in css_files:
+                item_str = getattr(css_item, "filename", css_item)
+                if isinstance(item_str, str) and item_str.endswith("css/geometor-svg.css"):
+                    repl = item_str.replace("css/geometor-svg.css", "geometor-svg.css")
+                    if repl not in normalized_css:
+                        normalized_css.append(repl)
+                elif css_item not in normalized_css:
+                    normalized_css.append(css_item)
+            context["css_files"] = normalized_css
+        if "body" in context and isinstance(context["body"], str):
+            context["body"] = _enhance_epub_body_html(app, pagename, context["body"], context)
+        return None
 
     from .social_meta import build_social_and_title_context
 
     social_ctx = build_social_and_title_context(app, pagename, context, doctree)
     context.update(social_ctx)
+
+    if book_ctx.get("is_book_page") and isinstance(context.get("body"), str):
+        context["body"] = _inject_page_subtitle_html(
+            context["body"],
+            str(book_ctx.get("page_subtitle") or ""),
+        )
 
     if book_ctx.get("is_book_page") and templatename == "page.html":
         return "book_layout.html"

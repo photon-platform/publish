@@ -387,9 +387,13 @@ class CollectionDirective(SphinxDirective):
                 unique_toc_docnames.append(docname)
                 self.env.photon_publish_collection_docnames.add(docname)
 
+        builder_name = getattr(getattr(self.env.app, 'builder', None), 'name', '')
         toc = toctree()
         toc['glob'] = False
-        toc['hidden'] = True
+        toc['hidden'] = builder_name != 'epub'
+        if builder_name == 'epub':
+            toc['maxdepth'] = 1
+            toc['titlesonly'] = True
         toc['includefiles'] = unique_toc_docnames
         toc['entries'] = [(None, docname) for docname in unique_toc_docnames]
 

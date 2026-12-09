@@ -4,12 +4,12 @@
 {%-   for article in items %}
     <li class="collection-outline-item{% if article.children %} has-children{% endif %}">
       <div class="collection-outline-row">
-        <a class="collection-outline-title" href="{{ pathto(article.docname) }}">{{ article.title }}</a>
+        <a class="collection-outline-title" href="{{ pathto(article.docname) }}">{{ article.title | e }}</a>
 {%-     if article.companion_tracks and article.companion_tracks|length > 1 %}
         <span class="excerpt-tracks">
 {%-       for tr in article.companion_tracks %}
-{%-         if not loop.first %}<span class="excerpt-track-sep">&middot;</span>{% endif %}
-          <a class="excerpt-track-link" href="{{ pathto(tr.docname) }}">{{ tr.label }}</a>
+{%-         if not loop.first %}<span class="excerpt-track-sep">·</span>{% endif %}
+          <a class="excerpt-track-link" href="{{ pathto(tr.docname) }}">{{ tr.label | e }}</a>
 {%-       endfor %}
         </span>
 {%-     endif %}
@@ -21,9 +21,9 @@
 {%-   endfor %}
   </ul>
 {%- endmacro %}
-<section class="collection collection-outline{% if collection.class %} {{ collection.class }}{% endif %}">
+<section class="collection collection-outline{% if collection.class %} {{ collection.class | e }}{% endif %}">
 {%- if collection.title %}
-  <h2>{{ collection.title }}</h2>
+  <h2>{{ collection.title | e }}</h2>
 {%- endif %}
 {{ render_outline_items(collection.tree if collection.tree else collection.articles, 0) }}
 </section>

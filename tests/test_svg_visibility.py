@@ -231,3 +231,107 @@ def test_folio_review_serves_canonical_theme_assets(tmp_path: Path) -> None:
             resp = client.get(asset)
             assert resp.status_code == 200, f"Failed to serve {asset}"
             assert len(resp.data) > 100
+
+
+def test_geometor_svg_css_does_not_clobber_descendant_light_tokens() -> None:
+    """Dark defaults stay on theme ancestors so body.light-mode cascades into SVGs."""
+    css_path = (
+        Path(__file__).resolve().parents[1]
+        / "src"
+        / "photon_platform"
+        / "publish"
+        / "themes"
+        / "foundation"
+        / "static"
+        / "css"
+        / "geometor-svg.css"
+    )
+    css = css_path.read_text(encoding="utf-8")
+    first_block = css.split("{", 1)[0]
+    assert ".geometor-svg" not in first_block
+    assert "svg.euclid-graphic" not in first_block
+    assert ".geometor-stage" not in first_block
+    for tok in ("--geom-primary:", "--geom-text:", "--geom-label:", "--geom-point-fill:"):
+        assert css.count(tok) >= 5
+
+
+def test_prepare_inline_svg_strips_euler_lockouts_preserves_custom_vars(tmp_path: Path) -> None:
+    """Root --geom-label/--geom-point-fill/--geom-muted lockouts are stripped cleanly."""
+    svg_file = tmp_path / "euler_sample.svg"
+    svg_file.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" class="geometor-svg euclid-graphic" '
+        'data-coord-space="pixel" viewBox="0 0 675 555">\n'
+        "  <style>\n"
+        "    .geometor-svg {\n"
+        "      --geom-fg: #1c1917;\n"
+        "      --geom-muted: #57534e;\n"
+        "      --geom-label: #1c1917;\n"
+        "      --geom-point-fill: #1c1917;\n"
+        "      --geom-hyper: #2563eb;\n"
+        "    }\n"
+        "    @media (prefers-color-scheme: dark) {\n"
+        "      .geometor-svg { --geom-label: #e0e0e0; --geom-hyper: #60a5fa; }\n"
+        "    }\n"
+        "    .geom-segment { fill: none; stroke: var(--geom-fg); }\n"
+        "    .custom-hyper { stroke: var(--geom-hyper); }\n"
+        "  </style>\n"
+        '  <path class="geom-segment" d="M 10 10 L 100 100" />\n'
+        '  <path class="custom-hyper" d="M 10 100 L 100 10" />\n'
+        "</svg>\n",
+        encoding="utf-8",
+    )
+
+    out = prepare_inline_svg(svg_file, as_thumbnail=False)
+    assert out is not None
+    assert "--geom-fg:" not in out
+    assert "--geom-muted:" not in out
+    assert "--geom-label:" not in out
+    assert "--geom-point-fill:" not in out
+    assert "--geom-hyper: #2563eb" in out
+    assert "--geom-hyper: #60a5fa" in out
+
+
+def test_epub_css_defines_currentcolor_svg_rules() -> None:
+    """epub.css adapts svg.euclid-graphic across Day/Sepia/Night via currentColor."""
+    epub_css = (
+        Path(__file__).resolve().parents[1]
+        / "src"
+        / "photon_platform"
+        / "publish"
+        / "themes"
+        / "foundation"
+        / "static"
+        / "css"
+        / "epub.css"
+    ).read_text(encoding="utf-8")
+    assert "svg.euclid-graphic" in epub_css
+    assert "--geom-fg: currentColor;" in epub_css
+    assert ".geom-polygon" in epub_css
+    assert "fill: none;" in epub_css
+
+
+def test_prepare_inline_svg_unwraps_cdata_before_scoping(tmp_path: Path) -> None:
+    """CDATA blocks inside SVG <style> must unwrap cleanly so XHTML EPUB XML stays well-formed."""
+    import xml.etree.ElementTree as ET
+
+    svg_file = tmp_path / "cdata_sample.svg"
+    svg_file.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" class="geometor-svg euclid-graphic" '
+        'data-coord-space="pixel" viewBox="0 0 200 200">\n'
+        "  <style><![CDATA[\n"
+        "    :root { --geom-hyper: #2563eb; }\n"
+        "    .geom-segment { fill: none; stroke: var(--geom-hyper); }\n"
+        "  ]]></style>\n"
+        '  <path class="geom-segment" d="M 10 10 L 100 100" />\n'
+        "</svg>\n",
+        encoding="utf-8",
+    )
+
+    out = prepare_inline_svg(svg_file, as_thumbnail=False)
+    assert out is not None
+    assert "<![CDATA[" not in out
+    assert "]]>" not in out
+    assert "svg[data-svg-scope=" in out
+    assert "--geom-hyper: #2563eb" in out
+    ET.fromstring(out)
+
