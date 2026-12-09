@@ -2,6 +2,13 @@ changelog
 =========
 
 
+0.15.1
+======
+*2026-12-08*
+
+- **fixed**: Skip non-core WebP variant and card-thumbnail generation in :class:`~photon_platform.publish.images.processor.ImageProcessor` during EPUB builds, and emit EPUB-core ``<img>`` elements (instead of ``<picture>`` + ``<source type="image/webp">``) in ``visit_picture_node()`` so raster codices (such as Haeckel's *Kunstformen der Natur*) package cleanly without WebP bloat.
+
+
 0.15.0
 ======
 *2026-12-08*

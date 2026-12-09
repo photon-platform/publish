@@ -131,6 +131,20 @@ class ImageProcessor:
                 'original': svg_rel,
                 'is_svg': True,
             }
+
+        is_epub = getattr(getattr(self.app, "builder", None), "name", "") == "epub"
+        if is_epub:
+            dest_dir = self.outdir / rel_dir
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            original_dest_path = dest_dir / abs_source_path.name
+            if not original_dest_path.exists() or original_dest_path.stat().st_mtime < abs_source_path.stat().st_mtime:
+                shutil.copy2(abs_source_path, original_dest_path)
+            orig_rel = (rel_dir / abs_source_path.name).as_posix()
+            return {
+                'main': orig_rel,
+                'thumb': orig_rel,
+                'original': orig_rel,
+            }
         
         for variant, spec in specs.items():
             img_hash = self.get_image_hash(abs_source_path, spec['width'], str(spec))
@@ -200,6 +214,9 @@ class ImageProcessor:
         Returns a dict containing relative URIs and intrinsic pixel dimensions, or `None`
         if `source_path` is not a readable raster image.
         """
+        if getattr(getattr(self.app, "builder", None), "name", "") == "epub":
+            return None
+
         src = Path(source_path).resolve()
         if not src.is_file() or src.suffix.lower() not in _RASTER_EXTS:
             return None

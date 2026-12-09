@@ -330,3 +330,60 @@ def test_build_epub_stages_glossary_bibliography_and_bios(tmp_path: Path) -> Non
         assert "Author of the Elements." in ppl_xml
         ET.fromstring(ppl_xml)
         ET.fromstring(zf.read("backmatter_glossary.xhtml").decode("utf-8"))
+
+
+def test_build_epub_skips_webp_and_emits_core_img(tmp_path: Path) -> None:
+    """EPUB builds omit non-core WebP variants/thumbnails and emit core <img> markup."""
+    import zipfile
+
+    from photon_platform.publish.publish import build_epub
+    from PIL import Image
+
+    proj = tmp_path / "epub_raster_proj"
+    (proj / ".git").mkdir(parents=True)
+    docsrc = proj / "docsrc"
+    ch1 = docsrc / "ch1"
+    ch1.mkdir(parents=True)
+    (docsrc / "conf.py").write_text('project = "Raster Codex"\n', encoding="utf-8")
+    Image.new("RGB", (1200, 900), color=(40, 80, 120)).save(ch1 / "plate.png", format="PNG")
+
+    (docsrc / "index.rst").write_text(
+        ":layout: book\n"
+        ":book_title: Raster Codex\n"
+        ":author: Tester\n\n"
+        "Raster Codex\n"
+        "============\n\n"
+        ".. collection::\n",
+        encoding="utf-8",
+    )
+    (ch1 / "index.rst").write_text(
+        ":layout: book\n"
+        ":order: 1\n\n"
+        "Chapter I\n"
+        "=========\n\n"
+        ".. picture:: plate.png\n"
+        "   :alt: Sample plate\n"
+        "   :caption: Archival raster figure.\n",
+        encoding="utf-8",
+    )
+
+    out_epub = tmp_path / "raster.epub"
+    built = build_epub(book=".", output=str(out_epub), repo=str(proj), quiet=True)
+    assert built == [str(out_epub)]
+    assert out_epub.is_file()
+
+    with zipfile.ZipFile(out_epub) as zf:
+        names = zf.namelist()
+        assert not [n for n in names if n.lower().endswith(".webp")]
+        assert any(n.endswith("plate.png") for n in names)
+
+        ch1_xml = zf.read("ch1/index.xhtml").decode("utf-8")
+        assert "<picture>" not in ch1_xml
+        assert "image/webp" not in ch1_xml
+        assert '<img src="plate.png" alt="Sample plate"' in ch1_xml
+        ET.fromstring(ch1_xml)
+
+        for name in names:
+            if name.endswith((".xhtml", ".html")):
+                ET.fromstring(zf.read(name).decode("utf-8"))
+

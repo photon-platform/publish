@@ -1,6 +1,7 @@
 """Directives for image processing."""
 
 import hashlib
+import html
 import os
 import re
 from pathlib import Path
@@ -636,12 +637,26 @@ def visit_picture_node(self: Any, node: nodes.Element) -> None:
             self.body.append(f'    {svg_content}\n')
         else:
             fallback_src = _resolve_node_uri(self, node.get('fallback_src') or node.get('main_src', ''))
-            alt_text = node.get('alt', '')
+            alt_text = html.escape(str(node.get('alt', '')), quote=True)
             self.body.append(f'    <img src="{fallback_src}" alt="{alt_text}"/>\n')
         if node.children:
             return
         if node.get('caption'):
-            self.body.append(f'<figcaption>{node["caption"]}</figcaption>\n')
+            self.body.append(f'<figcaption>{html.escape(str(node["caption"]))}</figcaption>\n')
+        self.body.append('</figure>\n')
+        raise nodes.SkipNode
+
+    is_epub = getattr(getattr(self, "builder", None), "name", "") == "epub"
+    if is_epub:
+        fallback_src = _resolve_node_uri(
+            self, node.get('fallback_src') or node.get('main_src', '')
+        )
+        alt_text = html.escape(str(node.get('alt', '')), quote=True)
+        self.body.append(f'    <img src="{fallback_src}" alt="{alt_text}" />\n')
+        if node.children:
+            return
+        if node.get('caption'):
+            self.body.append(f'<figcaption>{html.escape(str(node["caption"]))}</figcaption>\n')
         self.body.append('</figure>\n')
         raise nodes.SkipNode
 
