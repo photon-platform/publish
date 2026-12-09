@@ -39,15 +39,15 @@ h1 {
   margin-bottom: 0.5em;
 }
 
-p.rubric {
+p.rubric,
+p.book-page-subtitle {
   font-size: 1.08em;
   font-style: italic;
   font-weight: normal;
   letter-spacing: 0.02em;
   text-align: center !important;
   text-indent: 0 !important;
-  margin-top: -0.2em !important;
-  margin-bottom: 1.1em !important;
+  margin: 0.25em 0 1.1em !important;
   line-height: 1.38;
   opacity: 0.88;
 }
@@ -443,4 +443,208 @@ aside.margin-note-block {
   text-indent: 0 !important;
   margin: 0.6em 0;
   padding-right: 1.5em;
+}
+
+/* -------------------------------------------------------------------------
+   9. Geometric Vector Graphics (Day / Sepia / Night via currentColor)
+   ------------------------------------------------------------------------- */
+svg.euclid-graphic,
+.geometor-svg {
+  color: inherit;
+  font-family: "Fira Sans Condensed", "Fira Sans", sans-serif;
+  background-color: transparent;
+  --geom-fg: currentColor;
+  --geom-bg: transparent;
+  --geom-canvas-bg: transparent;
+  --geom-muted: currentColor;
+  --geom-primary: currentColor;
+  --geom-secondary: currentColor;
+  --geom-text: currentColor;
+  --geom-label: currentColor;
+  --geom-point-fill: currentColor;
+  --geom-point: currentColor;
+  --geom-point-stroke: transparent;
+  --geom-poly-fill: currentColor;
+  --geom-label-halo: transparent;
+  --geom-accent: #b47814;
+  --geom-accent-bg: rgba(180, 120, 40, 0.14);
+  --geom-accent-fill: rgba(180, 120, 40, 0.14);
+  --geom-highlight: #b47814;
+  --geom-assert: #15803d;
+  --geom-assert-bg: rgba(21, 128, 61, 0.12);
+  --geom-coincide: #0e7490;
+  --geom-carrier: currentColor;
+  --geom-stroke-primary: currentColor;
+  --geom-stroke-secondary: currentColor;
+}
+
+svg.euclid-graphic .geom-line,
+svg.euclid-graphic .geom-bold,
+svg.euclid-graphic .geom-circle,
+svg.euclid-graphic .geom-curve,
+svg.euclid-graphic .geom-ellipse,
+svg.euclid-graphic .geom-arc {
+  stroke: var(--geom-fg, currentColor);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+svg.euclid-graphic .geom-dashed,
+svg.euclid-graphic .geom-aux,
+svg.euclid-graphic .geom-dotted {
+  stroke: var(--geom-muted, currentColor);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+svg.euclid-graphic .geom-polygon {
+  fill: none;
+  stroke: none;
+}
+
+svg.euclid-graphic .wedge {
+  fill: var(--geom-accent-bg);
+  stroke: none;
+}
+
+svg.euclid-graphic .geom-overlay {
+  opacity: 0;
+}
+
+svg.euclid-graphic .geom-point {
+  fill: var(--geom-point-fill, currentColor);
+  stroke: var(--geom-point-stroke, transparent);
+}
+
+svg.euclid-graphic .geom-label {
+  fill: var(--geom-label, currentColor);
+}
+
+/* -------------------------------------------------------------------------
+   10. Navigation Chrome & Collections (Breadcrumbs, Prev/Next, Cards)
+   ------------------------------------------------------------------------- */
+nav.epub-breadcrumbs {
+  font-family: "Fira Sans", sans-serif;
+  font-size: 0.8em;
+  line-height: 1.4;
+  opacity: 0.78;
+  margin: 0 0 0.75em 0;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+  text-align: left;
+  text-indent: 0 !important;
+}
+
+nav.epub-breadcrumbs a.epub-crumb {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px dotted rgba(128, 128, 128, 0.45);
+}
+
+nav.epub-breadcrumbs .epub-crumb-sep {
+  opacity: 0.55;
+  padding: 0 0.2em;
+}
+
+nav.epub-chapter-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6em;
+  margin: 2.2em 0 0.8em 0;
+  padding: 0.75em 0;
+  border-top: 1px solid rgba(128, 128, 128, 0.35);
+  border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+  font-size: 0.88em;
+  line-height: 1.4;
+  page-break-inside: avoid;
+  break-inside: avoid;
+  text-indent: 0 !important;
+}
+
+nav.epub-chapter-nav a {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+nav.epub-chapter-nav a.epub-nav-contents {
+  font-weight: normal;
+  opacity: 0.8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.86em;
+}
+
+section.collection {
+  margin: 1.2em 0;
+}
+
+article.card {
+  margin: 0.9em 0;
+  padding: 0.75em 0.95em;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-left: 3px solid rgba(180, 120, 40, 0.75);
+  border-radius: 4px;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+article.card .card-inner {
+  display: block;
+}
+
+article.card h2.card-title,
+article.card .card-title {
+  font-size: 1.08em;
+  text-align: left !important;
+  margin: 0 0 0.35em 0 !important;
+}
+
+article.card h2.card-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+article.card .card-body p,
+article.card .collection-directory-excerpt p {
+  text-indent: 0 !important;
+  margin: 0.25em 0;
+  font-size: 0.94em;
+  text-align: left;
+}
+
+article.card .card-media {
+  margin: 0.5em 0 0.35em 0;
+  text-align: center;
+}
+
+article.card .card-media img,
+article.card .card-media svg {
+  max-width: 100%;
+  max-height: 12em;
+  width: auto;
+  height: auto;
+}
+
+nav.excerpt-tracks {
+  margin-top: 0.45em;
+  font-size: 0.82em;
+  opacity: 0.82;
+}
+
+nav.excerpt-tracks a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.book-outline {
+  margin: 1em 0;
+}
+
+.book-outline p {
+  text-indent: 0 !important;
 }

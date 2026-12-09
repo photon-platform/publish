@@ -30,7 +30,7 @@
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
       "kicker": "PHOTON • publish",
-      "description": "added: Build-time WebP card (480px max width, q=82) and hero (960px max width, q=85) thumbnail pipeline in ImageProcessor (docs/_thumbs/.webp backed by photon_cache), thumbnail URLs and dimensions in docs/cards.json, explicit width/height…",
+      "description": "added: First-class :subtitle: field metadata across HTML (<p class=\"book-page-subtitle\">), Book Outline trees, and EPUB 3 templates without parent-to-child leaks.",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
@@ -396,6 +396,26 @@
         ],
         "categories": [
           "release"
+        ]
+      }
+    },
+    "log/26.342-193000/index": {
+      "id": "log/26.342-193000/index",
+      "docname": "log/26.342-193000/index",
+      "type": "log",
+      "title": "First-Class :subtitle: Metadata, Static EPUB 3 Back Matter & Symlink/CDATA Fixes (v0.15.0)",
+      "url": "https://photon-platform.github.io/publish/log/26.342-193000/",
+      "kicker": "PHOTON • publish",
+      "description": "added: First-class :subtitle: field metadata across HTML (<p class=\"book-page-subtitle\">), Book Outline trees, and EPUB 3 templates without parent-to-child leaks.",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "First-Class :subtitle: Metadata, Static EPUB 3 Back Matter & Symlink/CDATA Fixes (v0.15.0)",
+      "facets": {
+        "author": "phi",
+        "date": "26.342-193000",
+        "tags": [
+          "release",
+          "v0.15.0"
         ]
       }
     },
