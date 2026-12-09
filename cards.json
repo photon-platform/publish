@@ -30,7 +30,7 @@
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
       "kicker": "PHOTON • publish",
-      "description": "added: First-class :subtitle: field metadata across HTML (<p class=\"book-page-subtitle\">), Book Outline trees, and EPUB 3 templates without parent-to-child leaks.",
+      "description": "fixed: Skip non-core WebP variant and card-thumbnail generation in ImageProcessor during EPUB builds, and emit EPUB-core <img> elements (instead of <picture> + <source type=\"image/webp\">) in visit_picture_node() so raster codices (such as…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
