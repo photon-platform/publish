@@ -635,6 +635,30 @@
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "photon_platform.publish.directives"
     },
+    "modules/api/photon_platform/publish/epub_cover/index": {
+      "id": "modules/api/photon_platform/publish/epub_cover/index",
+      "docname": "modules/api/photon_platform/publish/epub_cover/index",
+      "type": "article",
+      "title": "photon_platform.publish.epub_cover",
+      "url": "https://photon-platform.github.io/publish/modules/api/photon_platform/publish/epub_cover/",
+      "kicker": "PHOTON • publish",
+      "description": "Deterministic GEOMETOR Press EPUB 3 cover generator (1600×2560 RGB JPEG).",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "photon_platform.publish.epub_cover"
+    },
+    "modules/api/photon_platform/publish/epub_postprocess/index": {
+      "id": "modules/api/photon_platform/publish/epub_postprocess/index",
+      "docname": "modules/api/photon_platform/publish/epub_postprocess/index",
+      "type": "article",
+      "title": "photon_platform.publish.epub_postprocess",
+      "url": "https://photon-platform.github.io/publish/modules/api/photon_platform/publish/epub_postprocess/",
+      "kicker": "PHOTON • publish",
+      "description": "Post-processing and EPUB 3 validation for strict reader compatibility (Google Play Books, EPUBCheck).",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "photon_platform.publish.epub_postprocess"
+    },
     "modules/api/photon_platform/publish/folio_assemble/index": {
       "id": "modules/api/photon_platform/publish/folio_assemble/index",
       "docname": "modules/api/photon_platform/publish/folio_assemble/index",
@@ -779,6 +803,18 @@
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "photon_platform.publish.images.processor"
     },
+    "modules/api/photon_platform/publish/math_svg/index": {
+      "id": "modules/api/photon_platform/publish/math_svg/index",
+      "docname": "modules/api/photon_platform/publish/math_svg/index",
+      "type": "article",
+      "title": "photon_platform.publish.math_svg",
+      "url": "https://photon-platform.github.io/publish/modules/api/photon_platform/publish/math_svg/",
+      "kicker": "PHOTON • publish",
+      "description": "Offline LaTeX math prerendering into self-contained EPUB 3 SVG 1.1.",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "photon_platform.publish.math_svg"
+    },
     "modules/api/photon_platform/publish/mcp_server/index": {
       "id": "modules/api/photon_platform/publish/mcp_server/index",
       "docname": "modules/api/photon_platform/publish/mcp_server/index",
@@ -862,6 +898,18 @@
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "photon_platform.publish.social_meta"
+    },
+    "modules/api/photon_platform/publish/svg_compare/index": {
+      "id": "modules/api/photon_platform/publish/svg_compare/index",
+      "docname": "modules/api/photon_platform/publish/svg_compare/index",
+      "type": "article",
+      "title": "photon_platform.publish.svg_compare",
+      "url": "https://photon-platform.github.io/publish/modules/api/photon_platform/publish/svg_compare/",
+      "kicker": "PHOTON • publish",
+      "description": "Canonical SVG-to-scan comparison and visual diff engine for GEOMETOR folios.",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "photon_platform.publish.svg_compare"
     },
     "modules/index": {
       "id": "modules/index",
@@ -1026,7 +1074,14 @@
       "description": "This page demonstrates the various admonition styles.",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
-      "image_alt": "Admonitions"
+      "image": "https://photon-platform.github.io/publish/usage/figures/wide_300w_9e97fe04.webp",
+      "image_thumb": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_thumb_bed8584d85.webp",
+      "image_thumb_width": 300,
+      "image_thumb_height": 167,
+      "image_hero": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_hero_7a4349e3ac.webp",
+      "image_hero_width": 300,
+      "image_hero_height": 167,
+      "image_alt": "A wide example image"
     },
     "usage/colors": {
       "id": "usage/colors",
@@ -1038,7 +1093,14 @@
       "description": "This page demonstrates the color palette variables.",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
-      "image_alt": "Color Swatches"
+      "image": "https://photon-platform.github.io/publish/usage/figures/wide_300w_9e97fe04.webp",
+      "image_thumb": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_thumb_bed8584d85.webp",
+      "image_thumb_width": 300,
+      "image_thumb_height": 167,
+      "image_hero": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_hero_7a4349e3ac.webp",
+      "image_hero_width": 300,
+      "image_hero_height": 167,
+      "image_alt": "A wide example image"
     },
     "usage/components/collections": {
       "id": "usage/components/collections",
@@ -1101,7 +1163,14 @@
       "description": "Complete reference for every custom reStructuredText directive in photon-platform/publish—covering geometric proofs, right-margin marginalia, interactive SVG pictures, collections, cards, and scholarly apparatus.",
       "description_source": "meta",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
-      "image_alt": "Directives Reference",
+      "image": "https://photon-platform.github.io/publish/usage/figures/wide_300w_9e97fe04.webp",
+      "image_thumb": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_thumb_bed8584d85.webp",
+      "image_thumb_width": 300,
+      "image_thumb_height": 167,
+      "image_hero": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_hero_7a4349e3ac.webp",
+      "image_hero_width": 300,
+      "image_hero_height": 167,
+      "image_alt": "A wide example image",
       "facets": {
         "tags": [
           "directives",
@@ -1219,7 +1288,14 @@
       "description": "This page demonstrates the various fonts used in the theme.",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
-      "image_alt": "Fonts"
+      "image": "https://photon-platform.github.io/publish/usage/figures/wide_300w_9e97fe04.webp",
+      "image_thumb": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_thumb_bed8584d85.webp",
+      "image_thumb_width": 300,
+      "image_thumb_height": 167,
+      "image_hero": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_hero_7a4349e3ac.webp",
+      "image_hero_width": 300,
+      "image_hero_height": 167,
+      "image_alt": "A wide example image"
     },
     "usage/index": {
       "id": "usage/index",
@@ -1255,7 +1331,14 @@
       "description": "Live interactive demonstration and architecture guide for the unified Right Margin Rail—floating canonical loci, Euclid justifications, and printed marginalia across QHD, laptop, and mobile screens.",
       "description_source": "meta",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
-      "image_alt": "Right Margin Rail (Loci, Justifications & Marginalia)",
+      "image": "https://photon-platform.github.io/publish/usage/figures/wide_300w_9e97fe04.webp",
+      "image_thumb": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_thumb_bed8584d85.webp",
+      "image_thumb_width": 300,
+      "image_thumb_height": 167,
+      "image_hero": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_hero_7a4349e3ac.webp",
+      "image_hero_width": 300,
+      "image_hero_height": 167,
+      "image_alt": "A wide example image",
       "facets": {
         "tags": [
           "marginalia",
@@ -1317,7 +1400,14 @@
       "description": "Complete reference for all 11 semantic inline roles in photon-platform/publish (:g:, :eq:, :coincide:, :fn:, :locus:, :margin:, :just:, :line:, :person:, :cite:, :term:) plus automatic locus promotion.",
       "description_source": "meta",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
-      "image_alt": "Inline Roles Reference",
+      "image": "https://photon-platform.github.io/publish/usage/figures/wide_300w_9e97fe04.webp",
+      "image_thumb": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_thumb_bed8584d85.webp",
+      "image_thumb_width": 300,
+      "image_thumb_height": 167,
+      "image_hero": "https://photon-platform.github.io/publish/_thumbs/wide_300w_9e97fe04_hero_7a4349e3ac.webp",
+      "image_hero_width": 300,
+      "image_hero_height": 167,
+      "image_alt": "A wide example image",
       "facets": {
         "tags": [
           "roles",

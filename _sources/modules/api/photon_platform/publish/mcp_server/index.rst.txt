@@ -62,7 +62,7 @@ Module Contents
 
 .. py:function:: publish_epub(repo: str, book: str | None = None, output: str | None = None) -> dict[str, Any]
 
-   Build EPUB 3 edition(s) for ``repo``.
+   Build and validate EPUB 3 edition(s) for ``repo``.
 
 
 .. py:function:: publish_folio_links(repo: str, optimize_scans: bool = False, grayscale: bool = False) -> dict[str, Any]

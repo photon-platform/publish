@@ -31,7 +31,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..700&family=Fira+Sans+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600;1,700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=ea5fcf70" />
-  <link rel="stylesheet" type="text/css" href="../../../../../_static/css/styles.css?v=5ad1dc3a" />
+  <link rel="stylesheet" type="text/css" href="../../../../../_static/css/styles.css?v=89b465f5" />
   <link rel="stylesheet" type="text/css" href="../../../../../_static/graphviz.css?v=4ae1632d" />
   <link rel="stylesheet" type="text/css" href="../../../../../_static/css/geometor-svg.css?v=59938cd4" />
   <link rel="stylesheet" href="../../../../../_static/css/print.css" type="text/css" media="print" />
@@ -119,32 +119,38 @@
         <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.app.serve" title="photon_platform.publish.app.serve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">serve</span></code></a>(repo, host, port, build_first, no_browser)</p></td>
         <td><p>Serves docs/ on the first open port &gt;= 8000 and launches Chrome.</p></td>
         </tr>
-        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.app.epub" title="photon_platform.publish.app.epub"><code class="xref py py-obj docutils literal notranslate"><span class="pre">epub</span></code></a>(repo, book, output)</p></td>
-        <td><p>Builds an EPUB 3 edition for the book subtree in docsrc/.</p></td>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.app.epub" title="photon_platform.publish.app.epub"><code class="xref py py-obj docutils literal notranslate"><span class="pre">epub</span></code></a>(repo, book, output, strict, no_epubcheck, as_json)</p></td>
+        <td><p>Builds and validates an EPUB 3 edition for the book subtree in docsrc/.</p></td>
         </tr>
-        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.app.mcp" title="photon_platform.publish.app.mcp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mcp</span></code></a>()</p></td>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.app.epub_check_cmd" title="photon_platform.publish.app.epub_check_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">epub_check_cmd</span></code></a>(paths, no_epubcheck, as_json)</p></td>
+        <td><p>Validates one or more EPUB 3 files or directories against Play Books &amp; EPUBCheck rules.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.app.mcp" title="photon_platform.publish.app.mcp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mcp</span></code></a>()</p></td>
         <td><p>Launches the Model Context Protocol (MCP) JSON-RPC stdio server for publish.</p></td>
         </tr>
-        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.app.folio" title="photon_platform.publish.app.folio"><code class="xref py py-obj docutils literal notranslate"><span class="pre">folio</span></code></a>(host, port, root, title, edition, debug)</p></td>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.app.folio" title="photon_platform.publish.app.folio"><code class="xref py py-obj docutils literal notranslate"><span class="pre">folio</span></code></a>(host, port, root, title, edition, debug)</p></td>
         <td><p>Launches the interactive Folio Review &amp; Vetting web application for resources/.</p></td>
         </tr>
-        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.app.folio_links_cmd" title="photon_platform.publish.app.folio_links_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">folio_links_cmd</span></code></a>(repo, optimize_scans, grayscale, as_json)</p></td>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.app.folio_links_cmd" title="photon_platform.publish.app.folio_links_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">folio_links_cmd</span></code></a>(repo, optimize_scans, grayscale, as_json)</p></td>
         <td><p>Audits primary-source .. folio:: and :folio: links (and optionally optimizes scans).</p></td>
         </tr>
-        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.app.social_banner_cmd" title="photon_platform.publish.app.social_banner_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">social_banner_cmd</span></code></a>(repo, force, as_json)</p></td>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.app.social_banner_cmd" title="photon_platform.publish.app.social_banner_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">social_banner_cmd</span></code></a>(repo, force, as_json)</p></td>
         <td><p>Generates dedicated 1200x630 sharing-only PNG banners in docsrc/_static/social/.</p></td>
         </tr>
-        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.app.folio_ingest_cmd" title="photon_platform.publish.app.folio_ingest_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">folio_ingest_cmd</span></code></a>(repo, pdf, edition, dpi, ...)</p></td>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.app.folio_ingest_cmd" title="photon_platform.publish.app.folio_ingest_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">folio_ingest_cmd</span></code></a>(repo, pdf, edition, dpi, ...)</p></td>
         <td><p>Renders 300-DPI &lt;NNNN&gt;.png folios, extracts embedded text &amp; graphics, and updates folio_map.json.</p></td>
         </tr>
-        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.app.audit_book_cmd" title="photon_platform.publish.app.audit_book_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">audit_book_cmd</span></code></a>(repo, strict, as_json)</p></td>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.app.audit_book_cmd" title="photon_platform.publish.app.audit_book_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">audit_book_cmd</span></code></a>(repo, strict, as_json)</p></td>
         <td><p>Audits Book Codex hierarchy, English-first tracks, collections, purity, and folio traceability.</p></td>
         </tr>
-        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.app.audit_content_cmd" title="photon_platform.publish.app.audit_content_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">audit_content_cmd</span></code></a>(repo, strict, as_json)</p></td>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.app.audit_content_cmd" title="photon_platform.publish.app.audit_content_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">audit_content_cmd</span></code></a>(repo, strict, as_json)</p></td>
         <td><p>Audits rendered HTML for table containment, collection redundancy, and internal process leakage.</p></td>
         </tr>
-        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.app.assemble_cmd" title="photon_platform.publish.app.assemble_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">assemble_cmd</span></code></a>(repo, edition, check, notes_only, as_json)</p></td>
+        <tr class="row-odd"><td><p><a class="reference internal" href="#photon_platform.publish.app.assemble_cmd" title="photon_platform.publish.app.assemble_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">assemble_cmd</span></code></a>(repo, edition, check, notes_only, as_json)</p></td>
         <td><p>Audits and compiles vetted per-folio transcriptions into Book Codex sources.</p></td>
+        </tr>
+        <tr class="row-even"><td><p><a class="reference internal" href="#photon_platform.publish.app.folio_compare_cmd" title="photon_platform.publish.app.folio_compare_cmd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">folio_compare_cmd</span></code></a>(repo, edition, folio, graphic, ...)</p></td>
+        <td><p>Compare calibrated .euclid-graphic SVGs against archival scan crops (<cite>&lt;NNNN&gt;.g&lt;k&gt;.png</cite>).</p></td>
         </tr>
         </tbody>
         </table>
@@ -183,8 +189,14 @@
 
         <dl class="py function">
         <dt class="sig sig-object py" id="photon_platform.publish.app.epub">
-        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.app.</span></span><span class="sig-name descname"><span class="pre">epub</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">book</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#photon_platform.publish.app.epub" title="Link to this definition">¶</a></dt>
-        <dd><p>Builds an EPUB 3 edition for the book subtree in docsrc/.</p>
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.app.</span></span><span class="sig-name descname"><span class="pre">epub</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">book</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">strict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">no_epubcheck</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">as_json</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#photon_platform.publish.app.epub" title="Link to this definition">¶</a></dt>
+        <dd><p>Builds and validates an EPUB 3 edition for the book subtree in docsrc/.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.app.epub_check_cmd">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.app.</span></span><span class="sig-name descname"><span class="pre">epub_check_cmd</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">paths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">no_epubcheck</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">as_json</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#photon_platform.publish.app.epub_check_cmd" title="Link to this definition">¶</a></dt>
+        <dd><p>Validates one or more EPUB 3 files or directories against Play Books &amp; EPUBCheck rules.</p>
         </dd></dl>
 
         <dl class="py function">
@@ -233,6 +245,12 @@
         <dt class="sig sig-object py" id="photon_platform.publish.app.assemble_cmd">
         <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.app.</span></span><span class="sig-name descname"><span class="pre">assemble_cmd</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">edition</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">check</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notes_only</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">as_json</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#photon_platform.publish.app.assemble_cmd" title="Link to this definition">¶</a></dt>
         <dd><p>Audits and compiles vetted per-folio transcriptions into Book Codex sources.</p>
+        </dd></dl>
+
+        <dl class="py function">
+        <dt class="sig sig-object py" id="photon_platform.publish.app.folio_compare_cmd">
+        <span class="sig-prename descclassname"><span class="pre">photon_platform.publish.app.</span></span><span class="sig-name descname"><span class="pre">folio_compare_cmd</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">edition</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">folio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">graphic</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">out_dir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tolerance</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">no_images</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">as_json</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#photon_platform.publish.app.folio_compare_cmd" title="Link to this definition">¶</a></dt>
+        <dd><p>Compare calibrated .euclid-graphic SVGs against archival scan crops (<cite>&lt;NNNN&gt;.g&lt;k&gt;.png</cite>).</p>
         </dd></dl>
 
         </section>
@@ -383,7 +401,7 @@
   <script src="../../../../../_static/js/geometor-stage.js?v=7baf8423"></script>
   <script src="../../../../../_static/js/geometor_interactive.js?v=171809dd"></script>
   <script src="../../../../../_static/js/margin_notes.js?v=b3cd3304"></script>
-  <script src="../../../../../_static/js/book_outline.js?v=aca1ae7c"></script>
+  <script src="../../../../../_static/js/book_outline.js?v=d1e92592"></script>
   <script src="../../../../../_static/js/search_highlight.js"></script>
 
 </body>

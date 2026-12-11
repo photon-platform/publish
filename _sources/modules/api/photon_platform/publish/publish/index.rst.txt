@@ -89,7 +89,7 @@ Module Contents
    Discover book subtrees (marked with :layout: book or :book_title:) inside docsrc.
 
 
-.. py:function:: build_epub(book: str | None = None, output: str | None = None, repo: str | None = None, quiet: bool = False) -> list[str]
+.. py:function:: build_epub(book: str | None = None, output: str | None = None, repo: str | None = None, quiet: bool = False, strict: bool = False, use_epubcheck: bool = True) -> list[str]
 
    Build an EPUB 3 edition for a book subtree in docsrc.
 

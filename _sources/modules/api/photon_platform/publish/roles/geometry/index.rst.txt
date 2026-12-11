@@ -95,6 +95,8 @@ Module Contents
    - ``ABC <0255.g1:< A B C >>`` -> ``("ABC", "0255.g1:< A B C >")``
    - ``A <0309.g1:< K A G )>`` -> ``("A", "0309.g1:< K A G )")``
    - ``0255.g1:/ A B /`` -> ``("AB", "0255.g1:/ A B /")``
+   - ``Δ_t`` -> ``("Δ_t", "Δ_t")``
+   - ``BAD'C'`` -> ``("BAD'C'", "BAD'C'")``
 
 
 .. py:class:: geom_ref_node(rawsource: str = '', text: str = '', *children, **attributes: Any)

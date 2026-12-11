@@ -42,6 +42,7 @@ Functions
    photon_platform.publish.bibliography.format_bibtex
    photon_platform.publish.bibliography.format_all_citations
    photon_platform.publish.bibliography.render_citation_formats_html
+   photon_platform.publish.bibliography.render_static_citation_formats_html
    photon_platform.publish.bibliography.record_doc_apparatus_occurrences
    photon_platform.publish.bibliography.purge_doc_apparatus_occurrences
    photon_platform.publish.bibliography.merge_doc_apparatus_occurrences
@@ -80,6 +81,11 @@ Module Contents
 .. py:function:: render_citation_formats_html(card: photon_platform.publish.cards.Card, *, title: str = 'Cite This Work', extra_class: str = '') -> str
 
    Render interactive Chicago / MLA / APA / BibTeX tabs for a detail record.
+
+
+.. py:function:: render_static_citation_formats_html(card: photon_platform.publish.cards.Card, *, title: str = 'Cite This Work', extra_class: str = '') -> str
+
+   Render script-free Chicago + BibTeX citation box safe for strict EPUB 3 XHTML.
 
 
 .. py:data:: TRACK_SUFFIX_RE
