@@ -292,7 +292,7 @@ def test_prepare_inline_svg_strips_euler_lockouts_preserves_custom_vars(tmp_path
 
 
 def test_epub_css_defines_currentcolor_svg_rules() -> None:
-    """epub.css adapts svg.euclid-graphic across Day/Sepia/Night via currentColor."""
+    """epub.css avoids --geom-* variables so reader sanitizers cannot blank SVG strokes."""
     epub_css = (
         Path(__file__).resolve().parents[1]
         / "src"
@@ -305,9 +305,11 @@ def test_epub_css_defines_currentcolor_svg_rules() -> None:
         / "epub.css"
     ).read_text(encoding="utf-8")
     assert "svg.euclid-graphic" in epub_css
-    assert "--geom-fg: currentColor;" in epub_css
-    assert ".geom-polygon" in epub_css
-    assert "fill: none;" in epub_css
+    assert "color: inherit;" in epub_css
+    assert ".geom-overlay" in epub_css
+    assert "display: none;" in epub_css
+    assert "--geom-" not in epub_css
+    assert "var(" not in epub_css
 
 
 def test_prepare_inline_svg_unwraps_cdata_before_scoping(tmp_path: Path) -> None:

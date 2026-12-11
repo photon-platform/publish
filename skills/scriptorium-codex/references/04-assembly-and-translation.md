@@ -111,6 +111,8 @@ Run all three offline checks via CLI (`--repo <abs_path>`) or `publish` MCP:
 publish folio-links --repo /home/phi/PROJECTS/<org>/<repo> --json
 publish audit-book --repo /home/phi/PROJECTS/<org>/<repo> --strict --json
 publish build --repo /home/phi/PROJECTS/<org>/<repo> --jobs 4 --json
+publish epub --repo /home/phi/PROJECTS/<org>/<repo> --strict --json
+publish epub-check /home/phi/PROJECTS/<org>/<repo>/docs --json
 ```
 
-Confirm 100% resolved folio badges/directives, zero `audit-book --strict` defects, zero Sphinx errors, MathJax v4 click-to-zoom (`mathjax4_config` inherited from `global_conf`), English-first reading tabs, and populated record-based `people/`, `sources/`, `bibliography/` (strictly in-text references with English-default `.. backlinks::`), and `glossary` indices.
+Confirm 100% resolved folio badges/directives, zero `audit-book --strict` defects, zero Sphinx errors, zero strict EPUB 3 / Play Books conformance errors (`publish epub-check`, plus W3C `epubcheck` when installed), MathJax v4 click-to-zoom (`mathjax4_config` inherited from `global_conf`), English-first reading tabs, and populated record-based `people/`, `sources/`, `bibliography/` (strictly in-text references with English-default `.. backlinks::`), and `glossary` indices.

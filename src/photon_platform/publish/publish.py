@@ -2,6 +2,7 @@
 """
 from __future__ import annotations
 
+import ast
 import contextlib
 import functools
 import http.server
@@ -14,6 +15,7 @@ import socketserver
 import subprocess
 import sys
 import time
+import uuid
 import webbrowser
 from collections.abc import Iterator
 from pathlib import Path
@@ -496,6 +498,16 @@ def serve(
         httpd.server_close()
 
 
+_NON_BOOK_DISCOVERY_DIRS: frozenset[str] = frozenset({
+    "about",
+    "usage",
+    "log",
+    "modules",
+    "demos",
+    "todos",
+})
+
+
 def discover_books(docsrc_dir: str) -> list[dict[str, str]]:
     """Discover book subtrees (marked with :layout: book or :book_title:) inside docsrc."""
     from .directives.collection import peek_metadata
@@ -505,9 +517,11 @@ def discover_books(docsrc_dir: str) -> list[dict[str, str]]:
         return books
 
     for entry in sorted(os.listdir(docsrc_dir)):
+        if entry.startswith((".", "_")) or entry in _NON_BOOK_DISCOVERY_DIRS:
+            continue
         sub_path = os.path.join(docsrc_dir, entry)
         idx_rst = os.path.join(sub_path, "index.rst")
-        if os.path.isdir(sub_path) and not entry.startswith((".", "_")) and os.path.isfile(idx_rst):
+        if os.path.isdir(sub_path) and os.path.isfile(idx_rst):
             meta = peek_metadata(idx_rst)
             if meta.get("layout") == "book" or "book_title" in meta:
                 books.append({"slug": entry, "srcdir": sub_path, "index_rst": idx_rst, **meta})
@@ -777,13 +791,105 @@ def _hardlink_or_copy_tree(
                     shutil.copy2(item, target)
 
 
+def _collect_book_apparatus_slugs(book_srcdir: Path) -> tuple[set[str], set[str]]:
+    """Collect normalized ``:person:`` and ``:cite:`` slugs referenced anywhere in ``book_srcdir``."""
+    person_slugs: set[str] = set()
+    cite_slugs: set[str] = set()
+    if not book_srcdir.is_dir():
+        return person_slugs, cite_slugs
+    for rst_file in book_srcdir.rglob("*.rst"):
+        if ".epub_build" in rst_file.parts:
+            continue
+        txt = rst_file.read_text(encoding="utf-8", errors="ignore")
+        for role_name, bucket in (("person", person_slugs), ("cite", cite_slugs)):
+            for m in re.finditer(rf":{role_name}:`([^`\n]+)`", txt):
+                inner = m.group(1).strip()
+                tm = re.search(r"<([^>]+)>\s*$", inner)
+                raw = tm.group(1) if tm else inner
+                slug = re.sub(r"[^a-z0-9]+", "-", raw.lower()).strip("-")
+                if slug:
+                    bucket.add(slug)
+    return person_slugs, cite_slugs
+
+
+def _stage_epub_entity_dir(
+    src_dir: Path | None,
+    dst_dir: Path,
+    *,
+    role_prefix: str,
+    title: str,
+    rubric: str,
+    anchor: str,
+    referenced_slugs: set[str],
+    book_scoped: bool,
+) -> bool:
+    """Stage per-entity ``people/`` or ``bibliography/`` RST records into EPUB with a real toctree."""
+    if src_dir is None or not src_dir.is_dir():
+        return False
+    all_records = [p for p in sorted(src_dir.glob("*.rst")) if p.name != "index.rst"]
+    if not all_records:
+        return False
+
+    selected: list[Path] = []
+    if book_scoped or not referenced_slugs:
+        selected = all_records
+    else:
+        for p in all_records:
+            meta, _, anc, _ = _extract_static_apparatus_record(p)
+            stem_slug = re.sub(r"[^a-z0-9]+", "-", p.stem.lower()).strip("-")
+            cit_key = re.sub(r"[^a-z0-9]+", "-", str(meta.get("citation_key") or "").lower()).strip("-")
+            anc_slug = re.sub(
+                r"[^a-z0-9]+",
+                "-",
+                anc.removeprefix(f"{role_prefix}-").lower(),
+            ).strip("-")
+            keys = {k for k in (stem_slug, cit_key, anc_slug) if k}
+            if any(
+                r in keys or any(r.startswith(f"{k}-") for k in keys)
+                for r in referenced_slugs
+            ):
+                selected.append(p)
+        if not selected:
+            selected = all_records
+
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    stems: list[str] = []
+    for p in selected:
+        raw_txt = p.read_text(encoding="utf-8", errors="ignore")
+        cleaned_lines = [
+            ln
+            for ln in raw_txt.splitlines()
+            if not re.match(r"^\s*\*See also .*:doc:", ln)
+        ]
+        (dst_dir / p.name).write_text("\n".join(cleaned_lines).rstrip() + "\n", encoding="utf-8")
+        stems.append(p.stem)
+
+    toc_entries = "\n".join(f"   {stem}" for stem in stems)
+    underline = "=" * max(len(title), 4)
+    index_rst = (
+        ":layout: book\n"
+        ":type: apparatus\n"
+        f":title: {title}\n"
+        f":breadcrumb_title: {title}\n\n"
+        f".. _{anchor}:\n\n"
+        f"{title}\n"
+        f"{underline}\n\n"
+        f".. rubric:: {rubric}\n\n"
+        ".. toctree::\n"
+        "   :maxdepth: 1\n\n"
+        f"{toc_entries}\n"
+    )
+    (dst_dir / "index.rst").write_text(index_rst, encoding="utf-8")
+    return True
+
+
 def _stage_epub_backmatter(
     docsrc_dir: Path,
     book_srcdir: Path,
     epub_src_dir: Path,
     book_slug: str,
 ) -> list[str]:
-    """Stage ``epub_src_dir`` with hardlinked tree and inject static Back Matter (Glossary, Bib, Bios)."""
+    """Stage ``epub_src_dir`` with hardlinked tree and static Back Matter (Glossary, Bib, Bios)."""
     _hardlink_or_copy_tree(
         book_srcdir,
         epub_src_dir,
@@ -806,6 +912,7 @@ def _stage_epub_backmatter(
     idx_text = idx_path.read_text(encoding="utf-8", errors="ignore") if idx_path.is_file() else ""
     existing_toc_refs = {line.strip() for line in idx_text.splitlines()}
     backmatter_entries: list[str] = []
+    ref_persons, ref_cites = _collect_book_apparatus_slugs(book_srcdir)
 
     # 1. Glossary & Index
     glossary_src = next(
@@ -830,7 +937,7 @@ def _stage_epub_backmatter(
                 (epub_src_dir / "backmatter_glossary.rst").write_text(cleaned_glossary, encoding="utf-8")
                 backmatter_entries.append("backmatter_glossary")
 
-    # 2. Bibliography
+    # 2. Bibliography (prefer book-bound per-entity directory so :cite: links stay inside EPUB)
     bib_dir = next(
         (c for c in (book_srcdir / "bibliography", docsrc_dir / "bibliography") if c.is_dir()),
         None,
@@ -839,12 +946,26 @@ def _stage_epub_backmatter(
         (c for c in (book_srcdir / "bibliography.rst", docsrc_dir / "bibliography.rst") if c.is_file()),
         None,
     )
-    bib_rst = _compile_static_bib_rst(bib_dir, bib_file)
-    if bib_rst and "backmatter_bibliography" not in existing_toc_refs:
-        (epub_src_dir / "backmatter_bibliography.rst").write_text(bib_rst, encoding="utf-8")
-        backmatter_entries.append("backmatter_bibliography")
+    bib_staged = _stage_epub_entity_dir(
+        bib_dir,
+        epub_src_dir / "bibliography",
+        role_prefix="cite",
+        title="Bibliography",
+        rubric="Primary Sources, Critical Editions & Authorities Cited",
+        anchor="backmatter-bibliography",
+        referenced_slugs=ref_cites,
+        book_scoped=(bib_dir is not None and bib_dir.parent == book_srcdir),
+    )
+    if bib_staged:
+        if "bibliography/index" not in existing_toc_refs and "bibliography" not in existing_toc_refs:
+            backmatter_entries.append("bibliography/index")
+    else:
+        bib_rst = _compile_static_bib_rst(None, bib_file)
+        if bib_rst and "backmatter_bibliography" not in existing_toc_refs:
+            (epub_src_dir / "backmatter_bibliography.rst").write_text(bib_rst, encoding="utf-8")
+            backmatter_entries.append("backmatter_bibliography")
 
-    # 3. Biographical Register
+    # 3. Biographical Register (prefer book-bound per-entity directory so :person: links stay inside EPUB)
     ppl_dir = next(
         (c for c in (book_srcdir / "people", docsrc_dir / "people") if c.is_dir()),
         None,
@@ -853,10 +974,24 @@ def _stage_epub_backmatter(
         (c for c in (book_srcdir / "persons.rst", docsrc_dir / "persons.rst") if c.is_file()),
         None,
     )
-    ppl_rst = _compile_static_people_rst(ppl_dir, ppl_file)
-    if ppl_rst and "backmatter_people" not in existing_toc_refs:
-        (epub_src_dir / "backmatter_people.rst").write_text(ppl_rst, encoding="utf-8")
-        backmatter_entries.append("backmatter_people")
+    ppl_staged = _stage_epub_entity_dir(
+        ppl_dir,
+        epub_src_dir / "people",
+        role_prefix="person",
+        title="Biographical Register",
+        rubric="Geometers, Astronomers, Translators & Editors",
+        anchor="backmatter-people",
+        referenced_slugs=ref_persons,
+        book_scoped=(ppl_dir is not None and ppl_dir.parent == book_srcdir),
+    )
+    if ppl_staged:
+        if "people/index" not in existing_toc_refs and "people" not in existing_toc_refs:
+            backmatter_entries.append("people/index")
+    else:
+        ppl_rst = _compile_static_people_rst(None, ppl_file)
+        if ppl_rst and "backmatter_people" not in existing_toc_refs:
+            (epub_src_dir / "backmatter_people.rst").write_text(ppl_rst, encoding="utf-8")
+            backmatter_entries.append("backmatter_people")
 
     if backmatter_entries and idx_path.is_file():
         toc_block = (
@@ -871,11 +1006,60 @@ def _stage_epub_backmatter(
     return backmatter_entries
 
 
+_REPO_EPUB_EXT_PREFIXES: tuple[str, ...] = (
+    "geometor.",
+    "photon_platform.",
+    "phi_works.",
+    "harmonic_resonance.",
+)
+
+
+def _discover_repo_epub_extensions(docsrc_dir: str) -> list[str]:
+    """Extract safe repo-local Sphinx extensions declared in ``docsrc/conf.py``."""
+    conf_path = Path(docsrc_dir) / "conf.py"
+    if not conf_path.is_file():
+        return []
+    try:
+        tree = ast.parse(conf_path.read_text(encoding="utf-8", errors="ignore"))
+    except (OSError, SyntaxError):
+        return []
+
+    found: list[str] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if (
+            not isinstance(func, ast.Attribute)
+            or not isinstance(func.value, ast.Name)
+            or func.value.id != "extensions"
+            or not node.args
+        ):
+            continue
+        candidates: list[str] = []
+        if func.attr == "append":
+            arg0 = node.args[0]
+            if isinstance(arg0, ast.Constant) and isinstance(arg0.value, str):
+                candidates.append(arg0.value)
+        elif func.attr == "extend":
+            arg0 = node.args[0]
+            if isinstance(arg0, (ast.List, ast.Tuple)):
+                for elt in arg0.elts:
+                    if isinstance(elt, ast.Constant) and isinstance(elt.value, str):
+                        candidates.append(elt.value)
+        for ext in candidates:
+            if ext.startswith(_REPO_EPUB_EXT_PREFIXES) and ext not in found:
+                found.append(ext)
+    return found
+
+
 def build_epub(
     book: str | None = None,
     output: str | None = None,
     repo: str | None = None,
     quiet: bool = False,
+    strict: bool = False,
+    use_epubcheck: bool = True,
 ) -> list[str]:
     """Build an EPUB 3 edition for a book subtree in docsrc."""
     from .directives.collection import peek_metadata
@@ -907,6 +1091,14 @@ def build_epub(
         if not books:
             if not quiet:
                 click.echo("Error: No book subtree (:layout: book) found in docsrc/.", err=True)
+            return []
+        if output and len(books) > 1:
+            slugs = ", ".join(b["slug"] for b in books)
+            if not quiet:
+                click.echo(
+                    f"Error: Multiple books found ({slugs}); pass --book <slug> when specifying --output.",
+                    err=True,
+                )
             return []
 
     base_dir = os.path.dirname(__file__)
@@ -952,6 +1144,57 @@ def build_epub(
             slug,
         )
 
+        epub_static_dir = os.path.join(epub_stage_root, "_epub_static")
+        os.makedirs(epub_static_dir, exist_ok=True)
+        for css_name in ("epub.css",):
+            src_css = os.path.join(epub_css_dir, css_name)
+            if os.path.isfile(src_css):
+                shutil.copy2(src_css, os.path.join(epub_static_dir, css_name))
+
+        from .epub_cover import generate_epub_cover
+
+        generate_epub_cover(
+            Path(epub_static_dir) / "cover.jpg",
+            repo_name=os.path.basename(project_root),
+            book_slug=slug,
+            docsrc_dir=Path(docsrc_dir),
+            book_srcdir=Path(book_srcdir),
+            metadata=b,
+        )
+
+        # Stage crisp repo medallion for the EPUB front page (`index.xhtml`) when present
+        for med_cand in (
+            Path(book_srcdir) / "_static" / "logo.png",
+            Path(docsrc_dir) / "_static" / "logo.png",
+            Path(docsrc_dir) / "_static" / "medallion.png",
+        ):
+            if med_cand.is_file():
+                try:
+                    from PIL import Image
+
+                    with Image.open(med_cand) as med_im:
+                        med_rgba = med_im.convert("RGBA")
+                        med_rgba.thumbnail((480, 480), Image.Resampling.LANCZOS)
+                        med_rgba.save(
+                            Path(epub_static_dir) / "medallion.png",
+                            format="PNG",
+                            optimize=True,
+                        )
+                    break
+                except OSError:
+                    continue
+
+        book_uuid = uuid.uuid5(
+            uuid.NAMESPACE_URL,
+            f"https://geometor.org/{os.path.basename(project_root)}/{slug}",
+        )
+        epub_desc = (b.get("excerpt") or b.get("description") or full_title).strip()
+        epub_pub = (
+            "GEOMETOR Press"
+            if publisher.strip().upper() == "GEOMETOR"
+            else f"{publisher} • GEOMETOR"
+        )
+
         confoverrides = {
             "master_doc": "index",
             "project": full_title,
@@ -960,24 +1203,38 @@ def build_epub(
             "copyright": copyright_str,
             "epub_title": full_title,
             "epub_author": author,
-            "epub_publisher": f"{publisher} • GEOMETOR",
+            "epub_publisher": epub_pub,
+            "epub_contributor": "GEOMETOR Press",
+            "epub_description": epub_desc,
             "epub_copyright": copyright_str,
+            "epub_uid": "BookId",
+            "epub_scheme": "URI",
+            "epub_identifier": f"urn:uuid:{book_uuid}",
             "epub_basename": slug,
             "epub_theme": "epub",
+            "epub_cover": ("_static/cover.jpg", "epub-cover.html"),
             "epub_show_urls": "no",
             "html_permalinks": False,
-            "html_static_path": [epub_css_dir],
-            "extensions": [
-                "photon_platform.publish.directives.collection",
-                "photon_platform.publish.directives.elements",
-                "photon_platform.publish.roles.geometry",
-                "photon_platform.publish.book",
-                "photon_platform.publish.images",
-                "sphinx.ext.graphviz",
-                "sphinx.ext.todo",
-                "sphinxcontrib.youtube",
-                "myst_parser",
-            ],
+            "html_static_path": [epub_static_dir],
+            "html_css_files": [],
+            "html_js_files": [],
+            "extensions": list(
+                dict.fromkeys([
+                    "photon_platform.publish.cards",
+                    "photon_platform.publish.directives.card",
+                    "photon_platform.publish.directives.collection",
+                    "photon_platform.publish.directives.elements",
+                    "photon_platform.publish.roles.geometry",
+                    "photon_platform.publish.bibliography",
+                    "photon_platform.publish.book",
+                    "photon_platform.publish.images",
+                    "sphinx.ext.graphviz",
+                    "sphinx.ext.todo",
+                    "sphinxcontrib.youtube",
+                    "myst_parser",
+                    *_discover_repo_epub_extensions(docsrc_dir),
+                ])
+            ),
             "graphviz_output_format": "svg",
             "epub_exclude_files": [
                 "_static/opensearch.xml",
@@ -986,6 +1243,9 @@ def build_epub(
                 "_static/searchtools.js",
                 "_static/documentation_options.js",
                 "_static/sphinx_highlight.js",
+                "_static/styles.css",
+                "_static/print.css",
+                "_static/geometor-svg.css",
                 ".nojekyll",
                 ".buildinfo",
             ],
@@ -1021,12 +1281,36 @@ def build_epub(
 
         generated_epub = os.path.join(epub_work_dir, f"{slug}.epub")
         if os.path.isfile(generated_epub):
+            from .epub_postprocess import check_epub, finalize_epub
+
+            finalize_epub(generated_epub)
+            report = check_epub(generated_epub, use_epubcheck=use_epubcheck)
+            all_errors = [*report["errors"], *report["epubcheck"]["errors"]]
+            if all_errors and not quiet:
+                click.echo(
+                    f"EPUB validation reported {len(all_errors)} issue(s):",
+                    err=True,
+                )
+                for err in all_errors:
+                    click.echo(f"  - {err}", err=True)
+
             target_path = os.path.abspath(output) if output else os.path.join(docs_dir, f"{slug}.epub")
             os.makedirs(os.path.dirname(target_path), exist_ok=True)
             shutil.copy2(generated_epub, target_path)
             built_epubs.append(target_path)
             if not quiet:
-                click.echo(f"EPUB 3 created: {target_path}")
+                ec_note = (
+                    f", epubcheck={report['epubcheck']['tool']}"
+                    if report["epubcheck"]["available"]
+                    else ""
+                )
+                click.echo(
+                    f"EPUB 3 created: {target_path} "
+                    f"(validation={'PASS' if report['ok'] else 'FAIL'}{ec_note})"
+                )
+            if strict and not report["ok"]:
+                msg = f"EPUB validation failed for {target_path}: {len(all_errors)} error(s)"
+                raise RuntimeError(msg)
 
     return built_epubs
 

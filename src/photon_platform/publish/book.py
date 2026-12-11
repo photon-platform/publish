@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import os
 import re
 from typing import Any
@@ -398,6 +399,14 @@ def detect_companion_tracks(env: Any, pagename: str) -> list[dict[str, Any]]:
             ),
         ),
         (
+            "townsend",
+            "Townsend (1902)",
+            _cands(
+                [_qual(f"{stem}.townsend"), _qual(f"{stem}_townsend"), _qual(f"{stem}-townsend")],
+                [_qual("townsend")],
+            ),
+        ),
+        (
             "commentary",
             "Commentary",
             _cands(
@@ -508,7 +517,7 @@ def _shorten_container_crumb_label(raw_title: str, meta: dict[str, Any] | None =
     low = label.lower()
     mtype = str((meta or {}).get("type") or "").strip().lower()
     if mtype in _CONTAINER_TYPES or low.startswith(_CONTAINER_PREFIX_WORDS):
-        label = re.split(r"\s*[:\u2014\u2013]\s*", label, maxsplit=1)[0].strip()
+        label = re.split(r"(?:\s*[:\u2014]\s*|\s+\u2013\s+)", label, maxsplit=1)[0].strip()
     return label
 
 
@@ -519,7 +528,7 @@ def _shorten_book_home_label(book_title: str) -> str:
         return ""
     if "euclid" in cleaned.lower() and "elements" in cleaned.lower():
         return "Elements"
-    short = re.split(r"\s*[:\u2014\u2013]\s*", cleaned, maxsplit=1)[0].strip()
+    short = re.split(r"(?:\s*[:\u2014]\s*|\s+\u2013\s+)", cleaned, maxsplit=1)[0].strip()
     return short
 
 
@@ -528,7 +537,7 @@ def _shorten_leaf_crumb_label(raw_title: str) -> str:
     cleaned = re.sub(r"<[^>]+>", "", (raw_title or "")).strip().rstrip(".")
     if not cleaned:
         return ""
-    short = re.split(r"\s*[:\u2014\u2013]\s*", cleaned, maxsplit=1)[0].strip()
+    short = re.split(r"(?:\s*[:\u2014]\s*|\s+\u2013\s+)", cleaned, maxsplit=1)[0].strip()
     if len(short) > 48:
         short = short[:45].rsplit(" ", 1)[0] + "…"
     return short
@@ -898,19 +907,25 @@ def resolve_book_context(
 
 
 def _render_mathml_fallback(latex_str: str, inline: bool = True) -> str:
-    """Convert LaTeX math string to MathML for EPUB 3, with clean HTML fallback."""
+    """Prerender LaTeX math as self-contained SVG, with fixed MathML/HTML fallback."""
     cleaned = (latex_str or "").strip()
     if not cleaned:
         return ""
+
+    from .math_svg import render_math_to_svg
+
+    svg_math = render_math_to_svg(cleaned, inline=inline)
+    if svg_math:
+        return svg_math
+
     try:
         from docutils.utils.math.latex2mathml import tex2mathml
 
-        # Normalize \text{...} with endash/spaces if needed
-        return tex2mathml(cleaned, inline=inline)
-    except Exception:
+        return tex2mathml(cleaned, as_block=not inline)
+    except (ValueError, SyntaxError, NotImplementedError, TypeError, KeyError, ImportError):
         import html as _html
 
-        # Clean fallback if tex2mathml encounters an unsupported macro
+        # Clean fallback if both SVG and tex2mathml encounter an unsupported macro
         fallback = (
             cleaned.replace(r"\times", "×")
             .replace(r"\dots", "…")
@@ -1370,19 +1385,31 @@ def resolve_book_doctree(app: Any, doctree: Any, fromdocname: str) -> None:
                 ref_node["refuri"] = re.sub(r"\.html(?=#|$)", ".xhtml", refuri)
             ref_node["internal"] = True
 
-    # 3. Convert inline and display math nodes to native EPUB 3 MathML
+    # 3. Convert inline and display math nodes to prerendered SVG (with fixed MathML fallback)
     if hasattr(nodes, "math"):
         for math_node in list(doctree.findall(nodes.math)):
             if math_node.parent is not None:
-                mml = _render_mathml_fallback(math_node.astext(), inline=True)
-                raw_node = nodes.raw("", mml, format="html")
+                rendered = _render_mathml_fallback(math_node.astext(), inline=True)
+                raw_node = nodes.raw("", rendered, format="html")
                 math_node.parent.replace(math_node, raw_node)
 
     if hasattr(nodes, "math_block"):
+        import html as _html
+
         for mb_node in list(doctree.findall(nodes.math_block)):
             if mb_node.parent is not None:
-                mml = _render_mathml_fallback(mb_node.astext(), inline=False)
-                raw_node = nodes.raw("", f'<div class="math-block">{mml}</div>\n', format="html")
+                rendered = _render_mathml_fallback(mb_node.astext(), inline=False)
+                block_ids = [str(bid) for bid in mb_node.get("ids", []) if bid]
+                id_attr = f' id="{_html.escape(block_ids[0], quote=True)}"' if block_ids else ""
+                extra_anchors = "".join(
+                    f'<span id="{_html.escape(bid, quote=True)}"></span>'
+                    for bid in block_ids[1:]
+                )
+                raw_node = nodes.raw(
+                    "",
+                    f'<div class="math-block"{id_attr}>{extra_anchors}{rendered}</div>\n',
+                    format="html",
+                )
                 mb_node.parent.replace(mb_node, raw_node)
 
 
@@ -1551,8 +1578,10 @@ def _build_epub_chapter_nav_html(
     app: Any,
     pagename: str,
     book_ctx: dict[str, Any],
+    *,
+    position: str = "bottom",
 ) -> str:
-    """Build previous / contents / next sequential navigation footer for EPUB 3 pages."""
+    """Build previous / contents / next sequential navigation bar for EPUB 3 pages."""
     import html as _html
 
     builder = getattr(app, "builder", None)
@@ -1577,20 +1606,30 @@ def _build_epub_chapter_nav_html(
     prev_pair = _resolve_rel(book_ctx.get("prev") or book_ctx.get("book_prev"))
     next_pair = _resolve_rel(book_ctx.get("next") or book_ctx.get("book_next"))
 
+    has_contents = pagename != book_root and book_root in found_docs
+    if not prev_pair and not has_contents and not next_pair:
+        return ""
+
     links: list[str] = []
     if prev_pair:
         links.append(f'<a class="epub-nav-prev" rel="prev" href="{prev_pair[0]}">&#8592; {prev_pair[1]}</a>')
-    if pagename != book_root and book_root in found_docs:
+    else:
+        links.append('<span class="epub-nav-spacer" aria-hidden="true"></span>')
+
+    if has_contents:
         root_meta = getattr(env, "metadata", {}).get(book_root, {}) if env else {}
         toc_lbl = _html.escape(str(root_meta.get("toc_label") or "Contents"))
         root_href = _html.escape(builder.get_relative_uri(pagename, book_root), quote=True)
         links.append(f'<a class="epub-nav-contents" href="{root_href}">{toc_lbl}</a>')
+
     if next_pair:
         links.append(f'<a class="epub-nav-next" rel="next" href="{next_pair[0]}">{next_pair[1]} &#8594;</a>')
+    else:
+        links.append('<span class="epub-nav-spacer" aria-hidden="true"></span>')
 
-    if not links:
-        return ""
-    return f'\n<nav class="epub-chapter-nav" aria-label="Chapter Navigation">{" ".join(links)}</nav>\n'
+    pos_cls = "epub-chapter-nav-top" if position == "top" else "epub-chapter-nav-bottom"
+    aria_lbl = "Top Chapter Navigation" if position == "top" else "Chapter Navigation"
+    return f'\n<nav class="epub-chapter-nav {pos_cls}" aria-label="{aria_lbl}">{" ".join(links)}</nav>\n'
 
 
 def _inject_page_subtitle_html(body_html: str, page_subtitle: str) -> str:
@@ -1618,6 +1657,285 @@ def _inject_page_subtitle_html(body_html: str, page_subtitle: str) -> str:
     if "</h1>" in body_html:
         return body_html.replace("</h1>", f"</h1>\n{sub_tag}", 1)
     return f"{sub_tag}\n{body_html}"
+
+
+_SUBTITLE_AUTHOR_TAIL_RE = re.compile(
+    r"\s*(?:[—–-]|\u2014)\s*(?:Sir\s+|Fra\s+|Prof\.\s+|Dr\.\s+)?[A-Z\u00c0-\u024f][^\n]{1,60}"
+    r"(?:\([^)]*\d{4}[^)]*\))?\s*$"
+)
+_SUBTITLE_YEAR_TAIL_RE = re.compile(
+    r"\s*\([^)]*\b(?:1[4-9]\d{2}|20\d{2})\b[^)]*\)\s*$"
+)
+
+
+def _clean_book_subtitle(subtitle: str, author: str = "", year: str = "") -> str:
+    """Strip redundant trailing author and publication-year clauses from book subtitles."""
+    cleaned = re.sub(r"\s+", " ", (subtitle or "")).strip()
+    if not cleaned:
+        return ""
+
+    author_tokens = [
+        t.lower()
+        for t in re.findall(r"[A-Za-z\u00c0-\u024f]{3,}", author or "")
+        if t.lower() not in {"sir", "fra", "prof", "von", "van", "the", "and"}
+    ]
+    year_digits = re.findall(r"\d{3,4}", year or "")
+
+    # Strip trailing parenthetical year only when it duplicates the known edition year
+    if year_digits:
+        m_yr = _SUBTITLE_YEAR_TAIL_RE.search(cleaned)
+        if m_yr and any(y in m_yr.group(0) for y in year_digits):
+            cand = cleaned[: m_yr.start()].strip(" —–-")
+            if len(cand) >= 4:
+                cleaned = cand
+
+    # Strip trailing "— Author (...)" when it names the author or a companion translator already credited
+    m_au = _SUBTITLE_AUTHOR_TAIL_RE.search(cleaned)
+    if m_au:
+        tail_low = m_au.group(0).lower()
+        if (author_tokens and any(tok in tail_low for tok in author_tokens)) or (
+            year_digits and any(y in tail_low for y in year_digits)
+        ):
+            cand = cleaned[: m_au.start()].strip(" —–-")
+            if len(cand) >= 4:
+                cleaned = cand
+
+    if year_digits:
+        m_yr2 = _SUBTITLE_YEAR_TAIL_RE.search(cleaned)
+        if m_yr2 and any(y in m_yr2.group(0) for y in year_digits):
+            cand = cleaned[: m_yr2.start()].strip(" —–-")
+            if len(cand) >= 4:
+                cleaned = cand
+
+    return cleaned
+
+
+def _extract_balanced_div_span(html_str: str, class_token: str) -> tuple[int, int, str] | None:
+    """Locate the first `<div class="...class_token...">...</div>` accounting for nested divs."""
+    open_m = re.search(
+        rf'<div\b[^>]*\bclass="[^"]*(?<![-\w]){re.escape(class_token)}(?![-\w])[^"]*"[^>]*>',
+        html_str,
+        flags=re.IGNORECASE,
+    )
+    if not open_m:
+        return None
+    start = open_m.start()
+    content_start = open_m.end()
+    depth = 1
+    tag_re = re.compile(r"<(/?)div\b[^>]*>", flags=re.IGNORECASE)
+    for m in tag_re.finditer(html_str, content_start):
+        if m.group(1) == "/":
+            depth -= 1
+            if depth == 0:
+                return (start, m.end(), html_str[content_start : m.start()])
+        else:
+            depth += 1
+    return None
+
+
+def _build_book_cover_context(
+    app: Any,
+    pagename: str,
+    book_ctx: dict[str, Any],
+    context: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Assemble structured cover metadata, visual plate/SVG, and guide links for a book root."""
+    builder = getattr(app, "builder", None)
+    if builder is None or getattr(builder, "name", "") == "epub":
+        return None
+    book_root = str(book_ctx.get("book_root") or "")
+    if not book_root or pagename != book_root or context.get("is_outline_page"):
+        return None
+
+    env = getattr(app, "env", None)
+    if env is None:
+        return None
+
+    from .directives.collection import format_year_display
+    from .images.directive import prepare_inline_svg
+
+    root_meta = _get_doc_metadata(env, book_root)
+    title = str(
+        book_ctx.get("book_title")
+        or root_meta.get("book_title")
+        or root_meta.get("title")
+        or _get_doc_title(env, book_root, root_meta)
+        or ""
+    ).strip()
+    author = str(root_meta.get("author") or "").strip()
+    year = str(format_year_display(root_meta.get("year"), root_meta.get("year_label")) or "").strip()
+    subtitle = _clean_book_subtitle(
+        str(book_ctx.get("book_subtitle") or root_meta.get("book_subtitle") or ""),
+        author=author,
+        year=year,
+    )
+    publisher = str(root_meta.get("publisher") or "").strip()
+    location = str(root_meta.get("location") or "").strip()
+    languages = str(root_meta.get("languages") or "").strip()
+    kicker = str(root_meta.get("kicker") or "").strip()
+    synopsis = str(root_meta.get("excerpt") or root_meta.get("description") or "").strip()
+    media_style = str(root_meta.get("media_style") or "").strip()
+
+    # Representative visual from :card_image: or :featured_image:
+    image_svg = ""
+    image_src = ""
+    image_alt = str(root_meta.get("featured_image_alt") or title).strip()
+    img_width: int | None = None
+    img_height: int | None = None
+
+    raw_img = str(root_meta.get("card_image") or root_meta.get("featured_image") or "").strip().lstrip("/")
+    srcdir = getattr(env, "srcdir", None)
+    book_dir = os.path.dirname(book_root)
+    if raw_img and srcdir:
+        from pathlib import Path
+
+        src_root = Path(str(srcdir))
+        cands = [src_root / raw_img]
+        slug_prefix = f"{src_root.name}/"
+        if raw_img.startswith(slug_prefix):
+            cands.append(src_root / raw_img[len(slug_prefix) :])
+        if book_dir:
+            cands.append(src_root / book_dir / raw_img)
+        disk_img = next((c for c in cands if c.is_file()), None)
+        if disk_img is not None:
+            if disk_img.suffix.lower() == ".svg":
+                if disk_img.stat().st_size <= 98_304:
+                    image_svg = prepare_inline_svg(disk_img, as_thumbnail=False) or ""
+                if not image_svg:
+                    image_src = disk_img.relative_to(src_root).as_posix()
+            else:
+                if getattr(app, "outdir", None):
+                    from .images.processor import ImageProcessor
+
+                    thumbs = ImageProcessor(app).process_card_image(disk_img)
+                    if thumbs and thumbs.get("hero"):
+                        image_src = str(thumbs["hero"])
+                        img_width = thumbs.get("hero_width")
+                        img_height = thumbs.get("hero_height")
+                if not image_src:
+                    image_src = disk_img.relative_to(src_root).as_posix()
+
+    # Navigation CTAs: Start Reading + Full Outline
+    start_reading: dict[str, str] | None = None
+    ctx_next = context.get("next")
+    if isinstance(ctx_next, dict) and ctx_next.get("link"):
+        start_reading = {
+            "href": str(ctx_next["link"]),
+            "title": str(ctx_next.get("title") or "Begin Reading"),
+        }
+
+    outline_url = ""
+    outline_count = 0
+    outline_doc = str(book_ctx.get("book_outline_doc") or "")
+    outlines_cache = getattr(env, "_photon_book_outlines", None)
+    tree = outlines_cache.get(book_root) if isinstance(outlines_cache, dict) else None
+    if tree is None:
+        tree = build_book_outline_tree(env, book_root)
+    if tree:
+        outline_count = _count_outline_nodes(tree)
+        if not start_reading and tree[0].get("docname") and hasattr(builder, "get_relative_uri"):
+            start_reading = {
+                "href": builder.get_relative_uri(pagename, str(tree[0]["docname"])),
+                "title": str(tree[0].get("title") or "Begin Reading"),
+            }
+    if (context.get("book_has_outline") or book_ctx.get("book_has_outline")) and outline_doc and hasattr(builder, "get_relative_uri"):
+        outline_url = builder.get_relative_uri(pagename, outline_doc)
+
+    # Scholarly apparatus docs present in found_docs
+    found_docs: set[str] = set(getattr(env, "found_docs", set()))
+    apparatus: list[dict[str, str]] = []
+    if hasattr(builder, "get_relative_uri"):
+        def _pick_doc(cands: tuple[str, ...]) -> str:
+            for c in cands:
+                if book_dir and f"{book_dir}/{c}" in found_docs:
+                    return f"{book_dir}/{c}"
+                if c in found_docs:
+                    return c
+            return ""
+
+        spec_items = (
+            ("Glossary", ("glossary",)),
+            ("Bibliography", ("bibliography/index", "bibliography")),
+            ("People", ("people/index", "persons")),
+            ("Sources", ("sources/index", *( (f"sources/{book_dir}/index",) if book_dir else () ))),
+        )
+        for lbl, cands in spec_items:
+            found_doc = _pick_doc(cands)
+            if found_doc:
+                apparatus.append(
+                    {
+                        "label": lbl,
+                        "href": builder.get_relative_uri(pagename, found_doc),
+                    }
+                )
+
+    return {
+        "title": title,
+        "subtitle": subtitle,
+        "author": author,
+        "year": year,
+        "publisher": publisher,
+        "location": location,
+        "languages": languages,
+        "kicker": kicker,
+        "synopsis": synopsis,
+        "media_style": media_style,
+        "image_svg": image_svg,
+        "image_src": image_src,
+        "image_alt": image_alt,
+        "image_width": img_width,
+        "image_height": img_height,
+        "start_reading": start_reading,
+        "outline_url": outline_url,
+        "outline_count": outline_count,
+        "tracks": [t for t in (book_ctx.get("book_tracks") or []) if isinstance(t, dict)],
+        "apparatus": apparatus,
+    }
+
+
+def _clean_book_root_body_html(body_html: str, book_cover: dict[str, Any]) -> str:
+    """Remove duplicate title/rubric above the masthead and fold raw witness cards cleanly."""
+    if not body_html:
+        return body_html
+
+    def _norm(s: str) -> str:
+        plain = re.sub(r"<[^>]+>", "", s or "")
+        return re.sub(r"[^a-z0-9\u00c0-\u024f]+", " ", plain.lower()).strip()
+
+    # 1. Strip the first <h1>...</h1> (now displayed semantically in .book-cover-masthead)
+    out = re.sub(r"\s*<h1\b[^>]*>.*?</h1>", "", body_html, count=1, flags=re.DOTALL)
+
+    # 2. Strip a leading <p class="rubric"> directly under the book root when it duplicates header metadata
+    ref_tokens = {
+        _norm(str(book_cover.get("title") or "")),
+        _norm(str(book_cover.get("subtitle") or "")),
+        _norm(str(book_cover.get("author") or "")),
+    }
+    ref_tokens.discard("")
+    rub_m = re.search(
+        r'(?:^|<section\b[^>]*>(?:\s*<span\b[^>]*></span>)*)\s*(<p\s+class="rubric"[^>]*>(.*?)</p>)',
+        out,
+        flags=re.DOTALL,
+    )
+    if rub_m:
+        rub_norm = _norm(rub_m.group(2))
+        if rub_norm and any(tok and (tok in rub_norm or rub_norm in tok) for tok in ref_tokens):
+            start, end = rub_m.span(1)
+            out = f"{out[:start]}{out[end:]}"
+
+    # 3. Collapse the archival `.title-page` container into a discreet disclosure block
+    span = _extract_balanced_div_span(out, "title-page")
+    if span is not None:
+        s_idx, e_idx, inner = span
+        disclosure = (
+            '<details class="book-witness-dossier">'
+            "<summary>Archival Witness &amp; Edition Details</summary>"
+            f'<div class="book-witness-body">{inner}</div>'
+            "</details>"
+        )
+        out = f"{out[:s_idx]}{disclosure}{out[e_idx:]}"
+
+    return out
 
 
 def _enhance_epub_body_html(
@@ -1698,13 +2016,36 @@ def _enhance_epub_body_html(
 
         body_html = sec_pattern.sub(_add_sec_counterpart, body_html)
 
-    # 3. Inject top breadcrumb bar, page subtitle, and in-page Track & Apparatus navigation bar
+    # 3. Inject top breadcrumb bar + top Prev/Contents/Next nav bar, front-page medallion, page subtitle, and in-page Track bar
     crumbs_html = _build_epub_breadcrumbs_html(app, pagename, book_ctx)
-    if crumbs_html:
+    top_nav_html = _build_epub_chapter_nav_html(app, pagename, book_ctx, position="top")
+    top_chrome = f"{crumbs_html}{top_nav_html}"
+    if top_chrome:
         if "<h1" in body_html:
-            body_html = re.sub(r"(<h1\b)", crumbs_html.replace("\\", "\\\\") + r"\1", body_html, count=1)
+            body_html = re.sub(r"(<h1\b)", top_chrome.replace("\\", "\\\\") + r"\1", body_html, count=1)
         else:
-            body_html = crumbs_html + body_html
+            body_html = top_chrome + body_html
+
+    if pagename == "index" and 'class="epub-front-medallion"' not in body_html:
+        static_paths = getattr(getattr(app, "config", None), "html_static_path", ()) or ()
+        has_medallion = any(
+            os.path.isfile(os.path.join(sp, "medallion.png"))
+            for sp in static_paths
+            if sp
+        )
+        if has_medallion:
+            med_alt = html.escape(
+                str(book_ctx.get("book_author") or book_ctx.get("book_title") or "Author Medallion")
+            )
+            med_html = (
+                f'<figure class="epub-front-medallion">'
+                f'<img src="_static/medallion.png" alt="{med_alt}" />'
+                f'</figure>\n'
+            )
+            if "<h1" in body_html:
+                body_html = re.sub(r"(<h1\b)", med_html.replace("\\", "\\\\") + r"\1", body_html, count=1)
+            else:
+                body_html = med_html + body_html
 
     body_html = _inject_page_subtitle_html(body_html, str(book_ctx.get("page_subtitle") or ""))
 
@@ -1731,8 +2072,11 @@ def _enhance_epub_body_html(
         else:
             body_html = tracks_bar + body_html
 
-    # 4. Append sequential Prev / Contents / Next chapter navigation footer
-    chapter_nav = _build_epub_chapter_nav_html(app, pagename, book_ctx)
+    # 4. Strip raw Sphinx rendered toctree bullet lists & append sequential Prev / Contents / Next footer
+    from .epub_postprocess import _strip_epub_toctree_lists
+
+    body_html = _strip_epub_toctree_lists(body_html)
+    chapter_nav = _build_epub_chapter_nav_html(app, pagename, book_ctx, position="bottom")
     if chapter_nav:
         stripped_body = body_html.rstrip()
         if stripped_body.endswith("</section>"):
@@ -1761,12 +2105,13 @@ _AUX_TRACK_BASENAMES: set[str] = {
     "fr",
     "it",
     "da",
+    "townsend",
     "book_title",
 }
 
 _AUX_TRACK_PATTERNS: list[re.Pattern[str]] = [
     re.compile(
-        r"^.+[._-](?:video|code|lines|relations|heath|commentary|summary|notes|folio|el|grc|la|de|fr|it|da)$"
+        r"^.+[._-](?:video|code|lines|relations|heath|commentary|summary|notes|folio|el|grc|la|de|fr|it|da|townsend)$"
     ),
     re.compile(r"^translation-notes-.+$"),
     re.compile(r"^title-(?:el|grc|la|de|fr|it|da)$"),
@@ -1780,6 +2125,7 @@ _COMPANION_AUTO_TOCTREE_STEMS: tuple[str, ...] = (
     "fr",
     "it",
     "da",
+    "townsend",
     "summary",
     "notes",
     "commentary",
@@ -1918,8 +2264,21 @@ def _update_book_prev_next(app: Any, pagename: str, context: dict[str, Any]) -> 
     prev_doc = _find_non_aux(start_rel[1] if len(start_rel) > 1 else None, 1)
     next_doc = _find_non_aux(start_rel[2] if len(start_rel) > 2 else None, 2)
 
-    context["prev"] = _make_link(prev_doc)
-    context["next"] = _make_link(next_doc)
+    book_root = str(context.get("book_root") or "")
+    book_dir = os.path.dirname(book_root) if book_root else ""
+
+    def _same_book(doc: str | None) -> bool:
+        if not doc or not book_dir:
+            return bool(doc)
+        return doc == book_root or doc.startswith(f"{book_dir}/")
+
+    if book_root and pagename == book_root:
+        context["prev"] = None
+        context["next"] = _make_link(next_doc) if _same_book(next_doc) else None
+        return
+
+    context["prev"] = _make_link(prev_doc) if _same_book(prev_doc) else None
+    context["next"] = _make_link(next_doc) if _same_book(next_doc) else None
 
 
 def resolve_page_breadcrumbs(
@@ -1967,21 +2326,52 @@ def resolve_page_breadcrumbs(
         book_short = str(context.get("book_short_title") or _shorten_book_home_label(book_full_title)).strip()
         section_root_title = book_short or book_full_title
 
-        if pagename == book_root:
+        _page_base = os.path.basename(pagename)
+        _lang_track = ""
+        if _page_base in ("la", "de", "el", "grc", "fr", "it", "da", "townsend"):
+            _lang_track = _page_base
+        elif _page_base.startswith("title-") and len(_page_base) > 6:
+            _lang_track = _page_base[6:]
+
+        def _track_container_doc(base_doc: str, *, is_root: bool = False) -> str:
+            if not _lang_track or not found_docs:
+                return base_doc
+            bdir = os.path.dirname(base_doc) if os.path.basename(base_doc) == "index" else base_doc
+            cands: list[str] = []
+            if is_root:
+                cands.append(f"{bdir}/{_lang_track}" if bdir else _lang_track)
+                cands.append(f"{bdir}/title-{_lang_track}" if bdir else f"title-{_lang_track}")
+            elif os.path.basename(base_doc) == "index":
+                cands.append(f"{bdir}/{_lang_track}" if bdir else _lang_track)
+            for cand in cands:
+                if cand in found_docs:
+                    return cand
+            return base_doc
+
+        active_book_root = _track_container_doc(book_root, is_root=True)
+        if active_book_root != book_root:
+            section_root_doc = active_book_root
+            ab_meta = _get_doc_metadata(env, active_book_root)
+            ab_short = str(ab_meta.get("breadcrumb_title") or "").strip()
+            if ab_short:
+                section_root_title = ab_short
+                book_short = ab_short
+
+        if pagename == book_root or (active_book_root != book_root and pagename == active_book_root):
             # Book Title Page itself: single plain section-root crumb (no self-link)
             crumbs.append(
                 {
-                    "docname": book_root,
+                    "docname": pagename,
                     "title": book_full_title or book_short,
                     "is_current": True,
                     "link_when_current": False,
                 }
             )
         else:
-            # 1. Book Home anchor link
+            # 1. Book Home anchor link (stays on active language track when available)
             crumbs.append(
                 {
-                    "docname": book_root,
+                    "docname": active_book_root,
                     "title": book_short or book_full_title,
                     "is_current": False,
                 }
@@ -2053,14 +2443,15 @@ def resolve_page_breadcrumbs(
                 if anc_dir in seen_dirs or anc_dir == unit_dir_key:
                     continue
                 seen_dirs.add(anc_dir)
-                anc_meta = _get_doc_metadata(env, anc_doc)
-                lbl = _shorten_container_crumb_label(_get_doc_title(env, anc_doc, anc_meta), anc_meta)
+                resolved_anc = _track_container_doc(anc_doc)
+                anc_meta = _get_doc_metadata(env, resolved_anc)
+                lbl = _shorten_container_crumb_label(_get_doc_title(env, resolved_anc, anc_meta), anc_meta)
                 if prev_label and lbl.lower().startswith(prev_label):
                     trimmed = re.sub(r"^[.:\-\u2013\u2014\s]+", "", lbl[len(prev_label) :]).strip()
                     if trimmed:
                         lbl = trimmed
                 prev_label = lbl.lower()
-                crumbs.append({"docname": anc_doc, "title": lbl, "is_current": False})
+                crumbs.append({"docname": resolved_anc, "title": lbl, "is_current": False})
 
             # 3. Terminal current unit crumb (always present; links back to primary_track_doc when on an auxiliary track)
             page_meta = _get_doc_metadata(env, pagename)
@@ -2307,7 +2698,12 @@ def build_book_outline_tree(env: Any, book_root: str) -> list[dict[str, Any]]:
             cmeta = _get_doc_metadata(env, child)
             ctitle = _get_doc_title(env, child, cmeta)
             ctracks = [
-                {"key": t["key"], "label": t["label"], "docname": t["docname"]}
+                {
+                    "key": t["key"],
+                    "label": t["label"],
+                    "docname": t["docname"],
+                    "title": _get_doc_title(env, t["docname"], _get_doc_metadata(env, t["docname"])),
+                }
                 for t in detect_companion_tracks(env, child)
             ]
             children = _walk(child, depth + 1)
@@ -2354,7 +2750,6 @@ def _render_outline_nodes_html(
         title = _html.escape(raw_title)
         href = _html.escape(builder.get_relative_uri(fromdocname, docname), quote=True)
         children = item.get("children") or []
-        tracks = item.get("tracks") or []
         folio = str(item.get("folio") or "").strip()
         search_txt = _html.escape(
             f"{raw_title} {raw_sub} {item.get('canonical_id', '')} {folio}".lower(),
@@ -2372,13 +2767,6 @@ def _render_outline_nodes_html(
         parts.append(f'<a class="book-outline-title" href="{href}">{title}</a>')
         if raw_sub and raw_sub.lower() != raw_title.lower():
             parts.append(f'<span class="book-outline-subtitle"> — {_html.escape(raw_sub)}</span>')
-        if len(tracks) > 1:
-            t_links: list[str] = []
-            for tr in tracks:
-                tr_href = _html.escape(builder.get_relative_uri(fromdocname, tr["docname"]), quote=True)
-                tr_lbl = _html.escape(str(tr["label"]))
-                t_links.append(f'<a class="excerpt-track-link" href="{tr_href}">{tr_lbl}</a>')
-            parts.append('<span class="excerpt-tracks">' + '<span class="excerpt-track-sep">·</span>'.join(t_links) + "</span>")
         parts.append("</div>")
         if has_kids:
             parts.append(_render_outline_nodes_html(builder, fromdocname, children, depth + 1))
@@ -2574,7 +2962,14 @@ def setup_book_page_context(
     social_ctx = build_social_and_title_context(app, pagename, context, doctree)
     context.update(social_ctx)
 
-    if book_ctx.get("is_book_page") and isinstance(context.get("body"), str):
+    book_cover = _build_book_cover_context(app, pagename, book_ctx, context)
+    if book_cover:
+        context["book_cover"] = book_cover
+        if book_cover.get("subtitle"):
+            context["book_subtitle"] = book_cover["subtitle"]
+        if isinstance(context.get("body"), str):
+            context["body"] = _clean_book_root_body_html(context["body"], book_cover)
+    elif book_ctx.get("is_book_page") and isinstance(context.get("body"), str):
         context["body"] = _inject_page_subtitle_html(
             context["body"],
             str(book_ctx.get("page_subtitle") or ""),
@@ -2586,14 +2981,22 @@ def setup_book_page_context(
 
 
 def _register_epub_graphviz(app: Any) -> None:
-    """Ensure Sphinx graphviz nodes render via HTML5Translator in EPUB 3 builds."""
+    """Ensure Sphinx graphviz and html-registered custom nodes render via HTML5Translator in EPUB 3 builds."""
     if getattr(getattr(app, "builder", None), "name", "") != "epub":
         return
     try:
         from sphinx.ext.graphviz import graphviz, html_visit_graphviz
+
+        app.add_node(graphviz, override=True, epub=(html_visit_graphviz, None))
     except ImportError:
-        return
-    app.add_node(graphviz, override=True, epub=(html_visit_graphviz, None))
+        pass
+
+    handlers = getattr(getattr(app, "registry", None), "translation_handlers", None)
+    if isinstance(handlers, dict):
+        html_handlers = handlers.get("html") or {}
+        epub_handlers = handlers.setdefault("epub", {})
+        for node_name, pair in html_handlers.items():
+            epub_handlers.setdefault(node_name, pair)
 
 
 def setup(app: Any) -> dict[str, Any]:

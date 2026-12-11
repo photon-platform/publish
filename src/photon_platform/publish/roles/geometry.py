@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import json
 import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,9 @@ def escape_data_ref_attr(value: str) -> str:
     )
 
 
+_SPACED_PRIM_EXPR_RE = re.compile(r"^[/\[<(]\s+.+\s+[/\]>)]$")
+
+
 def parse_geom_role_text(raw_content: str) -> tuple[str, str]:
     """Parse :g: role content ``display <target>`` or bare ``target`` into ``(display, target)``.
 
@@ -40,6 +44,8 @@ def parse_geom_role_text(raw_content: str) -> tuple[str, str]:
     - ``ABC <0255.g1:< A B C >>`` -> ``("ABC", "0255.g1:< A B C >")``
     - ``A <0309.g1:< K A G )>`` -> ``("A", "0309.g1:< K A G )")``
     - ``0255.g1:/ A B /`` -> ``("AB", "0255.g1:/ A B /")``
+    - ``Δ_t`` -> ``("Δ_t", "Δ_t")``
+    - ``BAD'C'`` -> ``("BAD'C'", "BAD'C'")``
     """
     text = (raw_content or "").strip()
     if not text:
@@ -56,9 +62,23 @@ def parse_geom_role_text(raw_content: str) -> tuple[str, str]:
 
     # Bare target without explicit display text
     target = text
-    expr = target.split(":", 1)[-1].strip() if ":" in target else target
-    letters = "".join(re.findall(r"[A-Za-z0-9]+", expr))
-    display = letters if letters else target
+    if ":" in target:
+        expr = target.split(":", 1)[-1].strip()
+        if _SPACED_PRIM_EXPR_RE.match(expr):
+            letters = "".join(re.findall(r"[A-Za-z0-9]+", expr))
+            display = letters if letters else expr
+        else:
+            display = expr if expr else target
+        return display, target
+
+    if _SPACED_PRIM_EXPR_RE.match(target):
+        letters = "".join(re.findall(r"[A-Za-z0-9]+", target))
+        display = letters if letters else target
+        return display, target
+
+    display = target
+    if len(display) >= 2 and display.startswith("$") and display.endswith("$"):
+        display = display[1:-1].strip()
     return display, target
 
 
@@ -229,6 +249,77 @@ def _apparatus_slug(key: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", (key or "").lower()).strip("-")
 
 
+def _ascii_slug(key: str) -> str:
+    """Fold Unicode characters via NFKD before slugifying (mirrors Sphinx/docutils ASCII IDs)."""
+    folded = unicodedata.normalize("NFKD", key or "").encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-z0-9]+", "-", folded.lower()).strip("-")
+
+
+def _resolve_std_anchor(
+    env: Any,
+    role_type: str,
+    anchor_prefix: str,
+    target: str,
+    slug: str,
+) -> tuple[str, str] | None:
+    """Resolve an exact Sphinx ``std`` domain ``(docname, node_id)`` when ``domaindata`` is available."""
+    domaindata = getattr(env, "domaindata", None)
+    std_data = domaindata.get("std") if isinstance(domaindata, dict) else None
+    if not isinstance(std_data, dict):
+        return None
+    found_docs = getattr(env, "found_docs", set()) or set()
+    std_objects = std_data.get("objects")
+    std_labels = std_data.get("labels")
+    has_index = isinstance(std_objects, dict) or isinstance(std_labels, dict)
+    if not has_index:
+        return None
+
+    target_norm = (target or "").strip().lower()
+    target_keys = {k for k in (slug, _ascii_slug(target)) if k}
+
+    if isinstance(std_objects, dict):
+        exact = std_objects.get((role_type, target_norm))
+        if isinstance(exact, tuple) and len(exact) >= 2 and (not found_docs or exact[0] in found_docs):
+            return str(exact[0]), str(exact[1])
+        pref = f"{anchor_prefix}-"
+        for (obj_type, obj_name), obj_val in std_objects.items():
+            if obj_type != role_type or not isinstance(obj_val, tuple) or len(obj_val) < 2:
+                continue
+            docname, node_id = str(obj_val[0]), str(obj_val[1])
+            if found_docs and docname not in found_docs:
+                continue
+            stripped_id = node_id.removeprefix(pref)
+            obj_keys = {
+                _apparatus_slug(str(obj_name)),
+                _ascii_slug(str(obj_name)),
+                _apparatus_slug(stripped_id),
+                _ascii_slug(stripped_id),
+            }
+            if target_keys & obj_keys:
+                return docname, node_id
+
+    for label_map_name in ("labels", "anonlabels"):
+        lbl_map = std_data.get(label_map_name)
+        if not isinstance(lbl_map, dict):
+            continue
+        pref = f"{anchor_prefix}-"
+        exact_key = f"{pref}{slug}"
+        exact_lbl = lbl_map.get(exact_key)
+        if isinstance(exact_lbl, tuple) and len(exact_lbl) >= 2 and (not found_docs or exact_lbl[0] in found_docs):
+            return str(exact_lbl[0]), str(exact_lbl[1])
+        for lbl_key, lbl_val in lbl_map.items():
+            if not str(lbl_key).startswith(pref) or not isinstance(lbl_val, tuple) or len(lbl_val) < 2:
+                continue
+            docname, node_id = str(lbl_val[0]), str(lbl_val[1])
+            if found_docs and docname not in found_docs:
+                continue
+            rest = str(lbl_key).removeprefix(pref)
+            if target_keys & {_apparatus_slug(rest), _ascii_slug(rest)}:
+                return docname, node_id
+
+    return None
+
+
 def _load_book_apparatus(env: Any, book_slug: str) -> dict[str, dict[str, Any]]:
     """Load and cache citations.json, persons.json, and glossary.json for a book if available."""
     cache_attr = "_photon_apparatus_cache"
@@ -277,6 +368,7 @@ def _resolve_apparatus_link(
     current_docname = getattr(builder, "current_docname", "") or ""
     env = getattr(builder, "env", None)
     found_docs = getattr(env, "found_docs", set()) if env is not None else set()
+    is_epub = getattr(builder, "name", "") == "epub" or getattr(builder, "format", "") == "epub"
 
     first_seg = current_docname.split("/")[0] if "/" in current_docname else ""
     doc_targets = {"cite": "bibliography", "person": "persons", "term": "glossary"}
@@ -316,12 +408,44 @@ def _resolve_apparatus_link(
             target_doc = f"{rdir}/{slug}"
             matched_rec_dir = rdir
             break
+
+    # Prefix match for locus-qualified citations (e.g. `aristotle-anal-post-i-2` -> `bibliography/aristotle-anal-post`)
+    if target_doc is None and role_type == "cite" and slug:
+        best_stem = ""
+        best_doc = None
+        best_dir = None
+        prefixes = (f"{first_seg}/",) if first_seg else ()
+        for rdir in rec_dirs:
+            for cand_pref in (*prefixes, ""):
+                prefix = f"{cand_pref}{rdir}/"
+                for dn in found_docs:
+                    if not dn.startswith(prefix):
+                        continue
+                    stem = dn[len(prefix) :]
+                    if "/" in stem or stem == "index":
+                        continue
+                    if slug.startswith(f"{stem}-") and len(stem) > len(best_stem):
+                        best_stem = stem
+                        best_doc = dn
+                        best_dir = rdir
+        if best_doc is not None:
+            target_doc = best_doc
+            matched_rec_dir = best_dir
+
     if target_doc is None:
-        if first_seg and f"{first_seg}/{base_doc}" in found_docs:
-            target_doc = f"{first_seg}/{base_doc}"
-        elif base_doc in found_docs:
-            target_doc = base_doc
-        elif not found_docs and first_seg:
+        fallback_docs = {
+            "person": (base_doc, "backmatter_people"),
+            "cite": (base_doc, "backmatter_bibliography"),
+            "term": (base_doc, "backmatter_glossary"),
+        }.get(role_type, (base_doc,))
+        for fb in fallback_docs:
+            if first_seg and f"{first_seg}/{fb}" in found_docs:
+                target_doc = f"{first_seg}/{fb}"
+                break
+            if fb in found_docs:
+                target_doc = fb
+                break
+        if target_doc is None and not found_docs and first_seg:
             target_doc = f"{first_seg}/{base_doc}"
 
     href = None
@@ -332,17 +456,31 @@ def _resolve_apparatus_link(
             rel_uri = builder.get_relative_uri(current_docname, target_doc)
             # Standalone per-entity record pages link directly to the page (no redundant fragment needed
             # unless it's a monolithic bibliography/persons/glossary page)
-            if matched_rec_dir and target_doc.endswith(f"/{slug}"):
+            if matched_rec_dir and target_doc.split("/")[-1] != "index":
                 href = rel_uri
             else:
-                href = f"{rel_uri}#{anchor_prefix}-{slug}"
+                std_match = _resolve_std_anchor(env, role_type, anchor_prefix, target, slug)
+                if std_match is not None:
+                    res_doc, res_id = std_match
+                    res_uri = builder.get_relative_uri(current_docname, res_doc)
+                    href = f"{res_uri}#{res_id}"
+                else:
+                    domaindata = getattr(env, "domaindata", None)
+                    std_data = domaindata.get("std") if isinstance(domaindata, dict) else None
+                    has_std_index = isinstance(std_data, dict) and (
+                        isinstance(std_data.get("objects"), dict) or isinstance(std_data.get("labels"), dict)
+                    )
+                    if is_epub and has_std_index:
+                        href = rel_uri
+                    else:
+                        href = f"{rel_uri}#{anchor_prefix}-{slug}"
         except Exception:
             href = None
         if env is not None:
             resolved_card = (getattr(env, "publish_cards", None) or {}).get(target_doc)
 
-    # Cross-project Intersphinx / `cards.json` resolution when no local record exists
-    if href is None and env is not None:
+    # Cross-project Intersphinx / `cards.json` fallback is disabled inside EPUB so links stay in-book
+    if href is None and env is not None and not is_epub:
         reg = getattr(builder, "_photon_card_registry", None)
         if reg is not None:
             try:

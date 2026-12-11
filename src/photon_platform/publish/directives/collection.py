@@ -174,6 +174,7 @@ class CollectionDirective(SphinxDirective):
         'from-roles': directives.unchanged,
         'layout': lambda arg: directives.choice(arg, ('hero', 'cards', 'banners', 'list')),
         'featured': directives.unchanged,
+        'track': directives.unchanged,
     }
 
 
@@ -198,6 +199,17 @@ class CollectionDirective(SphinxDirective):
         max_depth = self.options.get('depth', 1)
         recursive = 'recursive' in self.options
         want_featured = 'featured' in self.options
+        explicit_track = (self.options.get('track') or '').strip()
+        if explicit_track:
+            target_track = explicit_track
+        else:
+            doc_base = os.path.basename(env.docname)
+            if doc_base in {'la', 'de', 'el', 'grc', 'fr', 'it', 'da', 'townsend', 'summary', 'notes'}:
+                target_track = doc_base
+            elif doc_base.startswith('title-') and len(doc_base) > 6:
+                target_track = doc_base[6:]
+            else:
+                target_track = ''
         
         docnames = []
         excluded_dirs = {'.git', '__pycache__', '.doctrees', '_static', '_templates'}
@@ -209,6 +221,14 @@ class CollectionDirective(SphinxDirective):
                 early_meta = peek_metadata(path)
                 for k, v in early_meta.items():
                     meta.setdefault(k, v)
+            if target_track and docname != env.docname:
+                bname = os.path.basename(docname)
+                if bname == target_track or bname == f'title-{target_track}':
+                    sib_idx = f"{os.path.dirname(docname)}/index" if '/' in docname else 'index'
+                    sib_path = os.path.join(env.srcdir, sib_idx + '.rst')
+                    if os.path.exists(sib_path):
+                        for k, v in peek_metadata(sib_path).items():
+                            meta.setdefault(k, v)
             return _normalize_log_meta(docname, meta)
 
         explicit_docs = []
@@ -306,12 +326,17 @@ class CollectionDirective(SphinxDirective):
                         d for d in dirs if d not in excluded_dirs and not d.startswith('.')
                     )
 
-                    # Include direct .rst files in current directory
+                    # Include direct .rst files in current directory (excluding own container index)
+                    self_container_index = f"{current_dir}/index" if current_dir else "index"
                     for filename in sorted(files):
                         if filename.endswith('.rst'):
                             path = os.path.join(root, filename)
                             docname = os.path.splitext(os.path.relpath(path, env.srcdir))[0]
-                            if docname != env.docname and docname not in docnames:
+                            if (
+                                docname != env.docname
+                                and docname != self_container_index
+                                and docname not in docnames
+                            ):
                                 docnames.append(docname)
 
                     # Inspect subdirectories for sub-container boundaries (index.rst)
@@ -355,12 +380,29 @@ class CollectionDirective(SphinxDirective):
                 _excluded_companion_types = {
                     'book_title', 'translation', 'summary', 'notes', 'commentary',
                     'folio', 'el', 'grc', 'greek', 'la', 'de', 'fr', 'it', 'da',
-                    'apparatus',
+                    'townsend', 'apparatus',
+                }
+                _companion_stems = {
+                    'el', 'grc', 'la', 'de', 'fr', 'it', 'da', 'townsend',
+                    'summary', 'notes', 'commentary', 'folio',
                 }
                 docnames = [
                     d for d in docnames
                     if get_early_meta(d).get('type') not in _excluded_companion_types
+                    and os.path.basename(d) not in _companion_stems
+                    and not os.path.basename(d).startswith('title-')
                 ]
+
+            if target_track:
+                mapped_docs: list[str] = []
+                for d in docnames:
+                    if d.endswith('/index'):
+                        cand = f"{d[:-6]}/{target_track}"
+                        if os.path.isfile(os.path.join(env.srcdir, cand + '.rst')):
+                            mapped_docs.append(cand)
+                            continue
+                    mapped_docs.append(d)
+                docnames = mapped_docs
 
             # Best-effort sort for toctree
             if sort_key:
@@ -375,6 +417,28 @@ class CollectionDirective(SphinxDirective):
                         meta = get_early_meta(docname)
                         return safe_sort_key(meta.get(sort_key))
                     docnames.sort(key=get_sort_val, reverse=reverse)
+
+        if target_track and explicit_docs:
+            mapped_explicit: list[str] = []
+            for d in docnames:
+                if d.endswith('/index'):
+                    cand = f"{d[:-6]}/{target_track}"
+                    if os.path.isfile(os.path.join(env.srcdir, cand + '.rst')):
+                        mapped_explicit.append(cand)
+                        continue
+                mapped_explicit.append(d)
+            docnames = mapped_explicit
+
+        # Create PendingCollection node
+        pending = PendingCollection()
+        pending['docnames'] = docnames
+        pending['remote_refs'] = remote_refs
+        pending['options'] = self.options
+
+        # Track-specific companion collections do not emit a duplicate toctree;
+        # `index.rst` + `inject_companion_tracks_toctree` already register every track doc.
+        if target_track:
+            return [pending]
 
         # Create a toctree with discovered items matching this collection
         # This ensures they are included in the build and not orphaned.
@@ -397,12 +461,6 @@ class CollectionDirective(SphinxDirective):
         toc['includefiles'] = unique_toc_docnames
         toc['entries'] = [(None, docname) for docname in unique_toc_docnames]
 
-        # Create PendingCollection node
-        pending = PendingCollection()
-        pending['docnames'] = docnames
-        pending['remote_refs'] = remote_refs
-        pending['options'] = self.options
-        
         return [pending, toc]
 
 
@@ -526,11 +584,37 @@ def process_collections(app: Any, doctree: nodes.document, fromdocname: str) -> 
             card = cached_cards.get(docname)
             if card is None:
                 card = resolve_document_card(env, builder, docname, registry=registry)
+            if os.path.basename(docname) != 'index':
+                sib_idx = f"{os.path.dirname(docname)}/index" if '/' in docname else 'index'
+                if sib_idx in env.titles or sib_idx in cached_cards:
+                    sib_card = cached_cards.get(sib_idx) or resolve_document_card(
+                        env, builder, sib_idx, registry=registry
+                    )
+                    if not (card.image or card.image_svg or card.image_thumb) and (
+                        sib_card.image or sib_card.image_svg or sib_card.image_thumb
+                    ):
+                        card.image = sib_card.image
+                        card.image_thumb = sib_card.image_thumb
+                        card.image_thumb_width = sib_card.image_thumb_width
+                        card.image_thumb_height = sib_card.image_thumb_height
+                        card.image_hero = sib_card.image_hero
+                        card.image_hero_width = sib_card.image_hero_width
+                        card.image_hero_height = sib_card.image_hero_height
+                        card.image_alt = sib_card.image_alt
+                        card.image_width = sib_card.image_width
+                        card.image_svg = sib_card.image_svg
+                        if not card.media_style:
+                            card.media_style = sib_card.media_style
             if collection_type and card.type != collection_type and meta.get('type') != collection_type:
                 continue
             if want_featured and card.featured is None:
                 continue
             item = card.to_template_dict()
+            if os.path.basename(docname) != 'index' and sort_key and sort_key not in item:
+                sib_idx = f"{os.path.dirname(docname)}/index" if '/' in docname else 'index'
+                sib_meta = env.metadata.get(sib_idx, {})
+                if sib_meta.get(sort_key) not in (None, ''):
+                    item[sort_key] = sib_meta[sort_key]
             seen_ids.add(card.id)
             for lbl in card.labels:
                 seen_ids.add(lbl)
@@ -646,6 +730,7 @@ def process_collections(app: Any, doctree: nodes.document, fromdocname: str) -> 
                 'directory_kind': options.get('directory_kind', ''),
             },
             'pathto': pathto,
+            'is_epub': getattr(builder, 'name', '') == 'epub',
         }
 
         jinja_env = builder.templates.environment
@@ -696,6 +781,18 @@ def _extract_direct_figure(
         if doc_dir:
             candidates.append((srcdir_path / doc_dir / clean_ref).resolve())
         candidates.append((srcdir_path / clean_ref).resolve())
+        slug_prefix = f"{srcdir_path.name}/"
+        if clean_ref.startswith(slug_prefix):
+            stripped_ref = clean_ref[len(slug_prefix) :]
+            if doc_dir:
+                candidates.append((srcdir_path / doc_dir / stripped_ref).resolve())
+            candidates.append((srcdir_path / stripped_ref).resolve())
+            candidates.append((outdir_path / stripped_ref).resolve())
+        confdir_raw = getattr(getattr(builder, "app", None), "confdir", None)
+        if confdir_raw:
+            confdir_path = Path(str(confdir_raw)).resolve()
+            if confdir_path.is_dir() and confdir_path != srcdir_path:
+                candidates.append((confdir_path / clean_ref).resolve())
         candidates.append((outdir_path / clean_ref).resolve())
         if hasattr(builder, "imagedir"):
             candidates.append((outdir_path / builder.imagedir / os.path.basename(clean_ref)).resolve())
@@ -709,25 +806,27 @@ def _extract_direct_figure(
             if disk_found.is_relative_to(outdir_path):
                 out_rel = disk_found.relative_to(outdir_path).as_posix()
                 return out_rel, svg_disk, disk_path
+            src_rel: str | None = None
             if disk_found.is_relative_to(srcdir_path):
                 src_rel = disk_found.relative_to(srcdir_path).as_posix()
                 if src_rel.startswith("_static/") or (outdir_path / src_rel).is_file():
                     return src_rel, svg_disk, disk_path
-                if hasattr(builder, "imagedir"):
-                    dest_name = disk_found.name
-                    env_images = getattr(env, "images", None)
-                    if isinstance(env_images, dict):
-                        img_entry = env_images.get(src_rel)
-                        if isinstance(img_entry, tuple) and len(img_entry) >= 2 and img_entry[1]:
-                            dest_name = str(img_entry[1])
-                    dest_file = outdir_path / builder.imagedir / dest_name
-                    dest_file.parent.mkdir(parents=True, exist_ok=True)
-                    if not dest_file.is_file() or dest_file.stat().st_mtime < disk_found.stat().st_mtime:
-                        shutil.copy2(disk_found, dest_file)
-                    if hasattr(builder, "images") and isinstance(builder.images, dict):
-                        builder.images.setdefault(src_rel, dest_name)
-                    out_rel = f"{builder.imagedir}/{dest_name}".replace(os.sep, "/")
-                    return out_rel, svg_disk, disk_path
+            if hasattr(builder, "imagedir"):
+                dest_name = disk_found.name
+                env_images = getattr(env, "images", None)
+                if src_rel and isinstance(env_images, dict):
+                    img_entry = env_images.get(src_rel)
+                    if isinstance(img_entry, tuple) and len(img_entry) >= 2 and img_entry[1]:
+                        dest_name = str(img_entry[1])
+                dest_file = outdir_path / builder.imagedir / dest_name
+                dest_file.parent.mkdir(parents=True, exist_ok=True)
+                if not dest_file.is_file() or dest_file.stat().st_mtime < disk_found.stat().st_mtime:
+                    shutil.copy2(disk_found, dest_file)
+                if src_rel and hasattr(builder, "images") and isinstance(builder.images, dict):
+                    builder.images.setdefault(src_rel, dest_name)
+                out_rel = f"{builder.imagedir}/{dest_name}".replace(os.sep, "/")
+                return out_rel, svg_disk, disk_path
+            if src_rel:
                 return src_rel, svg_disk, disk_path
         return clean_ref, svg_disk, disk_path
 
@@ -813,12 +912,29 @@ def _resolve_representative_figure(
     if direct:
         return direct
 
-    # 2. Companion reading track sibling in same unit directory
-    try:
-        from ..book import detect_companion_tracks
+    from ..book import detect_companion_tracks
 
+    _editorial_tracks = {
+        "summary",
+        "notes",
+        "commentary",
+        "heath",
+        "lines",
+        "relations",
+        "code",
+        "video",
+        "folio",
+        "apparatus",
+    }
+
+    # 2. Companion primary-reading track sibling in same unit directory (skip editorial/commentary tracks)
+    try:
         for tr in detect_companion_tracks(env, docname):
+            tr_key = str(tr.get("key") or "").strip().lower()
             sib = tr.get("docname")
+            sib_base = str(sib).rsplit("/", 1)[-1].lower() if sib else ""
+            if tr_key in _editorial_tracks or sib_base in _editorial_tracks:
+                continue
             if sib and sib != docname and sib not in visited:
                 visited.add(sib)
                 sib_meta = dict(env.metadata.get(sib, {}))
@@ -838,6 +954,8 @@ def _resolve_representative_figure(
         candidates: list[tuple[tuple[Any, ...], str]] = []
         for cand in getattr(env, "found_docs", ()):
             if cand == docname or cand in visited:
+                continue
+            if cand.rsplit("/", 1)[-1].lower() in _editorial_tracks:
                 continue
             if prefix and not cand.startswith(prefix):
                 continue

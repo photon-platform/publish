@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 
 from docutils import nodes
@@ -216,5 +217,129 @@ def test_etc_multitrack_and_mathjax_unification() -> None:
     assert "mathjax@4/tex-mml-chtml.js" in folio_base
     card_html = (pkg_root / "themes" / "foundation" / "components" / "card.html").read_text(encoding="utf-8")
     assert 'loading="lazy"' in card_html
+
+
+def test_book_cover_masthead_and_subtitle_dedup(tmp_path: Path) -> None:
+    """Book root pages get a single clean masthead without duplicate H1/rubric or raw witness dump."""
+    from jinja2 import Environment, FileSystemLoader
+    from photon_platform.publish.book import (
+        _clean_book_subtitle,
+        setup_book_page_context,
+    )
+
+    assert (
+        _clean_book_subtitle(
+            "Grundlagen der Geometrie — David Hilbert (1899)",
+            author="David Hilbert",
+            year="1899",
+        )
+        == "Grundlagen der Geometrie"
+    )
+    assert (
+        _clean_book_subtitle(
+            "Solutio facilis problematum (1765 / 1767)",
+            author="Leonhard Euler",
+            year="1765",
+        )
+        == "Solutio facilis problematum"
+    )
+
+    srcdir = tmp_path / "docsrc"
+    (srcdir / "grundlagen").mkdir(parents=True)
+    (srcdir / "grundlagen" / "hero.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40"/></svg>',
+        encoding="utf-8",
+    )
+
+    found = {
+        "grundlagen/index",
+        "grundlagen/title-de",
+        "grundlagen/intro/index",
+        "grundlagen/glossary",
+        "grundlagen/people/index",
+        "bibliography/index",
+    }
+    env = SimpleNamespace(
+        srcdir=str(srcdir),
+        found_docs=found,
+        metadata={
+            "grundlagen/index": {
+                "layout": "book",
+                "book_title": "Foundations of Geometry",
+                "book_subtitle": "Grundlagen der Geometrie — David Hilbert (1899)",
+                "author": "David Hilbert",
+                "year": "1899",
+                "publisher": "B. G. Teubner, Leipzig",
+                "excerpt": "Hilbert's five axiom groups for Euclidean geometry.",
+                "kicker": "Editio Princeps · 1899",
+                "card_image": "grundlagen/hero.svg",
+                "media_style": "vector",
+                "tracks": "English: index | German (1899): title-de",
+            },
+            "grundlagen/intro/index": {"layout": "book", "order": "1"},
+        },
+        titles={
+            "grundlagen/index": nodes.title(text="Foundations of Geometry"),
+            "grundlagen/intro/index": nodes.title(text="Introduction"),
+        },
+        toctree_includes={"grundlagen/index": ["grundlagen/intro/index"]},
+        config=SimpleNamespace(project="Hilbert", root_doc="index", master_doc="index"),
+    )
+    builder = SimpleNamespace(
+        name="html",
+        relations={
+            "other_book/final": [None, None, "grundlagen/index"],
+            "grundlagen/index": [None, "other_book/final", "grundlagen/intro/index"],
+            "grundlagen/intro/index": [None, "grundlagen/index", None],
+        },
+        get_relative_uri=lambda _from, to: f"{to}.html",
+    )
+    app = SimpleNamespace(env=env, builder=builder, config=env.config, outdir=None)
+    raw_body = (
+        '<section id="foundations-of-geometry"><h1>Foundations of Geometry</h1>'
+        '<p class="rubric"><em>Grundlagen der Geometrie</em> — David Hilbert (1899)</p>'
+        '<div class="title-page docutils container"><div class="line-block"><div class="line">Witness detail</div></div></div>'
+        '<p>Opening synopsis.</p></section>'
+    )
+    ctx: dict = {
+        "body": raw_body,
+        "meta": {},
+        "pathto": lambda target, *_args: str(target),
+        "pagename": "grundlagen/index",
+        "master_doc": "index",
+    }
+    tpl = setup_book_page_context(app, "grundlagen/index", "page.html", ctx, None)
+    assert tpl == "book_layout.html"
+    assert ctx["prev"] is None
+    assert ctx["next"]["link"] == "grundlagen/intro/index.html"
+    assert ctx["book_cover"]["subtitle"] == "Grundlagen der Geometrie"
+    assert ctx["book_cover"]["image_svg"]
+    assert len(ctx["book_cover"]["apparatus"]) >= 3
+    assert "<h1>Foundations of Geometry</h1>" not in ctx["body"]
+    assert '<p class="rubric">' not in ctx["body"]
+    assert '<details class="book-witness-dossier">' in ctx["body"]
+
+    pkg_root = Path(__file__).resolve().parents[1] / "src" / "photon_platform" / "publish"
+    theme_dir = pkg_root / "themes" / "foundation"
+    jenv = Environment(loader=FileSystemLoader(str(theme_dir)))
+    rendered = jenv.get_template("components/book_cover_masthead.html").render(**ctx)
+    assert '<h1 class="book-cover-title">Foundations of Geometry</h1>' in rendered
+    assert "Start Reading &rarr;" in rendered
+    assert "Full Outline (1 unit)" in rendered
+    assert "Glossary" in rendered
+
+
+def test_shorten_crumb_labels_preserves_unspaced_ranges() -> None:
+    from photon_platform.publish.book import (
+        _shorten_book_home_label,
+        _shorten_leaf_crumb_label,
+    )
+
+    assert _shorten_leaf_crumb_label("§§ 1–9") == "§§ 1–9"
+    assert _shorten_leaf_crumb_label("Books I–V") == "Books I–V"
+    assert _shorten_leaf_crumb_label("Book I – Triangles") == "Book I"
+    assert _shorten_book_home_label("Harmonices Mundi: 1619") == "Harmonices Mundi"
+
+
 
 

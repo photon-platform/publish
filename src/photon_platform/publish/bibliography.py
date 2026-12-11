@@ -292,6 +292,22 @@ def render_citation_formats_html(card: Card, *, title: str = "Cite This Work", e
     )
 
 
+def render_static_citation_formats_html(card: Card, *, title: str = "Cite This Work", extra_class: str = "") -> str:
+    """Render script-free Chicago + BibTeX citation box safe for strict EPUB 3 XHTML."""
+    formats = format_all_citations(card)
+    box_id = f"cit-{_slugify(card.id or card.title)}"
+    cls = f"citation-formats-box citation-formats-static {html.escape(extra_class)}".strip()
+    return (
+        f'<section class="{cls}" id="{html.escape(box_id)}">'
+        f'<h3 class="citation-formats-heading">{html.escape(title)}</h3>'
+        f'<div class="citation-format-panel is-active">'
+        f'<p class="citation-static-entry"><strong>Chicago:</strong> {_md_italics_to_html(formats["chicago"])}</p>'
+        f'<pre class="citation-static-bib">{html.escape(formats["bibtex"])}</pre>'
+        f"</div>"
+        f"</section>"
+    )
+
+
 # ---------------------------------------------------------------------------
 # Automated Bidirectional Passage Backlinks (Hoenen-Style Track Grouping)
 # ---------------------------------------------------------------------------
@@ -635,6 +651,209 @@ def render_backlinks_html(
     )
 
 
+def _load_shelf_catalog_data(srcdir: Path) -> tuple[dict[str, str], dict[str, dict[str, Any]]]:
+    """Load GEOMETOR Press `shelf.yaml` series titles and repo entries if available nearby."""
+    entries: dict[str, dict[str, Any]] = {}
+    series_titles: dict[str, str] = {}
+    resolved = srcdir.resolve()
+    shelf_path: Path | None = None
+    for anc in (resolved, *resolved.parents):
+        for rel in ("press/resources/shelf.yaml", "geometor/press/resources/shelf.yaml"):
+            cand = anc / rel
+            if cand.is_file():
+                shelf_path = cand
+                break
+        if shelf_path is not None:
+            break
+    if shelf_path is None:
+        return series_titles, entries
+    try:
+        import yaml
+
+        raw = yaml.safe_load(shelf_path.read_text(encoding="utf-8", errors="ignore")) or {}
+        for skey, sdata in (raw.get("series") or {}).items():
+            if isinstance(sdata, dict) and sdata.get("title"):
+                series_titles[str(skey)] = str(sdata["title"])
+        for item in raw.get("catalog") or []:
+            if not isinstance(item, dict) or not item.get("repo"):
+                continue
+            repo_key = str(item["repo"]).strip().lower()
+            entries[repo_key] = item
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}, {}
+    return series_titles, entries
+
+
+def _is_entity_record_doc(fromdocname: str, doc_meta: dict[str, Any]) -> bool:
+    """Return True when `fromdocname` is an individual person or citation record page."""
+    if not fromdocname or fromdocname.endswith("/index") or fromdocname == "index":
+        return False
+    norm = f"/{fromdocname.strip('/')}"
+    if any(seg in norm for seg in ("/people/", "/bibliography/", "/sources/", "/concordance/")):
+        return True
+    return str(doc_meta.get("type") or "").strip().lower() in {
+        "person",
+        "reference",
+        "source",
+        "source_record",
+    }
+
+
+def _collect_entity_backlinks(
+    env: Any,
+    backlink_index: dict[tuple[str, str], list[RoleOccurrence]],
+    fromdocname: str,
+    doc_meta: dict[str, Any],
+    card: Card | None,
+    *,
+    kind: str = "auto",
+    raw_key: str = "",
+) -> list[RoleOccurrence]:
+    """Gather all non-self `RoleOccurrence` items targeting an entity record page."""
+    if kind == "auto" or not raw_key:
+        inferred_kind, inferred_slug = _infer_backlink_kind_and_slug(fromdocname, doc_meta, card)
+        if kind == "auto":
+            kind = inferred_kind
+        slug = _slugify(raw_key) if raw_key else inferred_slug
+    else:
+        slug = _slugify(raw_key)
+
+    candidate_slugs: list[str] = []
+    if slug:
+        candidate_slugs.append(slug)
+    if card and not raw_key:
+        pref = f"{kind}-"
+        for lbl in card.labels:
+            if lbl.startswith(pref):
+                s2 = _slugify(lbl[len(pref) :])
+                if s2 and s2 not in candidate_slugs:
+                    candidate_slugs.append(s2)
+
+    occs: list[RoleOccurrence] = []
+    for cslug in candidate_slugs:
+        occs.extend(backlink_index.get((kind, cslug), []))
+        # Also match locus-qualified citations (e.g. `aristotle:anal-post:I.2` for work `aristotle-anal-post`)
+        if kind == "cite" and cslug:
+            prefix = f"{cslug}-"
+            for (rk, rslug), rlist in sorted(backlink_index.items()):
+                if rk == "cite" and rslug.startswith(prefix):
+                    occs.extend(rlist)
+    return [o for o in occs if o.docname != fromdocname]
+
+
+def _render_library_locator_html(
+    app: Any,
+    fromdocname: str,
+    card: Card | None,
+    doc_meta: dict[str, Any],
+    *,
+    doctree: nodes.document | None = None,
+) -> str:
+    """Render an 'In the GEOMETOR Library' InterSphinx/edition locator block for entity pages."""
+    srcdir = Path(getattr(app.env, "srcdir", ".") or ".")
+    series_titles, shelf_entries = _load_shelf_catalog_data(srcdir)
+    current_repo = srcdir.resolve().parent.name.lower()
+
+    matched_repos: list[str] = []
+    site_url = str(doc_meta.get("site_url") or (card.site_url if card else "") or "").strip()
+    card_ref = str(doc_meta.get("card_ref") or "").strip()
+
+    def _add_repo(repo_slug: str) -> None:
+        r = repo_slug.strip().lower()
+        if r and r != current_repo and r not in matched_repos:
+            matched_repos.append(r)
+
+    if ":" in card_ref:
+        _add_repo(card_ref.split(":", 1)[0])
+    for url_str in (site_url, str(doc_meta.get("github_url") or "")):
+        m_u = re.search(r"geometor\.github\.io/([A-Za-z0-9_.-]+)|github\.com/geometor/([A-Za-z0-9_.-]+)", url_str, re.IGNORECASE)
+        if m_u:
+            _add_repo(m_u.group(1) or m_u.group(2) or "")
+
+    stem = fromdocname.rsplit("/", 1)[-1].lower()
+    head = re.split(r"[-:_]", stem, maxsplit=1)[0]
+    if stem in shelf_entries:
+        _add_repo(stem)
+    elif head in shelf_entries:
+        _add_repo(head)
+
+    # Also harvest explicit InterSphinx external links already resolved in the record's doctree
+    cited_loci: list[tuple[str, str]] = []
+    seen_hrefs: set[str] = set()
+    if doctree is not None:
+        for ref_node in doctree.findall(nodes.reference):
+            refuri = str(ref_node.get("refuri") or "").strip()
+            if not refuri.startswith(("http://", "https://")):
+                continue
+            m_ext = re.search(r"geometor\.github\.io/([A-Za-z0-9_.-]+)/(.*)", refuri, re.IGNORECASE)
+            if m_ext:
+                ext_repo = m_ext.group(1).lower()
+                _add_repo(ext_repo)
+                if m_ext.group(2).strip("/") and refuri not in seen_hrefs:
+                    seen_hrefs.add(refuri)
+                    lbl = ref_node.astext().strip() or m_ext.group(2)
+                    cited_loci.append((lbl, refuri))
+
+    if not matched_repos and not (site_url.startswith(("http://", "https://")) and f"/{current_repo}/" not in site_url):
+        return ""
+
+    items_html: list[str] = []
+    mapping = getattr(app.config, "intersphinx_mapping", None) or {}
+    for repo_slug in matched_repos:
+        entry = shelf_entries.get(repo_slug) or {}
+        ser_key = str(entry.get("series") or "").strip()
+        ser_title = series_titles.get(ser_key, "GEOMETOR Press")
+        works = entry.get("works") or []
+        work_title = str(works[0].get("title")) if works and isinstance(works[0], dict) and works[0].get("title") else repo_slug.title()
+        work_year = str(works[0].get("year")) if works and isinstance(works[0], dict) and works[0].get("year") else ""
+
+        mapped_val = mapping.get(repo_slug)
+        base_url = mapped_val[0] if isinstance(mapped_val, (tuple, list)) and mapped_val else ""
+        if not base_url:
+            base_url = f"https://geometor.github.io/{repo_slug}/"
+        if card and card.url and card.url.startswith(("http://", "https://")) and f"/{repo_slug}/" in card.url:
+            target_url = card.url
+        elif site_url.startswith(("http://", "https://")) and f"/{repo_slug}/" in site_url:
+            target_url = site_url
+        else:
+            target_url = base_url
+
+        yr_html = f' <span class="library-year">({html.escape(work_year)})</span>' if work_year else ""
+        items_html.append(
+            f'<p class="library-locator-item">'
+            f'<span class="library-series">{html.escape(ser_title)}</span> &#8212; '
+            f'<strong>{html.escape(work_title)}</strong>{yr_html} '
+            f'&#183; <a class="library-link" href="{html.escape(target_url, quote=True)}">Open Edition in GEOMETOR Press &#8599;</a>'
+            f"</p>"
+        )
+
+    if not items_html and site_url.startswith(("http://", "https://")):
+        items_html.append(
+            f'<p class="library-locator-item">'
+            f'<a class="library-link" href="{html.escape(site_url, quote=True)}">Open Edition in GEOMETOR Press &#8599;</a>'
+            f"</p>"
+        )
+
+    if not items_html:
+        return ""
+
+    loci_html = ""
+    if cited_loci:
+        loci_links = ", ".join(
+            f'<a class="library-locus-link" href="{html.escape(u, quote=True)}">{html.escape(l)}</a>'
+            for l, u in cited_loci[:8]
+        )
+        loci_html = f'<p class="library-locator-loci"><strong>Cited Loci:</strong> {loci_links}</p>'
+
+    return (
+        '<section class="geometor-library-locator">'
+        '<h3 class="library-locator-heading">In the GEOMETOR Library</h3>'
+        f'{"".join(items_html)}'
+        f"{loci_html}"
+        "</section>"
+    )
+
+
 def process_bibliography_nodes(app: Any, doctree: nodes.document, fromdocname: str) -> None:
     """Resolve `PendingCitationFormats` and `PendingBacklinks` nodes on `doctree-resolved`."""
     env = app.env
@@ -644,6 +863,9 @@ def process_bibliography_nodes(app: Any, doctree: nodes.document, fromdocname: s
     backlink_index: dict[tuple[str, str], list[RoleOccurrence]] = (
         getattr(env, "publish_apparatus_backlinks", None) or {}
     )
+    is_epub = getattr(builder, "name", "") == "epub" or getattr(builder, "format", "") == "epub"
+    doc_meta = (getattr(env, "metadata", {}) or {}).get(fromdocname, {}) or {}
+    page_card = cached_cards.get(fromdocname)
 
     for node in list(doctree.findall(PendingCitationFormats)):
         address = str(node.get("address") or "").strip()
@@ -651,56 +873,40 @@ def process_bibliography_nodes(app: Any, doctree: nodes.document, fromdocname: s
         if address:
             card = registry.resolve(address, fromdocname=fromdocname)
         else:
-            card = cached_cards.get(fromdocname) or resolve_document_card(
+            card = page_card or resolve_document_card(
                 env, builder, fromdocname, doctree=doctree, registry=registry
             )
         if card is None:
             node.replace_self([])
             continue
-        html_out = render_citation_formats_html(
-            card,
-            title=options.get("title") or "Cite This Work",
-            extra_class=options.get("class") or "",
-        )
+        if is_epub:
+            html_out = render_static_citation_formats_html(
+                card,
+                title=options.get("title") or "Cite This Work",
+                extra_class=options.get("class") or "",
+            )
+        else:
+            html_out = render_citation_formats_html(
+                card,
+                title=options.get("title") or "Cite This Work",
+                extra_class=options.get("class") or "",
+            )
         node.replace_self(nodes.raw("", html_out, format="html"))
 
-    for node in list(doctree.findall(PendingBacklinks)):
+    backlink_nodes = list(doctree.findall(PendingBacklinks))
+    for node in backlink_nodes:
         options = node.get("options") or {}
         raw_key = str(node.get("key") or "").strip()
         kind = str(node.get("kind") or "auto").strip().lower()
-        doc_meta = (getattr(env, "metadata", {}) or {}).get(fromdocname, {}) or {}
-        card = cached_cards.get(fromdocname)
-
-        if kind == "auto" or not raw_key:
-            inferred_kind, inferred_slug = _infer_backlink_kind_and_slug(fromdocname, doc_meta, card)
-            if kind == "auto":
-                kind = inferred_kind
-            slug = _slugify(raw_key) if raw_key else inferred_slug
-        else:
-            slug = _slugify(raw_key)
-
-        candidate_slugs: list[str] = []
-        if slug:
-            candidate_slugs.append(slug)
-        if card and not raw_key:
-            pref = f"{kind}-"
-            for lbl in card.labels:
-                if lbl.startswith(pref):
-                    s2 = _slugify(lbl[len(pref) :])
-                    if s2 and s2 not in candidate_slugs:
-                        candidate_slugs.append(s2)
-
-        occs: list[RoleOccurrence] = []
-        for cslug in candidate_slugs:
-            occs.extend(backlink_index.get((kind, cslug), []))
-            # Also match locus-qualified citations (e.g. `aristotle:anal-post:I.2` for work `aristotle-anal-post`)
-            if kind == "cite" and cslug:
-                prefix = f"{cslug}-"
-                for (rk, rslug), rlist in sorted(backlink_index.items()):
-                    if rk == "cite" and rslug.startswith(prefix):
-                        occs.extend(rlist)
-        # Exclude self-references from the record page itself
-        occs = [o for o in occs if o.docname != fromdocname]
+        occs = _collect_entity_backlinks(
+            env,
+            backlink_index,
+            fromdocname,
+            doc_meta,
+            page_card,
+            kind=kind,
+            raw_key=raw_key,
+        )
         if not occs:
             node.replace_self([])
             continue
@@ -713,6 +919,33 @@ def process_bibliography_nodes(app: Any, doctree: nodes.document, fromdocname: s
             extra_class=options.get("class") or "",
         )
         node.replace_self(nodes.raw("", html_out, format="html"))
+
+    if _is_entity_record_doc(fromdocname, doc_meta):
+        target_parent: nodes.Element = next(
+            (c for c in reversed(doctree.children) if isinstance(c, nodes.section)),
+            doctree,
+        )
+        if not backlink_nodes:
+            auto_occs = _collect_entity_backlinks(env, backlink_index, fromdocname, doc_meta, page_card)
+            if auto_occs:
+                auto_html = render_backlinks_html(
+                    builder,
+                    fromdocname,
+                    auto_occs,
+                    env=env,
+                    title="Occurrences in This Work",
+                )
+                if auto_html:
+                    target_parent.append(nodes.raw("", auto_html, format="html"))
+        lib_html = _render_library_locator_html(
+            app,
+            fromdocname,
+            page_card,
+            doc_meta,
+            doctree=doctree,
+        )
+        if lib_html:
+            target_parent.append(nodes.raw("", lib_html, format="html"))
 
 
 def emit_bibliography_bib(app: Any, exception: Exception | None) -> None:

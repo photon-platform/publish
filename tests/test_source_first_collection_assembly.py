@@ -42,12 +42,15 @@ def test_render_and_sync_collection_containers_idempotent(tmp_path: Path) -> Non
         },
         {
             "path": "ch01",
+            "type": "chapter",
+            "canonical_id": "Chapter I",
             "order": 1,
             "excerpt": "The five groups of geometric axioms.",
             "card_image": "0012.g1.svg",
             "media_style": "vector",
             "anchors": ["sample-ch01"],
-            "title": "Chapter I: The Five Groups of Axioms",
+            "title": "Chapter I",
+            "subtitle": "The Five Groups of Axioms",
             "intro": "Introduces incidence, order, parallels, congruence, and continuity.",
         },
     ]
@@ -64,6 +67,10 @@ def test_render_and_sync_collection_containers_idempotent(tmp_path: Path) -> Non
     assert "   | |" not in root_rst
     assert "\n   |\n" in root_rst
     assert "toc-outline" not in root_rst
+
+    ch01_rst = (book_dir / "ch01" / "index.rst").read_text(encoding="utf-8")
+    assert ":canonical_id: Chapter I" in ch01_rst
+    assert ":subtitle: The Five Groups of Axioms" in ch01_rst
 
     # Second pass must be 100% idempotent (0 writes)
     second = sync_collection_containers(book_dir, containers, write=True)

@@ -19,13 +19,16 @@ Every original woodcut, copperplate, marginal sketch, folding plate, and geometr
 
 ## 2. 4-Step Ink-to-Vector `.euclid-graphic` SVG Calibration
 
-1. **Step 1 — Scan Crop & Ink Centroid Extraction**:
-   - Measure exact bounding box `bbox: [x, y, w, h]` directly from `<NNNN>.png` via `read_file` and record in `<NNNN>.json` with paper background `white_point`.
-   - Threshold paper background to isolate historical ink pixels and extract exact pixel coordinates of line intersections, circle centers/radii, and printed vertex labels.
+Excellent vector capture is a hallmark of GEOMETOR editions. **Never fabricate schematic approximations** or bake modern titles, captions, or explanatory equations inside `<svg>` canvases. Keep archival pixel-calibrated plates (`resources/<edition>/folios/<NNNN>.g<k>.svg`, `data-coord-space="pixel"`) cleanly separated from exact symbolic `geometor.model` constructions (`data-coord-space="math"` in `src/` / `docsrc/studies/` / `_static/constructions/`).
+
+1. **Step 1 — Tight Diagram Crop, `diagram_bbox` & Ink Extraction**:
+   - Measure exact bounding box `bbox: [x, y, w, h]` directly from `<NNNN>.png` via `read_file` and record in `<NNNN>.json` with paper background `white_point`. Exclude figure numbers (`Fig. 12.`), running headers, neighboring diagrams, and paper margins from routine diagram crops.
+   - For multi-zone full-page folding plates whose archival PNG preserves printed legends (`publish_png: true`), add an optional `"diagram_bbox": [x, y, w, h]` (coordinates relative to `<NNNN>.g<k>.png`) in `<NNNN>.json` so `publish folio-compare` scores the pure-geometry SVG cleanly against the diagram sub-region without cropping the historical legends off the archival image.
+   - Threshold paper background (using `white_point` / adaptive 85th-percentile paper normalization for aged/grey paper) to isolate historical ink pixels and extract exact pixel coordinates of line intersections, circle centers/radii, and printed vertex labels.
 2. **Step 2 — `<svg class="geometor-svg euclid-graphic">` Contract & `<defs>` Tick Infrastructure**:
-   - Root attributes: `class="geometor-svg euclid-graphic"`, `data-coord-space="pixel"` (calibrated archival print graphics; live SymPy/`geometor.explorer.render` constructions use `data-coord-space="math"`), `data-graphic-id="<NNNN>.g<k>"`, `data-folio="<NNNN>"`, `data-graphic="g<k>"`, tight `viewBox` + matching `width`/`height`.
-   - Use unified `--geom-*` tokens (`--geom-fg`, `--geom-bg`, `--geom-accent`, `--geom-assert`, `--geom-coincide` via `geometor-svg.css`, with `@media (prefers-color-scheme: dark)` when standalone).
-   - **Zero Inline `<script>`**: Never embed executable `<script>` blocks inside `.svg` files (`GeometorStage` + `geometor_interactive.js` adopt all diagrams externally; only optional `<script type="application/json" class="geometor-model-data">` payloads are permitted).
+   - Root attributes: `class="geometor-svg euclid-graphic"`, `data-coord-space="pixel"` (calibrated archival print graphics; live SymPy/`geometor.explorer.render` constructions use `data-coord-space="math"`), `data-graphic-id="<NNNN>.g<k>"`, `data-folio="<NNNN>"`, `data-graphic="g<k>"`, tight `viewBox` + matching `width`/`height` aligned to the scan crop's exact aspect ratio (`Aspect Δ% <= 2%`).
+   - Use unified `--geom-*` tokens (`--geom-fg`, `--geom-bg`, `--geom-accent`, `--geom-assert`, `--geom-coincide` via `geometor-svg.css`, with `@media (prefers-color-scheme: dark)` when standalone). Render geometric `.geom-label` text strictly in **upright bold sans-serif** (`Fira Sans Condensed` / `Fira Sans`, `font-weight: 700`, `font-style: normal` — never italic serif or baked-in modern titles/subtitles).
+   - **Zero Inline `<script>` & Strict XML NCName IDs**: Never embed executable `<script>` blocks inside `.svg` files (`GeometorStage` + `geometor_interactive.js` adopt all diagrams externally; only optional `<script type="application/json" class="geometor-model-data">` payloads are permitted), and never put colons (`:`) or illegal characters inside `id="..."`.
    - Include `<defs>` with midpoint equality markers `#geom-tick-1`, `#geom-tick-2`, and `#geom-tick-3` (`viewBox="-6 -6 12 12"`, `orient="auto"`, `markerUnits="userSpaceOnUse"`).
    - Organize elements in the **canonical Explorer 5-layer paint order (bottom → top)** using `data-layer` attributes (with legacy `#id` mirrors):
      1. `<g data-layer="graphics" id="graphics">` (polygons, wedges, segments)
@@ -43,9 +46,11 @@ Every original woodcut, copperplate, marginal sketch, folding plate, and geometr
      - Circle: `data-ref="( A B )"` (center `A`, radius point `B`) with `data-aliases="( B C D )"` for 3-letter classical circle names
      - Angle: `data-ref="< B A C )"` (vertex `A` in middle)
      - Polygon: `data-ref="< A B C >"`
-4. **Step 4 — `>= 95%` Pixel-Overlap & Visual Verification**:
-   - Rasterize `<NNNN>.g<k>.svg` at 1:1 scale against the thresholded `<NNNN>.g<k>.png` ink mask (masking out printed letter bounding boxes) and verify **`>= 95%` stroke-to-ink pixel overlap**.
-   - Visually inspect the rendered SVG alongside `<NNNN>.g<k>.png` via `read_file` (or `svxiv`) to confirm zero flipped arcs, zero label-stroke collisions, and clean dark-mode contrast.
+4. **Step 4 — Canonical `publish folio-compare` Gate (`>= 95%`) & Visual Inspection**:
+   - Always run the shared comparison tool (`publish folio-compare --repo <repo> --out-dir /tmp/folio_compare_<repo>`) rather than writing ad-hoc scripts.
+   - Require **`>= 95%` stroke-to-ink precision (`SVG->Scan`)**, **`<= 2%` aspect-ratio delta**, and **zero structural warnings** (layers, scripts, colon IDs, italic labels).
+   - Inspect the generated 3-panel `Scan | SVG | Registered Diff` composites alongside `<NNNN>.g<k>.png` via `read_file` to catch mirrored/rotated figures, missing peripheral geometry, wrong polygon vertex counts, or uncaptured **inscribed plate text, legends, tables, and marginal callouts**.
+   - Transcribe and translate **all** printed text, legends, keys, and inscriptions directly on plates/Tabulae into both the folio RST and English track, wiring every point/segment/arc bidirectionally with `:g:`, `:eq:`, and `:just:` (note: bare `:g:` tokens without `<target>` preserve primes, subscripts, parentheses, and Greek letters intact via `parse_geom_role_text`).
 
 ---
 

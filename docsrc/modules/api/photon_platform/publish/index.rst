@@ -26,18 +26,22 @@ Submodules
    /modules/api/photon_platform/publish/cards/index
    /modules/api/photon_platform/publish/content_audit/index
    /modules/api/photon_platform/publish/directives/index
+   /modules/api/photon_platform/publish/epub_cover/index
+   /modules/api/photon_platform/publish/epub_postprocess/index
    /modules/api/photon_platform/publish/folio_assemble/index
    /modules/api/photon_platform/publish/folio_ingest/index
    /modules/api/photon_platform/publish/folio_links/index
    /modules/api/photon_platform/publish/folio_review/index
    /modules/api/photon_platform/publish/global_conf/index
    /modules/api/photon_platform/publish/images/index
+   /modules/api/photon_platform/publish/math_svg/index
    /modules/api/photon_platform/publish/mcp_server/index
    /modules/api/photon_platform/publish/publish/index
    /modules/api/photon_platform/publish/roles/index
    /modules/api/photon_platform/publish/rst_renderer/index
    /modules/api/photon_platform/publish/social_capture/index
    /modules/api/photon_platform/publish/social_meta/index
+   /modules/api/photon_platform/publish/svg_compare/index
 
 
 Attributes

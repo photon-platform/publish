@@ -1418,11 +1418,13 @@ def audit_edition_structure(edition_dir: Path) -> dict[str, Any]:
 _CONTAINER_META_ORDER: tuple[str, ...] = (
     "layout",
     "type",
+    "canonical_id",
     "navigation",
     "order",
     "nav_title",
     "breadcrumb_title",
     "title",
+    "subtitle",
     "book_title",
     "book_subtitle",
     "author",

@@ -1,0 +1,83 @@
+{# book_cover_masthead.html — Clean instructive masthead for :layout: book root pages #}
+<section class="book-cover-masthead{% if not book_cover.image_svg and not book_cover.image_src %} is-text-only{% endif %}" aria-label="Edition Overview">
+{%- if book_cover.image_svg or book_cover.image_src %}
+  <figure class="book-cover-visual{% if book_cover.media_style == 'dark-plate' %} plate-dark{% elif book_cover.media_style in ('matted-plate', 'color-plate', 'plate') %} plate-matted{% else %} plate-vector{% endif %}">
+{%-   if book_cover.image_svg %}
+    <div class="book-cover-svg">{{ book_cover.image_svg | safe }}</div>
+{%-   else %}
+    <img src="{{ pathto(book_cover.image_src, 1) }}" alt="{{ book_cover.image_alt | e }}"{% if book_cover.image_width and book_cover.image_height %} width="{{ book_cover.image_width }}" height="{{ book_cover.image_height }}"{% endif %} loading="eager" decoding="async" />
+{%-   endif %}
+  </figure>
+{%- endif %}
+  <div class="book-cover-meta">
+{%- if book_cover.kicker or book_cover.year or book_cover.location %}
+    <p class="book-cover-kicker">
+{%-   if book_cover.kicker %}
+      {{ book_cover.kicker }}
+{%-   else %}
+      {%- if book_cover.location %}{{ book_cover.location }}{% if book_cover.year %} &middot; {% endif %}{% endif %}{{ book_cover.year }}
+{%-   endif %}
+    </p>
+{%- endif %}
+    <h1 class="book-cover-title">{{ book_cover.title }}</h1>
+{%- if book_cover.subtitle %}
+    <p class="book-cover-subtitle">{{ book_cover.subtitle }}</p>
+{%- endif %}
+{%- if book_cover.author or book_cover.publisher or book_cover.year %}
+    <p class="book-cover-byline">
+{%-   if book_cover.author %}
+      <strong>{{ book_cover.author }}</strong>
+{%-   endif %}
+{%-   if book_cover.publisher %}
+      <span class="book-cover-sep">&middot;</span>
+      <span>{{ book_cover.publisher }}</span>
+{%-   endif %}
+{%-   if book_cover.year %}
+      <span class="book-cover-sep">&middot;</span>
+      <span>{{ book_cover.year }}</span>
+{%-   endif %}
+    </p>
+{%- endif %}
+{%- if book_cover.synopsis %}
+    <p class="book-cover-synopsis">{{ book_cover.synopsis }}</p>
+{%- endif %}
+{%- if book_cover.start_reading or book_cover.outline_url %}
+    <div class="book-cover-actions">
+{%-   if book_cover.start_reading %}
+      <a class="book-cover-btn is-primary" href="{{ book_cover.start_reading.href | e }}" title="{{ book_cover.start_reading.title | striptags | e }}">Start Reading &rarr;</a>
+{%-   endif %}
+{%-   if book_cover.outline_url %}
+      <a class="book-cover-btn is-secondary" href="{{ book_cover.outline_url | e }}" data-outline-toggle aria-expanded="false" aria-controls="book-outline-drawer">Full Outline{% if book_cover.outline_count %} ({{ book_cover.outline_count }} {% if book_cover.outline_count == 1 %}unit{% else %}units{% endif %}){% endif %}</a>
+{%-   endif %}
+    </div>
+{%- endif %}
+{%- if (book_cover.tracks and book_cover.tracks|length > 1) or book_cover.apparatus %}
+    <div class="book-cover-guide">
+{%-   if book_cover.tracks and book_cover.tracks|length > 1 %}
+      <div class="book-cover-guide-group">
+        <span class="book-cover-guide-label">Tracks</span>
+        <nav class="book-cover-pills" aria-label="Reading Tracks">
+{%-     for tr in book_cover.tracks %}
+{%-       if tr.active %}
+          <strong class="book-cover-pill is-active" aria-current="page">{{ tr.label }}</strong>
+{%-       else %}
+          <a class="book-cover-pill" href="{{ pathto(tr.docname) }}">{{ tr.label }}</a>
+{%-       endif %}
+{%-     endfor %}
+        </nav>
+      </div>
+{%-   endif %}
+{%-   if book_cover.apparatus %}
+      <div class="book-cover-guide-group">
+        <span class="book-cover-guide-label">Apparatus</span>
+        <nav class="book-cover-pills" aria-label="Scholarly Apparatus">
+{%-     for item in book_cover.apparatus %}
+          <a class="book-cover-pill" href="{{ item.href | e }}">{{ item.label }}</a>
+{%-     endfor %}
+        </nav>
+      </div>
+{%-   endif %}
+    </div>
+{%- endif %}
+  </div>
+</section>

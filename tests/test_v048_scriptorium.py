@@ -355,3 +355,58 @@ def test_format_folio_display_non_intrusive() -> None:
     lbl_bare, _ = format_folio_display("0255", "241", masthead=True)
     assert lbl_bare == "Folio 0255 | p. 241"
 
+
+def test_representative_figure_skips_aux_tracks_keeps_primary_tracks(tmp_path: Path) -> None:
+    """_resolve_representative_figure skips summary/notes siblings but still falls back to primary language tracks."""
+    docsrc = tmp_path / "docsrc"
+    unit_dir = docsrc / "book" / "def_08"
+    unit_dir.mkdir(parents=True)
+    out_dir = tmp_path / "docs"
+    out_dir.mkdir(parents=True)
+
+    sum_svg = unit_dir / "editorial.svg"
+    sum_svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>', encoding="utf-8")
+    la_svg = unit_dir / "source.svg"
+    la_svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>', encoding="utf-8")
+
+    dt_en = nodes.document("", nodes.title(text="Definition VIII"))
+    dt_sum = nodes.document("", nodes.title(text="Summary"))
+    dt_sum += nodes.figure("", nodes.image(uri="book/def_08/editorial.svg", alt="Editorial"))
+    dt_notes = nodes.document("", nodes.title(text="Notes"))
+    dt_notes += nodes.figure("", nodes.image(uri="book/def_08/editorial.svg", alt="Notes Fig"))
+
+    doctrees_aux_only = {
+        "book/def_08/index": dt_en,
+        "book/def_08/summary": dt_sum,
+        "book/def_08/notes": dt_notes,
+    }
+    env_aux = SimpleNamespace(
+        srcdir=str(docsrc),
+        config=SimpleNamespace(master_doc="index"),
+        found_docs={"book/def_08/index", "book/def_08/summary", "book/def_08/notes"},
+        metadata={"book/def_08/index": {}, "book/def_08/summary": {}, "book/def_08/notes": {}},
+        get_doctree=lambda d: doctrees_aux_only[d],
+    )
+    builder = SimpleNamespace(outdir=str(out_dir), imagedir="_images")
+
+    assert _resolve_representative_figure(env_aux, builder, "book/def_08/index") is None
+
+    # Primary companion track (la) should still supply a figure when present
+    dt_la = nodes.document("", nodes.title(text="Definitio VIII"))
+    dt_la += nodes.figure("", nodes.image(uri="book/def_08/source.svg", alt="Source"))
+    doctrees_with_la = {
+        **doctrees_aux_only,
+        "book/def_08/la": dt_la,
+    }
+    env_la = SimpleNamespace(
+        srcdir=str(docsrc),
+        config=SimpleNamespace(master_doc="index"),
+        found_docs=set(doctrees_with_la.keys()),
+        metadata={k: {} for k in doctrees_with_la},
+        get_doctree=lambda d: doctrees_with_la[d],
+    )
+    la_fig = _resolve_representative_figure(env_la, builder, "book/def_08/index")
+    assert la_fig is not None
+    assert la_fig["svg_disk_path"] == str(la_svg)
+
+

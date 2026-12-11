@@ -107,13 +107,18 @@ def publish_epub(
     book: str | None = None,
     output: str | None = None,
 ) -> dict[str, Any]:
-    """Build EPUB 3 edition(s) for ``repo``."""
+    """Build and validate EPUB 3 edition(s) for ``repo``."""
+    _reload_modified_publish_modules()
     t0 = time.perf_counter()
     built = publish.build_epub(book=book, output=output, repo=repo, quiet=True)
+    from .epub_postprocess import check_epub
+
+    validations = [check_epub(p) for p in built]
     return {
-        "ok": len(built) > 0,
+        "ok": len(built) > 0 and all(v["ok"] for v in validations),
         "repo": repo,
         "built_epubs": built,
+        "validations": validations,
         "elapsed_s": round(time.perf_counter() - t0, 2),
     }
 

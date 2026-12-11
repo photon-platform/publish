@@ -4566,6 +4566,309 @@ body.light-mode .home-actions a:hover {
   }
 }
 
+/* ==========================================================================
+   Instructive Book Codex Cover Masthead (.book-cover-masthead)
+   ========================================================================== */
+.book-header.is-book-root {
+  margin-bottom: 0.75rem;
+}
+
+.book-cover-masthead {
+  display: grid;
+  grid-template-columns: minmax(190px, 260px) minmax(0, 1fr);
+  gap: 1.5rem 1.85rem;
+  align-items: center;
+  margin: 0.4rem 0 1.65rem 0;
+  padding: 1.45rem 1.6rem;
+  background: var(--book-surface, #232226);
+  border: 1px solid var(--book-border, #3d3934);
+  border-top: 3px solid var(--geom-accent, #e8b85a);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+}
+
+.book-cover-masthead.is-text-only {
+  grid-template-columns: 1fr;
+}
+
+.book-cover-visual {
+  margin: 0 !important;
+  padding: 0.65rem;
+  border-radius: 5px;
+  border: 1px solid rgba(232, 184, 90, 0.25);
+  background: #141417;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 195px;
+}
+
+.book-cover-visual.plate-dark {
+  background: #121215;
+
+  img {
+    mix-blend-mode: screen;
+  }
+}
+
+.book-cover-visual.plate-matted {
+  background: #f4efe4;
+}
+
+.book-cover-visual .book-cover-svg,
+.book-cover-visual svg {
+  width: 100%;
+  height: auto;
+  max-height: 250px;
+  display: block;
+}
+
+.book-cover-visual img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 260px;
+  object-fit: contain;
+  margin: 0 !important;
+}
+
+.book-cover-meta {
+  min-width: 0;
+}
+
+.book-cover-kicker {
+  font-family: var(--geom-font-sans, "Fira Sans Condensed", system-ui, sans-serif);
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--geom-accent, #e8b85a);
+  margin: 0 0 0.4rem 0 !important;
+  text-indent: 0 !important;
+  text-align: left !important;
+}
+
+h1.book-cover-title {
+  font-family: "Noto Serif Display", "Noto Serif", Georgia, serif;
+  font-size: clamp(1.65rem, 2.5vw, 2.2rem);
+  line-height: 1.15;
+  margin: 0 0 0.35rem 0 !important;
+  text-align: left !important;
+}
+
+.book-cover-subtitle {
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--book-text-muted, #bcb5aa);
+  margin: 0 0 0.55rem 0 !important;
+  text-indent: 0 !important;
+  text-align: left !important;
+}
+
+.book-cover-byline {
+  font-family: var(--geom-font-sans, "Fira Sans Condensed", system-ui, sans-serif);
+  font-size: 0.9rem;
+  color: var(--book-text, #ebe6dc);
+  margin: 0 0 0.8rem 0 !important;
+  text-indent: 0 !important;
+  text-align: left !important;
+
+  .book-cover-sep {
+    opacity: 0.5;
+    margin: 0 0.35rem;
+  }
+}
+
+.book-cover-synopsis {
+  font-size: 0.97rem;
+  line-height: 1.56;
+  margin: 0 0 1.05rem 0 !important;
+  text-indent: 0 !important;
+  text-align: left !important;
+  max-width: 62ch;
+}
+
+.book-cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.75rem;
+  margin: 0 0 0.95rem 0;
+}
+
+.book-cover-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.45rem 0.95rem;
+  border-radius: 4px;
+  font-family: var(--geom-font-sans, "Fira Sans Condensed", system-ui, sans-serif);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none !important;
+  border: 1px solid rgba(232, 184, 90, 0.45) !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+  &.is-primary {
+    background: var(--geom-accent, #e8b85a);
+    color: #161412 !important;
+    border-color: var(--geom-accent, #e8b85a) !important;
+  }
+
+  &.is-primary:hover {
+    filter: brightness(1.07);
+  }
+
+  &.is-secondary {
+    background: rgba(232, 184, 90, 0.1);
+    color: var(--geom-accent, #e8b85a) !important;
+  }
+
+  &.is-secondary:hover {
+    background: rgba(232, 184, 90, 0.2);
+    border-color: var(--geom-accent, #e8b85a) !important;
+  }
+}
+
+.book-cover-guide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--book-border, #3d3934);
+}
+
+.book-cover-guide-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.45rem;
+}
+
+.book-cover-guide-label {
+  font-family: var(--geom-font-sans, "Fira Sans Condensed", system-ui, sans-serif);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--book-text-muted, #9c958a);
+  margin-right: 0.15rem;
+}
+
+.book-cover-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.4rem;
+}
+
+.book-cover-pill {
+  display: inline-block;
+  padding: 0.14rem 0.5rem;
+  border-radius: 3px;
+  font-size: 0.8rem;
+  border: 1px solid var(--book-border, #3d3934) !important;
+  background: rgba(255, 255, 255, 0.03);
+  text-decoration: none !important;
+
+  &.is-active {
+    border-color: var(--geom-accent, #e8b85a) !important;
+    color: var(--geom-accent, #e8b85a);
+  }
+}
+
+.book-witness-dossier {
+  margin: 0.85rem 0 1.25rem 0;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--book-border, #3d3934);
+  border-left: 3px solid var(--geom-accent, #e8b85a);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.02);
+
+  summary {
+    cursor: pointer;
+    font-family: var(--geom-font-sans, "Fira Sans Condensed", system-ui, sans-serif);
+    font-size: 0.84rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--geom-accent, #e8b85a);
+  }
+
+  .book-witness-body {
+    margin-top: 0.65rem;
+    font-size: 0.92rem;
+    line-height: 1.5;
+
+    .line-block {
+      margin: 0;
+    }
+
+    .line {
+      margin-bottom: 0.3rem;
+    }
+  }
+}
+
+body.light-mode {
+  .book-cover-masthead {
+    background: var(--book-surface, #f6f2e9);
+    box-shadow: 0 3px 14px rgba(24, 28, 36, 0.07);
+  }
+
+  .book-cover-visual {
+    background: #fcfaf5;
+    border-color: rgba(154, 110, 28, 0.28);
+  }
+
+  .book-cover-visual.plate-dark {
+    background: #f3eee3;
+
+    img {
+      filter: invert(1) contrast(1.06);
+      mix-blend-mode: multiply;
+    }
+  }
+
+  .book-cover-subtitle {
+    color: #575046;
+  }
+
+  .book-cover-byline {
+    color: #1c1917;
+  }
+
+  .book-cover-btn.is-primary {
+    background: #9a6e1c;
+    border-color: #9a6e1c !important;
+    color: #ffffff !important;
+  }
+
+  .book-cover-btn.is-secondary {
+    background: rgba(154, 110, 28, 0.08);
+    border-color: rgba(154, 110, 28, 0.42) !important;
+    color: #8a5612 !important;
+  }
+
+  .book-cover-pill {
+    background: rgba(0, 0, 0, 0.025);
+  }
+
+  .book-witness-dossier {
+    background: rgba(0, 0, 0, 0.02);
+
+    summary {
+      color: #8a5612;
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  .book-cover-masthead {
+    grid-template-columns: 1fr;
+    padding: 1.1rem;
+  }
+
+  .book-cover-visual {
+    min-height: 150px;
+  }
+}
+
 /* -------------------------------------------------------------------------
    Full-Book Outline Page, Recursive Collection Outline & Slide-Over Drawer
    ------------------------------------------------------------------------- */

@@ -200,3 +200,164 @@ def test_audit_repo_books_flags_violations(tmp_path: Path) -> None:
     assert "treatise/sub/index" in rep.duplicate_collection_toctree
     assert any("bibliography.rst" in d for d in rep.duplicated_apparatus)
     assert "treatise/sub/prop_01-en" in rep.redundant_track_lists_in_body
+
+
+def test_cards_and_outlines_omit_per_item_track_clutter() -> None:
+    """Unit cards and outline templates render cleanly without excerpt-tracks or card-tag language pills."""
+    from jinja2 import Environment, FileSystemLoader
+    from photon_platform.publish.book import _render_outline_nodes_html
+
+    theme_dir = Path("/home/phi/PROJECTS/photon-platform/publish/src/photon_platform/publish/themes/foundation")
+    jenv = Environment(loader=FileSystemLoader(str(theme_dir)))
+
+    card_html = jenv.get_template("components/card.html").render(
+        article={
+            "id": "book/sec_01",
+            "docname": "book/sec_01/index",
+            "type": "section",
+            "title": "Epistle Dedicatory",
+            "excerpt_text": "<p>To the Illustrious Estates.</p>",
+            "languages": ["English", "Latin"],
+            "companion_tracks": [
+                {"docname": "book/sec_01/index", "label": "English"},
+                {"docname": "book/sec_01/la", "label": "Latin"},
+            ],
+        },
+        pathto=lambda uri, resource=False: uri,
+        is_hero=False,
+        is_directory=False,
+    )
+    assert "excerpt-tracks" not in card_html
+    assert "card-tag" not in card_html
+    assert "card-listing-footer" not in card_html
+    # Visible card content must omit track/language strings (only data-attributes retain facets for portal search)
+    inner_html = card_html.split('<div class="content card-inner">', 1)[1]
+    assert "English" not in inner_html
+    assert "Latin" not in inner_html
+
+    outline_html = jenv.get_template("collection/outline.html").render(
+        collection={
+            "title": "",
+            "class": "",
+            "articles": [
+                {
+                    "docname": "book/sec_01/index",
+                    "title": "Section 1",
+                    "companion_tracks": [
+                        {"docname": "book/sec_01/index", "label": "English"},
+                        {"docname": "book/sec_01/la", "label": "Latin"},
+                    ],
+                    "children": [],
+                }
+            ],
+            "tree": None,
+        },
+        pathto=lambda uri, resource=False: uri,
+    )
+    assert "excerpt-tracks" not in outline_html
+    assert "Latin" not in outline_html
+
+    fake_builder = SimpleNamespace(get_relative_uri=lambda src, dst: dst + ".html")
+    nav_outline = _render_outline_nodes_html(
+        fake_builder,
+        "book/index",
+        [
+            {
+                "docname": "book/sec_01/index",
+                "title": "Section 1",
+                "subtitle": "",
+                "canonical_id": "§ 1",
+                "folio": "0010",
+                "tracks": [{"key": "en", "label": "English", "docname": "book/sec_01/index"}],
+                "children": [],
+            }
+        ],
+    )
+    assert "excerpt-tracks" not in nav_outline
+
+
+def test_collection_directive_track_resolution_and_no_dup_toctree(tmp_path: Path) -> None:
+    """Track-specific `.. collection::` maps children to sibling `<track>` with fallback and omits duplicate toctree."""
+    from photon_platform.publish.directives.collection import (
+        CollectionDirective,
+        PendingCollection,
+    )
+    from sphinx.addnodes import toctree as sphinx_toctree
+
+    docsrc = tmp_path / "docsrc"
+    for rel in ("book/ch_01/sec_01", "book/ch_01/sec_02"):
+        (docsrc / rel).mkdir(parents=True)
+    (docsrc / "book/ch_01/index.rst").write_text(":layout: book\n\nChapter I\n=========\n", encoding="utf-8")
+    (docsrc / "book/ch_01/la.rst").write_text(":layout: book\n\nCaput I\n=======\n", encoding="utf-8")
+    (docsrc / "book/ch_01/sec_01/index.rst").write_text(":order: 1\n\nS1\n==\n", encoding="utf-8")
+    (docsrc / "book/ch_01/sec_01/la.rst").write_text("S1 LA\n=====\n", encoding="utf-8")
+    (docsrc / "book/ch_01/sec_02/index.rst").write_text(":order: 2\n\nS2\n==\n", encoding="utf-8")
+
+    def _run(docname: str, options: dict) -> list:
+        env = SimpleNamespace(
+            srcdir=str(docsrc),
+            docname=docname,
+            metadata={},
+            app=SimpleNamespace(builder=SimpleNamespace(name="html")),
+        )
+        inst = CollectionDirective.__new__(CollectionDirective)
+        inst.options = options
+        inst.content = []
+        inst.state = SimpleNamespace(document=SimpleNamespace(settings=SimpleNamespace(env=env)))
+        return CollectionDirective.run(inst)
+
+    # Auto-detected from `la.rst` basename
+    res_la = _run("book/ch_01/la", {"sort": "order"})
+    assert len(res_la) == 1 and isinstance(res_la[0], PendingCollection)
+    assert not any(isinstance(n, sphinx_toctree) for n in res_la)
+    assert res_la[0]["docnames"] == ["book/ch_01/sec_01/la", "book/ch_01/sec_02/index"]
+
+    # Explicit `:track: la` option (e.g., on `title-la.rst` or named page)
+    res_exp = _run("book/ch_01/index", {"sort": "order", "track": "la"})
+    assert len(res_exp) == 1 and isinstance(res_exp[0], PendingCollection)
+    assert res_exp[0]["docnames"] == ["book/ch_01/sec_01/la", "book/ch_01/sec_02/index"]
+
+
+def test_breadcrumbs_stay_on_active_language_track() -> None:
+    """Container and book-root breadcrumbs resolve to matching sibling `<track>` pages when available."""
+    from photon_platform.publish.book import resolve_page_breadcrumbs
+
+    env = SimpleNamespace(
+        config=SimpleNamespace(master_doc="index"),
+        found_docs={
+            "index",
+            "harmonices_mundi/index",
+            "harmonices_mundi/title-la",
+            "harmonices_mundi/liber_i/index",
+            "harmonices_mundi/liber_i/la",
+            "harmonices_mundi/liber_i/prop_01/index",
+            "harmonices_mundi/liber_i/prop_01/la",
+        },
+        metadata={
+            "harmonices_mundi/index": {"layout": "book", "book_title": "The Harmony of the World", "breadcrumb_title": "Harmony"},
+            "harmonices_mundi/title-la": {"layout": "book", "breadcrumb_title": "Harmonices Mundi"},
+            "harmonices_mundi/liber_i/index": {"layout": "book", "title": "Book I"},
+            "harmonices_mundi/liber_i/la": {"layout": "book", "title": "Liber I"},
+            "harmonices_mundi/liber_i/prop_01/index": {"layout": "book", "canonical_id": "I.Prop. I", "title": "Proposition I"},
+            "harmonices_mundi/liber_i/prop_01/la": {"layout": "book", "canonical_id": "I.Prop. I", "title": "Propositio I"},
+        },
+        titles={},
+    )
+    ctx = {
+        "is_book_page": True,
+        "book_root": "harmonices_mundi/index",
+        "book_title": "The Harmony of the World",
+        "book_short_title": "Harmony",
+        "canonical_id": "I.Prop. I",
+        "book_breadcrumbs": [{"docname": "harmonices_mundi/liber_i/index", "title": "Book I"}],
+        "book_tracks": [
+            {"key": "en", "label": "English", "docname": "harmonices_mundi/liber_i/prop_01/index"},
+            {"key": "la", "label": "Latin", "docname": "harmonices_mundi/liber_i/prop_01/la"},
+        ],
+    }
+    res = resolve_page_breadcrumbs(SimpleNamespace(), env, "harmonices_mundi/liber_i/prop_01/la", ctx)
+    crumbs = res["page_breadcrumbs"]
+    assert crumbs[0]["docname"] == "harmonices_mundi/title-la"
+    assert crumbs[0]["title"] == "Harmonices Mundi"
+    assert crumbs[1]["docname"] == "harmonices_mundi/liber_i/la"
+    assert crumbs[1]["title"] == "Liber I"

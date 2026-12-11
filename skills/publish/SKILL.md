@@ -74,9 +74,12 @@ Always pass explicit `--repo /home/phi/PROJECTS/<org>/<repo>` (never `cd` or leg
 | Clean build cache | `publish clean --repo <repo>` | `publish_clean` |
 | Ingest archival PDF → 300 DPI PNGs | `publish folio-ingest --repo <repo> --json` | `publish_folio_ingest` |
 | Audit/optimize folio links & scans | `publish folio-links --repo <repo> [--optimize-scans] --json` | `publish_folio_links` |
+| Compare SVGs vs. scan crops (`Scan \| SVG \| Diff`) | `publish folio-compare --repo <repo> --out-dir /tmp/folio_compare_<repo>` | — |
 | Compile vetted folios → Book Codex | `publish assemble --repo <repo> --json` | `publish_assemble` |
 | Strict Book Codex compliance audit | `publish audit-book --repo <repo> --strict --json` | `publish_audit_book` |
-| Build EPUB 3 edition | `publish epub --repo <repo>` | `publish_epub` |
+| Build EPUB 3 edition | `publish epub --repo <repo> --strict --json` | `publish_epub` |
+| Validate EPUB 3 archive(s) | `publish epub-check <epub-or-dir> --json` | — |
+| Build Print PDF edition | `/home/phi/PROJECTS/geometor/.venv/bin/python -m geometor.press codex-pdf --repo <repo> --book <book> --format trade --output /tmp/<book>.pdf` | — |
 | Render OG social banner | `publish social-banner --repo <repo>` | `publish_social_banner` |
 | Launch interactive folio review UI | `publish folio --root <repo>/resources/<ed> --port 5050` | *(CLI interactive server)* |
 
@@ -88,3 +91,4 @@ Before finishing any site, portal, or pipeline change:
 1. Run `publish folio-links --repo <repo> --json` (confirm 100% resolved folio directives/badges on codex repos).
 2. Run `publish audit-book --repo <repo> --strict --json` (confirm zero strict compliance defects on `:layout: book` repos).
 3. Run `publish build --repo <repo> --jobs 4 --json` (confirm `"ok": true` and zero Sphinx errors).
+4. On any `:layout: book` edition with EPUB output, run `publish epub --repo <repo>` (`--strict` is enabled by default) and/or `publish epub-check <epub-or-dir>` and require `0` built-in errors (and `0` external W3C `epubcheck` errors when installed) before releasing or uploading to Google Play Books, Thorium, or Cantook.

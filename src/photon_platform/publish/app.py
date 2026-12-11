@@ -60,9 +60,110 @@ def serve(repo, host, port, build_first, no_browser):
 @click.option('--repo', default=None, help='Path to target repository root (default: current directory).')
 @click.option('--book', default=None, help='Book subdirectory in docsrc/ (auto-detected if omitted).')
 @click.option('--output', '-o', default=None, help='Optional output path for the generated .epub file.')
-def epub(repo, book, output):
-    """Builds an EPUB 3 edition for the book subtree in docsrc/."""
-    publish.build_epub(book=book, output=output, repo=repo)
+@click.option('--strict/--no-strict', default=True, show_default=True, help='Fail non-zero if EPUB 3 validation reports errors.')
+@click.option('--no-epubcheck', is_flag=True, help='Skip external W3C epubcheck even if installed.')
+@click.option('--json', 'as_json', is_flag=True, help='Emit structured JSON build and validation summary.')
+def epub(repo, book, output, strict, no_epubcheck, as_json):
+    """Builds and validates an EPUB 3 edition for the book subtree in docsrc/."""
+    import json
+
+    from .epub_postprocess import check_epub
+
+    if as_json:
+        built = publish.build_epub(
+            book=book,
+            output=output,
+            repo=repo,
+            quiet=True,
+            strict=False,
+            use_epubcheck=not no_epubcheck,
+        )
+        validations = [check_epub(p, use_epubcheck=not no_epubcheck) for p in built]
+        ok = len(built) > 0 and all(v["ok"] for v in validations)
+        click.echo(
+            json.dumps(
+                {
+                    "ok": ok,
+                    "repo": repo,
+                    "built_epubs": built,
+                    "validations": validations,
+                },
+                indent=2,
+            )
+        )
+        if not built or (strict and not ok):
+            raise SystemExit(1)
+        return
+
+    try:
+        built = publish.build_epub(
+            book=book,
+            output=output,
+            repo=repo,
+            strict=strict,
+            use_epubcheck=not no_epubcheck,
+        )
+    except RuntimeError as exc:
+        click.echo(f"Error: {exc}", err=True)
+        raise SystemExit(1) from exc
+    if not built:
+        raise SystemExit(1)
+
+
+@cli.command("epub-check")
+@click.argument("paths", nargs=-1, type=click.Path(exists=True))
+@click.option("--no-epubcheck", is_flag=True, help="Skip external W3C epubcheck even if installed.")
+@click.option("--json", "as_json", is_flag=True, help="Emit structured JSON validation report.")
+def epub_check_cmd(paths, no_epubcheck, as_json):
+    """Validates one or more EPUB 3 files or directories against Play Books & EPUBCheck rules."""
+    import json
+
+    from .epub_postprocess import check_epub, collect_epub_paths
+
+    targets = paths or (".",)
+    epub_files = collect_epub_paths(targets)
+    if not epub_files:
+        if as_json:
+            click.echo(json.dumps({"ok": False, "error": "No .epub files found", "epubs": []}, indent=2))
+        else:
+            click.echo("Error: No .epub files found.", err=True)
+        raise SystemExit(1)
+
+    results = [check_epub(p, use_epubcheck=not no_epubcheck) for p in epub_files]
+    ok = all(r["ok"] for r in results)
+
+    if as_json:
+        click.echo(json.dumps({"ok": ok, "count": len(results), "epubs": results}, indent=2))
+        if not ok:
+            raise SystemExit(1)
+        return
+
+    any_epubcheck = False
+    for r in results:
+        ec = r["epubcheck"]
+        if ec["available"]:
+            any_epubcheck = True
+        total_errs = len(r["errors"]) + len(ec["errors"])
+        mark = "✓" if r["ok"] else "✗"
+        size_kb = r["size_bytes"] // 1024
+        click.echo(
+            f"  {mark} {r['name']} ({size_kb} KB) | "
+            f"spine={r['spine_count']} | svg_pages={r['svg_pages']} | "
+            f"errors={total_errs} | id={r['identifier'] or 'missing'}"
+        )
+        for err in r["errors"][:10]:
+            click.echo(f"      ! [builtin] {err}")
+        for err in ec["errors"][:10]:
+            click.echo(f"      ! [epubcheck] {err}")
+
+    if not no_epubcheck and not any_epubcheck:
+        click.echo(
+            "Note: external W3C epubcheck not installed "
+            "(optional second stage; install via `sudo apt install epubcheck` "
+            "or ~/.local/share/epubcheck/epubcheck.jar)."
+        )
+    if not ok:
+        raise SystemExit(1)
 
 
 @cli.command()
@@ -377,5 +478,64 @@ def assemble_cmd(repo, edition, check, notes_only, as_json):
                 click.echo(f"  ! {field_name} ({len(missing)}): {preview}{suffix}")
     if not res.get("ok"):
         raise SystemExit(1)
+
+
+@cli.command("folio-compare")
+@click.option("--repo", default=".", help="Path to target repository root (default: current directory).")
+@click.option("--edition", default=None, help="Optional edition slug under resources/ (e.g. mysterium_cosmographicum).")
+@click.option("--folio", default=None, help="Optional 4-digit folio ID filter (e.g. 0026).")
+@click.option("--graphic", default=None, help="Optional graphic ID filter (e.g. 0026.g1 or g1).")
+@click.option("--out-dir", default=None, help="Directory for 3-panel compare PNGs (defaults to /tmp/publish_folio_compare/<repo>).")
+@click.option("--tolerance", default=4, show_default=True, type=int, help="Pixel dilation radius for stroke-to-ink alignment tolerance.")
+@click.option("--no-images", is_flag=True, help="Skip writing 3-panel comparison PNGs (metrics only).")
+@click.option("--json", "as_json", is_flag=True, help="Emit structured JSON comparison report.")
+def folio_compare_cmd(repo, edition, folio, graphic, out_dir, tolerance, no_images, as_json):
+    """Compare calibrated .euclid-graphic SVGs against archival scan crops (`<NNNN>.g<k>.png`)."""
+    import json
+    from pathlib import Path
+
+    from .svg_compare import compare_repo_graphics
+
+    report = compare_repo_graphics(
+        Path(repo).resolve(),
+        edition=edition,
+        folio=folio,
+        graphic=graphic,
+        out_dir=Path(out_dir).resolve() if out_dir else None,
+        tolerance=tolerance,
+        render_images=not no_images,
+    )
+    if as_json:
+        click.echo(json.dumps(report, indent=2))
+        return
+
+    click.echo(
+        f"folio-compare: {report['repo_name']} | matched={report['matched_count']} "
+        f"| scan_only={report['scan_only_count']} | avg_svg->scan={report['avg_svg_on_scan_pct']:.1f}% "
+        f"| avg_scan->svg={report['avg_scan_covered_pct']:.1f}% | avg_F1={report['avg_f1_score']:.1f}%"
+    )
+    if report["results"]:
+        click.echo("")
+        click.echo(
+            f"{'Edition':<26} {'Graphic':<10} {'SVG->Scan':>9} {'Scan->SVG':>9} {'F1':>7} {'AspΔ%':>7}  Warnings"
+        )
+        click.echo("-" * 92)
+        for item in report["results"]:
+            warns = "; ".join(item["warnings"]) if item["warnings"] else "OK"
+            click.echo(
+                f"{item['edition']:<26} {item['graphic_id']:<10} "
+                f"{item['svg_on_scan_pct']:>8.1f}% {item['scan_covered_pct']:>8.1f}% "
+                f"{item['f1_score']:>6.1f}% {item['aspect_diff_pct']:>6.1f}%  {warns}"
+            )
+    if report["scan_only"]:
+        click.echo("")
+        click.echo(f"Scan-only crops without .svg ({len(report['scan_only'])}):")
+        for s in report["scan_only"]:
+            cap = f" — {s['caption']}" if s.get("caption") else ""
+            click.echo(f"  * {s['edition']}/{s['graphic_id']} ({s['type']}, publish_png={s['publish_png']}){cap}")
+    if report.get("out_dir") and report["matched_count"]:
+        click.echo("")
+        click.echo(f"Compare composites written to: {report['out_dir']}")
+
 
 

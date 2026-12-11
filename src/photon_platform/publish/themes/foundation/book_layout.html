@@ -3,9 +3,9 @@
 {%- block body %}
     <article class="book-layout book-reading-pane"{% if pagename %} data-pagename="{{ pagename }}"{% endif %}{% if folio %} data-folio="{{ folio }}"{% endif %}{% if canonical_id %} data-canonical-id="{{ canonical_id }}"{% endif %}{% if book_has_outline and book_outline_data_js %} data-outline-src="{{ pathto(book_outline_data_js, 1) }}" data-outline-url="{{ pathto(book_outline_doc) }}"{% endif %}>
 {%- if pagename != master_doc %}
-      <header class="book-header">
+      <header class="book-header{% if book_cover %} is-book-root{% endif %}">
 {%-   include "layout/_breadcrumbs.html" %}
-{%-   if prev or next or book_tracks or book_has_outline %}
+{%-   if not book_cover and (prev or next or book_tracks or book_has_outline) %}
         <div class="book-header-nav">
           <div class="book-nav-prev">
 {%-     if prev %}
@@ -49,7 +49,10 @@
 {%-   endif %}
       </header>
 {%- endif %}
-      <div class="content body book-content folio-book-page{% if has_margin_rail %} has-margin-rail{% endif %}{% if has_margin_notes %} has-margin-notes{% endif %}" role="main">
+      <div class="content body book-content folio-book-page{% if book_cover %} is-book-root-page{% endif %}{% if has_margin_rail %} has-margin-rail{% endif %}{% if has_margin_notes %} has-margin-notes{% endif %}" role="main">
+{%- if book_cover %}
+{%-   include "components/book_cover_masthead.html" %}
+{%- endif %}
         {% block book_content %}{{ body | indent(8) }}{% endblock %}
       </div>
       <footer class="book-footer">

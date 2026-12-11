@@ -20,6 +20,7 @@ Functions
    photon_platform.publish.app.test
    photon_platform.publish.app.serve
    photon_platform.publish.app.epub
+   photon_platform.publish.app.epub_check_cmd
    photon_platform.publish.app.mcp
    photon_platform.publish.app.folio
    photon_platform.publish.app.folio_links_cmd
@@ -28,6 +29,7 @@ Functions
    photon_platform.publish.app.audit_book_cmd
    photon_platform.publish.app.audit_content_cmd
    photon_platform.publish.app.assemble_cmd
+   photon_platform.publish.app.folio_compare_cmd
 
 
 Module Contents
@@ -58,9 +60,14 @@ Module Contents
    Serves docs/ on the first open port >= 8000 and launches Chrome.
 
 
-.. py:function:: epub(repo, book, output)
+.. py:function:: epub(repo, book, output, strict, no_epubcheck, as_json)
 
-   Builds an EPUB 3 edition for the book subtree in docsrc/.
+   Builds and validates an EPUB 3 edition for the book subtree in docsrc/.
+
+
+.. py:function:: epub_check_cmd(paths, no_epubcheck, as_json)
+
+   Validates one or more EPUB 3 files or directories against Play Books & EPUBCheck rules.
 
 
 .. py:function:: mcp()
@@ -101,5 +108,10 @@ Module Contents
 .. py:function:: assemble_cmd(repo, edition, check, notes_only, as_json)
 
    Audits and compiles vetted per-folio transcriptions into Book Codex sources.
+
+
+.. py:function:: folio_compare_cmd(repo, edition, folio, graphic, out_dir, tolerance, no_images, as_json)
+
+   Compare calibrated .euclid-graphic SVGs against archival scan crops (`<NNNN>.g<k>.png`).
 
 
