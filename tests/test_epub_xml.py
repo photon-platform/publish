@@ -7,7 +7,11 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from jinja2 import Environment, FileSystemLoader
-from photon_platform.publish.book import _enhance_epub_body_html, _sanitize_epub_xhtml
+from photon_platform.publish.book import (
+    _build_epub_chapter_nav_html,
+    _enhance_epub_body_html,
+    _sanitize_epub_xhtml,
+)
 
 
 class _FakeBuilder:
@@ -157,6 +161,8 @@ def test_build_epub_preserves_collection_nav_breadcrumbs_and_svg_css(tmp_path: P
         assert 'class="epub-chapter-nav epub-chapter-nav-bottom"' in ch1_xhtml
         assert ch1_xhtml.index("epub-chapter-nav-top") < ch1_xhtml.index("<h1")
         assert ch1_xhtml.index("<h1") < ch1_xhtml.index("epub-chapter-nav-bottom")
+        assert 'class="epub-nav-next"' in ch1_xhtml
+        assert 'title="Chapter II: Second"' in ch1_xhtml
         assert "Chapter II: Second" in ch1_xhtml
         assert "_static/css/geometor-svg.css" not in ch1_xhtml
         ET.fromstring(ch1_xhtml)
@@ -1299,11 +1305,30 @@ def test_epub_svg_normalizes_and_validates_strict_ncname_ids(tmp_path: Path) -> 
     assert validate_epub(bad_epub) == []
 
 
-
-
-
-
-
-
+def test_epub_chapter_nav_generic_buttons_and_unescaped_titles() -> None:
+    """EPUB chapter nav uses compact Prev/Next labels with un-double-escaped hover titles."""
+    app = SimpleNamespace(
+        builder=_FakeBuilder(),
+        env=SimpleNamespace(found_docs={"book/index", "book/ch1", "book/ch2", "book/ch3"}, metadata={}),
+        config=SimpleNamespace(master_doc="index"),
+    )
+    book_ctx = {
+        "book_root": "book/index",
+        "prev": {
+            "docname": "book/ch1",
+            "title": "Book I — Demonstrative Science &amp; Axioms",
+        },
+        "next": {
+            "docname": "book/ch3",
+            "title": "Posterior Analytics I.2 — Episteme &amp; First Principles",
+        },
+    }
+    html = _build_epub_chapter_nav_html(app, "book/ch2", book_ctx, position="top")
+    assert ">&#8592; Prev</a>" in html
+    assert ">Next &#8594;</a>" in html
+    assert ">&#8592; Book I" not in html
+    assert 'title="Book I — Demonstrative Science &amp; Axioms"' in html
+    assert 'title="Posterior Analytics I.2 — Episteme &amp; First Principles"' in html
+    assert "&amp;amp;" not in html
 
 

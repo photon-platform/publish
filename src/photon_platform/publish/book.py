@@ -1594,7 +1594,9 @@ def _build_epub_chapter_nav_html(
     def _resolve_rel(item: Any) -> tuple[str, str] | None:
         if not isinstance(item, dict):
             return None
-        title = _html.escape(str(item.get("title") or "").strip())
+        raw_title = str(item.get("title") or "").strip()
+        plain_title = _html.unescape(re.sub(r"<[^>]+>", "", raw_title)).strip()
+        title = _html.escape(plain_title, quote=True)
         if not title:
             return None
         if item.get("link"):
@@ -1612,7 +1614,10 @@ def _build_epub_chapter_nav_html(
 
     links: list[str] = []
     if prev_pair:
-        links.append(f'<a class="epub-nav-prev" rel="prev" href="{prev_pair[0]}">&#8592; {prev_pair[1]}</a>')
+        links.append(
+            f'<a class="epub-nav-prev" rel="prev" href="{prev_pair[0]}" '
+            f'title="{prev_pair[1]}" aria-label="Previous: {prev_pair[1]}">&#8592; Prev</a>'
+        )
     else:
         links.append('<span class="epub-nav-spacer" aria-hidden="true"></span>')
 
@@ -1623,7 +1628,10 @@ def _build_epub_chapter_nav_html(
         links.append(f'<a class="epub-nav-contents" href="{root_href}">{toc_lbl}</a>')
 
     if next_pair:
-        links.append(f'<a class="epub-nav-next" rel="next" href="{next_pair[0]}">{next_pair[1]} &#8594;</a>')
+        links.append(
+            f'<a class="epub-nav-next" rel="next" href="{next_pair[0]}" '
+            f'title="{next_pair[1]}" aria-label="Next: {next_pair[1]}">Next &#8594;</a>'
+        )
     else:
         links.append('<span class="epub-nav-spacer" aria-hidden="true"></span>')
 
@@ -2258,6 +2266,8 @@ def _update_book_prev_next(app: Any, pagename: str, context: dict[str, Any]) -> 
                 title_str = ""
         if not title_str:
             title_str = _get_doc_title(env, target_doc, _get_doc_metadata(env, target_doc))
+        import html as _html
+        title_str = _html.unescape(re.sub(r"<[^>]+>", "", str(title_str or ""))).strip()
         return {"link": link, "title": title_str}
 
     start_rel = relations[start_doc]

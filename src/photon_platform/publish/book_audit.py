@@ -186,6 +186,9 @@ class BookAuditReport:
     folio_layer_gaps: list[dict[str, Any]] = field(default_factory=list)
     unlinked_euclid_refs: list[dict[str, Any]] = field(default_factory=list)
     missing_card_excerpts: list[str] = field(default_factory=list)
+    unaccounted_persons: list[dict[str, Any]] = field(default_factory=list)
+    unaccounted_cites: list[dict[str, Any]] = field(default_factory=list)
+    truncated_concordance_records: list[str] = field(default_factory=list)
 
     @property
     def issue_count(self) -> int:
@@ -228,12 +231,29 @@ def audit_repo_books(repo_root: Path) -> BookAuditReport:
 
     # 1. Check apparatus duplication between docsrc root and book subdirectories
     root_app = {f for f in _APPARATUS_FILES if (docsrc / f).is_file()}
+    v2_apparatus = False
+    conc_meta_path = repo_root / "resources" / "concordance.json"
+    if conc_meta_path.is_file():
+        v2_apparatus = '"geometor.concordance.v2"' in conc_meta_path.read_text(encoding="utf-8", errors="ignore")
     for sub in sorted(docsrc.iterdir()):
         if not sub.is_dir() or sub.name.startswith(".") or sub.name in _INFRA_DIRS:
             continue
         for f in _APPARATUS_FILES:
-            if (sub / f).is_file() and f in root_app:
+            cand = sub / f
+            if cand.is_file() and f in root_app:
+                head = "\n".join(cand.read_text(encoding="utf-8", errors="ignore").splitlines()[:15])
+                if ":assembled: true" in head or (v2_apparatus and f.endswith("/index.rst")):
+                    continue
                 report.duplicated_apparatus.append(f"{sub.name}/{f} (also at docsrc/{f})")
+
+    conc_dir = docsrc / "concordance"
+    if conc_dir.is_dir():
+        for rec_rst in sorted(conc_dir.glob("*.rst")):
+            if rec_rst.name == "index.rst":
+                continue
+            rec_txt = rec_rst.read_text(encoding="utf-8", errors="ignore")
+            if re.search(r"…\s*$", rec_txt, re.MULTILINE):
+                report.truncated_concordance_records.append(f"concordance/{rec_rst.name}")
 
     # 2. Discover :book_title: roots and inspect every RST file
     all_book_title_docs: list[str] = []
@@ -375,6 +395,25 @@ def audit_repo_books(repo_root: Path) -> BookAuditReport:
                             "orig_folios": sorted(orig_folios),
                         }
                     )
+
+    # 4b. Reference accountability when repo uses v2 source-first apparatus
+    if v2_apparatus and report.book_roots:
+        from .apparatus_assemble import (
+            load_repo_apparatus_registry,
+            scan_book_references,
+        )
+
+        for book_root in report.book_roots:
+            b_slug = book_root.removesuffix("/index")
+            b_path = docsrc / b_slug
+            if not b_path.is_dir():
+                continue
+            b_reg = load_repo_apparatus_registry(repo_root, book_slug=b_slug)
+            scan = scan_book_references(b_path, b_reg, book_slug=b_slug)
+            for key, docs in scan["unaccounted_persons"].items():
+                report.unaccounted_persons.append({"book": b_slug, "key": key, "docs": docs[:5]})
+            for key, docs in scan["unaccounted_cites"].items():
+                report.unaccounted_cites.append({"book": b_slug, "key": key, "docs": docs[:5]})
 
     # 5. Audit folio-layer traceability under resources/ for editions with 4-digit scans
     res_dir = repo_root / "resources"

@@ -2,6 +2,16 @@ changelog
 =========
 
 
+0.16.0
+======
+*2026-12-12*
+
+- **added**: Book-Scoped Common Apparatus Assembler (:mod:`photon_platform.publish.apparatus_assemble`) wired into ``publish assemble`` for ``"schema_version": "geometor.concordance.v2"`` repositories—compiling per-book ``people/``, authorial ``bibliography/``, and contemporary/subsequent ``concordance/`` (with book-scoped ``.. backlinks::``, outward ``In the GEOMETOR Library`` / ``GEOMETOR Website`` links, and site-wide union rollups).
+- **added**: Source commit and toolchain provenance stamping (:mod:`photon_platform.publish.provenance`) in ``publish epub`` and ``finalize_epub()`` (embedding ``geometor.<pkg> vX.Y.Z (<sha>)`` and ``photon_platform.publish v0.16.0`` in OPF ``<dc:source>`` / ``schema:version`` / ``geometor:build-provenance`` metadata and ``index.xhtml`` colophon), with a default clean-working-tree guard and ``--force`` iteration override (``-dirty``).
+- **added**: Strict reference accountability checks (``unaccounted_persons``, ``unaccounted_cites``, ``truncated_concordance_records``) in :mod:`photon_platform.publish.book_audit`.
+- **changed**: Simplified EPUB 3 chapter navigation bars to compact ``← Prev`` / ``Contents`` / ``Next →`` controls with un-double-escaped hover ``title`` and ``aria-label`` attributes; stripped ``<book>-`` anchor prefixes in single-book EPUB staging so clickable ``:person:`` and ``:cite:`` aliases and locus-qualified citations resolve directly to in-book EPUB record pages.
+
+
 0.15.1
 ======
 *2026-12-08*

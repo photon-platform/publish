@@ -15,6 +15,7 @@ import socketserver
 import subprocess
 import sys
 import time
+import unicodedata
 import uuid
 import webbrowser
 from collections.abc import Iterator
@@ -791,6 +792,12 @@ def _hardlink_or_copy_tree(
                     shutil.copy2(item, target)
 
 
+def _ascii_fold_slug(raw: str) -> str:
+    """Return an ASCII-folded kebab-case slug matching accented names/citations."""
+    folded = unicodedata.normalize("NFKD", raw or "").encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-z0-9]+", "-", folded.lower()).strip("-")
+
+
 def _collect_book_apparatus_slugs(book_srcdir: Path) -> tuple[set[str], set[str]]:
     """Collect normalized ``:person:`` and ``:cite:`` slugs referenced anywhere in ``book_srcdir``."""
     person_slugs: set[str] = set()
@@ -809,7 +816,32 @@ def _collect_book_apparatus_slugs(book_srcdir: Path) -> tuple[set[str], set[str]
                 slug = re.sub(r"[^a-z0-9]+", "-", raw.lower()).strip("-")
                 if slug:
                     bucket.add(slug)
+                ascii_slug = _ascii_fold_slug(raw)
+                if ascii_slug:
+                    bucket.add(ascii_slug)
     return person_slugs, cite_slugs
+
+
+def _harvest_record_match_keys(rst_path: Path, meta: dict[str, str], role_prefix: str) -> set[str]:
+    """Collect raw and ASCII-folded slugs, anchors, citation keys, and aliases for an entity RST."""
+    raw_candidates: list[str] = [rst_path.stem]
+    for fld in ("citation_key", "canonical_id", "aliases", "alt_names"):
+        val = str(meta.get(fld) or "").strip()
+        if val:
+            raw_candidates.extend(part.strip() for part in val.split(",") if part.strip())
+    txt = rst_path.read_text(encoding="utf-8", errors="ignore")
+    for m in re.finditer(r"^\.\.\s+_([A-Za-z0-9_.:-]+):\s*$", txt, flags=re.MULTILINE):
+        anc = m.group(1).strip()
+        raw_candidates.append(anc.removeprefix(f"{role_prefix}-"))
+    keys: set[str] = set()
+    for cand in raw_candidates:
+        s1 = re.sub(r"[^a-z0-9]+", "-", cand.lower()).strip("-")
+        s2 = _ascii_fold_slug(cand)
+        if s1:
+            keys.add(s1)
+        if s2:
+            keys.add(s2)
+    return keys
 
 
 def _stage_epub_entity_dir(
@@ -822,6 +854,7 @@ def _stage_epub_entity_dir(
     anchor: str,
     referenced_slugs: set[str],
     book_scoped: bool,
+    require_referenced: bool = False,
 ) -> bool:
     """Stage per-entity ``people/`` or ``bibliography/`` RST records into EPUB with a real toctree."""
     if src_dir is None or not src_dir.is_dir():
@@ -831,29 +864,25 @@ def _stage_epub_entity_dir(
         return False
 
     selected: list[Path] = []
-    if book_scoped or not referenced_slugs:
+    if (book_scoped or not referenced_slugs) and not require_referenced:
         selected = all_records
     else:
         for p in all_records:
-            meta, _, anc, _ = _extract_static_apparatus_record(p)
-            stem_slug = re.sub(r"[^a-z0-9]+", "-", p.stem.lower()).strip("-")
-            cit_key = re.sub(r"[^a-z0-9]+", "-", str(meta.get("citation_key") or "").lower()).strip("-")
-            anc_slug = re.sub(
-                r"[^a-z0-9]+",
-                "-",
-                anc.removeprefix(f"{role_prefix}-").lower(),
-            ).strip("-")
-            keys = {k for k in (stem_slug, cit_key, anc_slug) if k}
+            meta, _, _, _ = _extract_static_apparatus_record(p)
+            keys = _harvest_record_match_keys(p, meta, role_prefix)
             if any(
                 r in keys or any(r.startswith(f"{k}-") for k in keys)
                 for r in referenced_slugs
             ):
                 selected.append(p)
         if not selected:
+            if require_referenced:
+                return False
             selected = all_records
 
     dst_dir.mkdir(parents=True, exist_ok=True)
     stems: list[str] = []
+    b_prefix = re.escape(src_dir.parent.name) if book_scoped else ""
     for p in selected:
         raw_txt = p.read_text(encoding="utf-8", errors="ignore")
         cleaned_lines = [
@@ -861,6 +890,11 @@ def _stage_epub_entity_dir(
             for ln in raw_txt.splitlines()
             if not re.match(r"^\s*\*See also .*:doc:", ln)
         ]
+        if b_prefix:
+            cleaned_lines = [
+                re.sub(rf"^(\.\.\s+_){b_prefix}-((?:person|cite)-[^:]+:\s*)$", r"\1\2", ln)
+                for ln in cleaned_lines
+            ]
         (dst_dir / p.name).write_text("\n".join(cleaned_lines).rstrip() + "\n", encoding="utf-8")
         stems.append(p.stem)
 
@@ -893,7 +927,7 @@ def _stage_epub_backmatter(
     _hardlink_or_copy_tree(
         book_srcdir,
         epub_src_dir,
-        skip_names={".epub_build", ".archive", ".docs", "conf.py", "people", "bibliography"},
+        skip_names={".epub_build", ".archive", ".docs", "conf.py", "people", "bibliography", "concordance", "sources"},
         copy_names={"index.rst", "glossary.rst"},
     )
     if book_srcdir != docsrc_dir and (docsrc_dir / "_static").is_dir():
@@ -993,6 +1027,43 @@ def _stage_epub_backmatter(
             (epub_src_dir / "backmatter_people.rst").write_text(ppl_rst, encoding="utf-8")
             backmatter_entries.append("backmatter_people")
 
+    # 4. Subsequent Lineage (concordance/) & Primary Sources (sources/) when referenced by :cite:
+    for rec_dir_name, role_pref, rec_title, rec_rubric, rec_anchor in (
+        (
+            "concordance",
+            "cite",
+            "Subsequent Lineage",
+            "Later Commentaries, Extensions & Reception Cited in This Work",
+            "backmatter-lineage",
+        ),
+        (
+            "sources",
+            "cite",
+            "Archival Sources",
+            "Primary Witness Inventories Cited in This Work",
+            "backmatter-sources",
+        ),
+    ):
+        cand_dir = next(
+            (c for c in (book_srcdir / rec_dir_name, docsrc_dir / rec_dir_name) if c.is_dir()),
+            None,
+        )
+        is_local = cand_dir is not None and cand_dir.parent == book_srcdir
+        staged = _stage_epub_entity_dir(
+            cand_dir,
+            epub_src_dir / rec_dir_name,
+            role_prefix=role_pref,
+            title=rec_title,
+            rubric=rec_rubric,
+            anchor=rec_anchor,
+            referenced_slugs=ref_cites,
+            book_scoped=is_local,
+            require_referenced=not is_local,
+        )
+        entry_doc = f"{rec_dir_name}/index"
+        if staged and entry_doc not in existing_toc_refs:
+            backmatter_entries.append(entry_doc)
+
     if backmatter_entries and idx_path.is_file():
         toc_block = (
             "\n\n.. toctree::\n"
@@ -1060,15 +1131,19 @@ def build_epub(
     quiet: bool = False,
     strict: bool = False,
     use_epubcheck: bool = True,
+    force: bool = False,
 ) -> list[str]:
     """Build an EPUB 3 edition for a book subtree in docsrc."""
     from .directives.collection import peek_metadata
+    from .provenance import get_repo_source_provenance
 
     project_root = find_git_root(repo)
     if not project_root:
         if not quiet:
             click.echo("Error: Not a git repository. Cannot determine project root.", err=True)
         return []
+
+    provenance = get_repo_source_provenance(project_root, force=force)
 
     docsrc_dir = os.path.join(project_root, "docsrc")
     if not os.path.isdir(docsrc_dir):
@@ -1283,7 +1358,7 @@ def build_epub(
         if os.path.isfile(generated_epub):
             from .epub_postprocess import check_epub, finalize_epub
 
-            finalize_epub(generated_epub)
+            finalize_epub(generated_epub, provenance=provenance)
             report = check_epub(generated_epub, use_epubcheck=use_epubcheck)
             all_errors = [*report["errors"], *report["epubcheck"]["errors"]]
             if all_errors and not quiet:

@@ -539,7 +539,7 @@ nav.epub-breadcrumbs .epub-crumb-sep {
 
 nav.epub-chapter-nav {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: space-between;
   align-items: center;
   gap: 0.6em;
@@ -565,12 +565,14 @@ nav.epub-chapter-nav.epub-chapter-nav-top {
 
 nav.epub-chapter-nav .epub-nav-spacer {
   flex: 0 0 auto;
+  min-width: 3.5em;
 }
 
 nav.epub-chapter-nav a {
   color: inherit;
   text-decoration: none;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 nav.epub-chapter-nav a.epub-nav-contents {
@@ -786,4 +788,21 @@ pre.citation-static-bib {
   white-space: pre-wrap;
   font-size: 0.82em;
   line-height: 1.4;
+}
+
+aside.epub-edition-colophon {
+  margin-top: 2.2em;
+  padding-top: 0.7em;
+  border-top: 1px solid rgba(128, 128, 128, 0.25);
+  font-family: "Fira Sans", sans-serif;
+  font-size: 0.74em;
+  letter-spacing: 0.03em;
+  opacity: 0.75;
+  text-align: center !important;
+}
+
+aside.epub-edition-colophon p {
+  text-indent: 0 !important;
+  text-align: center !important;
+  margin: 0;
 }

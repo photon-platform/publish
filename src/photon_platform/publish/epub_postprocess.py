@@ -1594,7 +1594,68 @@ def _update_opf_xml(
     return out, stats
 
 
-def finalize_epub(epub_path: str | Path) -> dict[str, Any]:
+def _inject_opf_provenance(opf_text: str, provenance: dict[str, Any]) -> str:
+    """Insert EPUB 3 source commit and toolchain provenance into OPF ``<metadata>``."""
+    from html import escape as _esc
+
+    extra_lines: list[str] = []
+    tree_url = str(provenance.get("source_tree_url") or "").strip()
+    src_ver = str(provenance.get("source_version") or "").strip()
+    meta_str = str(provenance.get("meta_string") or "").strip()
+
+    if tree_url and f">{tree_url}</dc:source>" not in opf_text:
+        extra_lines.append(f"    <dc:source>{_esc(tree_url)}</dc:source>")
+    if src_ver and 'property="schema:version"' not in opf_text:
+        extra_lines.append(f'    <meta property="schema:version">{_esc(src_ver)}</meta>')
+    if meta_str:
+        opf_text = re.sub(
+            r'\s*<meta\b[^>]*name=["\']geometor:build-provenance["\'][^>]*/>\s*\n?',
+            "\n",
+            opf_text,
+        )
+        extra_lines.append(f'    <meta name="geometor:build-provenance" content="{_esc(meta_str)}"/>')
+
+    if not extra_lines:
+        return opf_text
+    block = "\n".join(extra_lines) + "\n"
+    return re.sub(r"([ \t]*</metadata>)", rf"{block}\1", opf_text, count=1)
+
+
+def _stamp_epub_colophon(index_xhtml: str, provenance: dict[str, Any]) -> str:
+    """Append or refresh a subtle source-provenance colophon line on ``index.xhtml``."""
+    from html import escape as _esc
+
+    src_lbl = str(provenance.get("source_label") or "").strip()
+    tool_lbl = str(provenance.get("toolchain_label") or "").strip()
+    built_at = str(provenance.get("built_at") or "").strip()
+    if not src_lbl:
+        return index_xhtml
+
+    bits = ["GEOMETOR Press", _esc(src_lbl)]
+    if tool_lbl:
+        bits.append(_esc(tool_lbl))
+    if built_at:
+        bits.append(_esc(built_at))
+    colophon = (
+        '<aside class="epub-edition-colophon" aria-label="Edition Source Provenance">'
+        f'<p>{" · ".join(bits)}</p></aside>'
+    )
+    cleaned = re.sub(
+        r'<aside\b[^>]*class=["\']epub-edition-colophon["\'][^>]*>.*?</aside>',
+        "",
+        index_xhtml,
+        flags=re.DOTALL,
+    )
+    if "</body>" in cleaned:
+        return cleaned.replace("</body>", f"{colophon}</body>", 1)
+    return cleaned + colophon
+
+
+def finalize_epub(
+    epub_path: str | Path,
+    *,
+    provenance: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Post-process an EPUB 3 archive for strict EPUBCheck / Google Play Books compliance."""
     path = Path(epub_path)
     entries: dict[str, bytes] = {}
@@ -1641,6 +1702,8 @@ def finalize_epub(epub_path: str | Path) -> dict[str, Any]:
                 is_nav=(name in nav_hrefs),
             )
             inline_svgs_sanitized += count
+            if provenance and name == "index.xhtml":
+                cleaned_txt = _stamp_epub_colophon(cleaned_txt, provenance)
             xhtml_docs[name] = cleaned_txt
             entries[name] = cleaned_txt.encode("utf-8")
 
@@ -1648,6 +1711,8 @@ def finalize_epub(epub_path: str | Path) -> dict[str, Any]:
     if "content.opf" in entries:
         opf_txt = entries["content.opf"].decode("utf-8", errors="replace")
         updated_opf, opf_stats = _update_opf_xml(opf_txt, valid_names, xhtml_docs)
+        if provenance:
+            updated_opf = _inject_opf_provenance(updated_opf, provenance)
         entries["content.opf"] = updated_opf.encode("utf-8")
 
         if "toc.ncx" in entries:
@@ -2187,6 +2252,19 @@ def _extract_epub_summary(path: Path) -> dict[str, Any]:
             if nav_href in names:
                 nav_txt = zf.read(nav_href).decode("utf-8", errors="ignore")
                 summary["has_landmarks"] = 'epub:type="landmarks"' in nav_txt
+
+            from .provenance import parse_provenance_meta_string
+
+            prov_dict: dict[str, str] = {}
+            for meta_el in opf.findall(f".//{{{OPF_NS}}}metadata/{{{OPF_NS}}}meta"):
+                if meta_el.attrib.get("name") == "geometor:build-provenance":
+                    prov_dict = parse_provenance_meta_string(meta_el.attrib.get("content", ""))
+                elif meta_el.attrib.get("property") == "schema:version" and (meta_el.text or "").strip():
+                    prov_dict.setdefault("schema_version", (meta_el.text or "").strip())
+            dc_src = (opf.findtext(f".//{{{DC_NS}}}source") or "").strip()
+            if dc_src:
+                prov_dict["source_tree_url"] = dc_src
+            summary["provenance"] = prov_dict
     except (zipfile.BadZipFile, ET.ParseError, OSError):
         pass
 

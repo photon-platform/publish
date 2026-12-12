@@ -71,10 +71,17 @@ Every content or graphic change MUST be assembled from source (`publish assemble
 2. **Web Build**:
    - `publish build --repo <repo> --jobs 4 --json` (`"ok": true`)
 3. **EPUB 3 / Google Play Books Build (`publish epub --strict` & `publish epub-check`)**:
-   - Pre-renders TeX math to self-contained inline SVGs (`render_math_svg.cjs` with stripped IDs for strict XML `NCName` safety), stages only `epub.css` + `geometor-svg.css`, strips duplicate `.toctree-wrapper` / companion `toctree-l1` bullet lists from body pages, embeds `urn:uuid:` `dc:identifier`, top+bottom Prev/Contents/Next bars, `landmarks`, and Back Matter.
+   - Pre-renders TeX math to self-contained inline SVGs (`render_math_svg.cjs` with stripped IDs for strict XML `NCName` safety), stages only `epub.css` + `geometor-svg.css`, strips duplicate `.toctree-wrapper` / companion `toctree-l1` bullet lists from body pages, embeds `urn:uuid:` `dc:identifier`, compact top+bottom `← Prev` / `Contents` / `Next →` buttons (bearing un-double-escaped hover `title` and `aria-label` attributes), `landmarks`, book-scoped Back Matter (`people/`, `bibliography/`, `concordance/`, `sources/`), and commit-stamped OPF + `index.xhtml` edition colophon (`geometor.<pkg> vX.Y.Z (<sha>)`, `photon_platform.publish vX.Y.Z`).
    - Require `0` errors in `publish epub --repo <repo> --strict` / `publish epub-check`.
 4. **Print PDF Build (`geometor.press codex-pdf`)**:
-   - Run `/home/phi/PROJECTS/geometor/.venv/bin/python -m geometor.press codex-pdf --repo <repo> --book <book> --format trade --output /tmp/codex_pdf_<repo>/<book>_trade.pdf` (plus `--format bilingual` or `quarto`), then verify `pdfinfo` page count and render sample TOC/figure/prose pages via `pdftoppm -png` + `read_file` (confirming fresh chapter page breaks, indented book paragraphs, bottom footnotes, wide-margin table containment, `--geom-fg` SVG print contrast, and full backmatter).
+   - Run `/home/phi/PROJECTS/geometor/.venv/bin/python -m geometor.press codex-pdf --repo <repo> --book <book> --format trade --output /tmp/codex_pdf_<repo>/<book>_trade.pdf` (plus `--format bilingual` or `quarto`), then verify `pdfinfo` page count and render sample TOC/figure/prose pages via `pdftoppm -png` + `read_file` (confirming fresh chapter page breaks, indented book paragraphs, bottom footnotes, wide-margin table containment, `--geom-fg` SVG print contrast, full backmatter, and the p. 4 Colophon source version/commit stamp).
+5. **Rollup-Before-Build Provenance Discipline (`--force` for Iteration Drafts)**:
+   - Always assemble, audit (`--strict`), build HTML (`0` warnings), pass `pytest`, bump `__version__` / `CHANGELOG.rst`, and **commit & tag (`vX.Y.Z`) the source repository BEFORE minting release EPUBs or Print PDFs**.
+   - Both `publish epub` and `geometor.press codex-pdf` enforce a clean-working-tree guard by default—alerting if uncommitted source changes remain—and require `--force` for iteration test builds (which stamps `-dirty` into provenance).
+6. **Multi-Book Source-First Wiring & Test Scopes**:
+   - Every book root (`structure_map.json` / `<book>/index.rst` / `<book>/title-*.rst`) MUST link to book-scoped `people/index`, `bibliography/index`, `concordance/index`, `glossary` and declare them in hidden backmatter `toctree` blocks.
+   - Register all referenced sister repositories in `docsrc/conf.py` using local `docs/objects.inv` with HTTPS fallback so cross-corpus `:external+<repo>:doc:` links build offline with `0` Sphinx warnings.
+   - Exclude assembled `people/`, `bibliography/`, `concordance/`, and `sources/` subdirectories in repository `tests/test_title_parity.py` and `tests/test_assemble.py` edition-parity checks.
 
 ---
 
@@ -90,10 +97,10 @@ Keep the four reader layers cleanly separated:
 
 ---
 
-## Local Book-Bound People & Citation Record Hub
+## Local Book-Bound People, Bibliography & Concordance Record Hub
 
-Every `:person:` and `:cite:` reference in book prose must resolve first to a **local record page bundled inside the book** (`<book>/people/<slug>` or `<book>/bibliography/<slug>`), never jumping directly off-book in EPUB 3:
-1. **Short Description**: Who the authority is or what the treatise contains and its role in this book.
-2. **Passages in This Book**: Automated section backlinks (`.. backlinks::` or auto-injected `Passages in This Book` in `bibliography.py`) pointing to internal English-track occurrences.
-3. **In the GEOMETOR Library**: Clean `.geometor-library-locator` block listing the exact GEOMETOR Series (`Classics`, `Foundations`, `Constructions`, `Nature`, `Systems`), edition title, and InterSphinx link (`Open Edition in GEOMETOR Press ↗`) so readers in both Web and EPUB know exactly where the cited work lives in the library before leaving the book.
+Every `:person:` and `:cite:` reference in book prose must resolve first to a **local record page bundled inside the book** (`<book>/people/<slug>`, `<book>/bibliography/<slug>`, or `<book>/concordance/<slug>`), with hover `title` tooltips and zero off-book leaks inside EPUB 3 (EPUB staging automatically strips `<book>-` anchor prefixes so alias and locus-qualified targets resolve inside single-book EPUBs identically to HTML):
+1. **Short Description**: Who the authority is or what the work contains and its historical/structural role in this book (`Authorial Reference` vs. `Contemporary Dialogue` / `Subsequent Lineage`).
+2. **Passages in This Book**: Automated section backlinks (`.. backlinks::` scoped to `<book>/`) pointing to internal English-track occurrences.
+3. **In the GEOMETOR Library / Website**: Clean `.geometor-library-locator` and `GEOMETOR Website` links showing exact GEOMETOR series, sister loci (`target_loci`), and outward InterSphinx destinations (`Open Edition in GEOMETOR Press ↗`) so readers know where the authority or work lives in the library before leaving the book.
 

@@ -1990,6 +1990,18 @@ def assemble_repo(
             _sync_declarative_collections_if_present(root, eff_slug, norm, write=not check)
             editions_out.append(norm)
 
+        apparatus_out: dict[str, Any] | None = None
+        conc_json_path = root / "resources" / "concordance.json"
+        if conc_json_path.is_file():
+            try:
+                conc_meta = json.loads(conc_json_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                conc_meta = {}
+            if isinstance(conc_meta, dict) and conc_meta.get("schema_version") == "geometor.concordance.v2":
+                from .apparatus_assemble import assemble_repo_apparatus
+
+                apparatus_out = assemble_repo_apparatus(root, write=not check)
+
         all_ok = bool(editions_out) and all(
             bool(item.get("audit", {}).get("ok"))
             and bool(item.get("ok", True))
@@ -1997,8 +2009,10 @@ def assemble_repo(
             and (not check or not any(c.get("changed") for c in item.get("collections", [])))
             for item in editions_out
         )
+        if apparatus_out is not None and check and apparatus_out.get("diffs"):
+            all_ok = False
         stats_info = emit_repo_stats_rst(root, write=not check) if emit_stats else {"path": None, "paths": []}
-        return {
+        result_payload: dict[str, Any] = {
             "ok": all_ok,
             "repo": str(root),
             "repo_name": root.name,
@@ -2008,6 +2022,9 @@ def assemble_repo(
             "stats_include": stats_info["path"],
             "stats_includes": stats_info["paths"],
         }
+        if apparatus_out is not None:
+            result_payload["apparatus"] = apparatus_out
+        return result_payload
     finally:
         if added_to_path and src_str in sys.path:
             sys.path.remove(src_str)

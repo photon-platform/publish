@@ -32,15 +32,21 @@ Every content folio under `resources/<edition>/` carries two paired RST files:
 
 ---
 
-## 3. Scholarly Apparatus Registries & Three-Way Boundary (`docsrc/`)
+## 3. Common Source Registry → Book-Scoped Registers → Website Rollup
 
-Maintain structured JSON registries (`resources/<edition>/`) and record-per-file directories (`docsrc/{people,sources,bibliography}/`) powering hover cards, standardized citations (`.. citation-formats::`), and English-default section backlinks (`.. backlinks::`):
+Every codex maintains **one canonical repository-root source registry** (`resources/{persons.json,citations.json,concordance.json}` using `"schema_version": "geometor.concordance.v2"`), compiled automatically during `publish assemble` (`apparatus_assemble.py` + `folio_assemble.py`) into **independent per-book registers** (`docsrc/<book>/{people,bibliography,concordance}/`) and a **site-wide union rollup** (`docsrc/{people,bibliography,concordance}/`):
 
-- **`docsrc/people/` (`persons.json`, `.. people-directory::`)**: Biographical profiles powering `:person:` hover cards and per-section English backlinks.
-- **`docsrc/sources/` (`.. source-directory::`)**: Primary archival witnesses, manuscript facsimiles, and critical editions used to transcribe/translate the repository's texts (carrying `.. _cite-...:` anchors for witness citations in `notes.rst`).
-- **`docsrc/bibliography/` (`citations.json`, `.. reference-directory::`)**: Record-per-file collection (`docsrc/bibliography/<slug>.rst`) gathering **strictly works referenced in the author's original texts** (≤ author's lifetime / contemporary authorities—never anachronistic works written after the author). Use `:card_ref:` to inherit metadata from sister GEOMETOR books or `geometor/catalog`, include `.. citation-formats::` (*Chicago · MLA · APA · BibTeX*) and `.. backlinks::` (always linking back to the citing section's English default page). If an original historical book printed its own bibliography, reproduce that faithfully inside the book text itself.
-- **`docsrc/concordance.rst`**: Cross-corpus proposition mappings and **subsequent / modern mathematical lineage** written after the author's lifetime (preserving `.. _cite-...:` anchors referenced from editorial `notes.rst`).
-- **`docsrc/glossary/` or `glossary.rst` (`glossary.json`)**: Defined historical/mathematical vocabulary powering `:term:` hover cards.
+1. **Canonical Root Precedence**: Repository-root `resources/persons.json` and `resources/citations.json` are the single authoritative source of truth across single-book and multi-book repositories (overriding any legacy per-book JSONs once present).
+2. **Strict Bibliography vs. Concordance Boundary**:
+   - **`resources/citations.json` → `<book>/bibliography/` & `bibliography/` (Authorial References)**: Contains **strictly works referenced by the author himself** (composed ≤ the treatise/author's lifetime—never anachronistic commentary). Collapse locus-level inline citations (e.g., `:cite:\`euclid:elements:XIII.1\``) to one canonical work-level record using `"aliases": [...]` and longest-stem prefix matching.
+   - **`resources/concordance.json` → `<book>/concordance/` & `concordance/` (Contemporary Dialogue & Subsequent Lineage)**: Declares `"schema_version": "geometor.concordance.v2"` with `"works": [...]` classifying strictly contemporary works (`"relation_era": "contemporary"`) or subsequent lineage / modern critical editions (`"relation_era": "subsequent"`). Scope works cleanly with `"books": [...]` where appropriate, include full untruncated `"why"` context (zero `…` truncation), and verify every `"target_loci"` `{repo, doc, label, note}` docname against local `<sister>/docs/objects.inv`.
+   - **`docsrc/sources/` (`.. source-directory::`)**: Houses **only primary archival witnesses, manuscript facsimiles, and edition dossiers** used for transcription/translation—never duplicate `.. _cite-*` stubs that collide with `bibliography/` or `concordance/`.
+3. **Per-Book Independence & Rollup**:
+   - Each book (`docsrc/<book>/`) receives only the `people/`, `bibliography/`, and `concordance/` records cited in (or `"books"`-scoped to) that book, using book-prefixed RST anchors (`<book>-person-<slug>`, `<book>-cite-<slug>`) and **book-scoped `.. backlinks::`** filtered strictly to occurrences inside `<book>/`.
+   - Top-level `docsrc/{people,bibliography,concordance}/` compiles the deduplicated site-wide union with `"In This Edition"` links back to each book and cross-book backlinks. Both book-level and site-level records include standardized citations (`.. citation-formats::`), `GEOMETOR Website` links, and `In the GEOMETOR Library` locators (`:card_ref:` / `target_loci`).
+4. **100% Reference Accountability (`publish audit-book --strict`)**:
+   - Every `:person:` and `:cite:` role in prose, translations, footnotes, and notes MUST resolve cleanly (`unaccounted_persons: []`, `unaccounted_cites: []`, `truncated_concordance_records: []`).
+5. **Glossary**: Maintain historical/mathematical terminology in `docsrc/<book>/glossary.rst` (or `resources/<book>/glossary.json`) powering `:term:` hover cards.
 
 ---
 

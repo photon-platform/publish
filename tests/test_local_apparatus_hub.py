@@ -229,3 +229,93 @@ def test_resolve_epub_glossary_mixed_case_and_unicode_anchors() -> None:
     # Unmatched term in EPUB degrades cleanly to glossary page (zero dangling #fragment -> no RSC-012)
     href4, _, _ = _resolve_apparatus_link(translator, "term", "nonexistent-term")
     assert href4 == "../backmatter_glossary.xhtml"
+
+
+def test_epub_person_and_cite_click_to_record_with_rich_hover() -> None:
+    """EPUB :person: and :cite: roles click directly to record pages across Unicode/alias/key forms with clean hover tooltips."""
+    from photon_platform.publish.roles.geometry import _resolve_apparatus_link
+
+    durer_card = Card(
+        id="durer",
+        docname="people/durer",
+        type="person",
+        title="Albrecht Dürer",
+        description="Painter, theorist & geometrician of Nuremberg",
+    )
+    euler_card = Card(
+        id="leonhard-euler",
+        docname="people/leonhard-euler",
+        type="person",
+        title="Leonhard Euler",
+        description="Swiss mathematician of Basel, St. Petersburg & Berlin",
+    )
+    steiner_card = Card(
+        id="steiner-1833",
+        docname="concordance/steiner-1833",
+        type="reference",
+        bib={"citation_key": "steiner_1833"},
+        title="Die geometrischen Constructionen",
+        description="Straightedge & single fixed circle.",
+    )
+    found = {"ch1/index", "people/durer", "people/leonhard-euler", "concordance/steiner-1833"}
+    builder = _DummyBuilder(name="epub", current_docname="ch1/index", found_docs=found)
+    builder.env.publish_cards = {
+        "people/durer": durer_card,
+        "people/leonhard-euler": euler_card,
+        "concordance/steiner-1833": steiner_card,
+    }
+    builder.env.domaindata = {
+        "std": {
+            "objects": {},
+            "labels": {
+                "person-euler": ("people/leonhard-euler", "person-euler", "Leonhard Euler"),
+            },
+        }
+    }
+    translator = SimpleNamespace(builder=builder)
+
+    href_durer, _, tip_durer = _resolve_apparatus_link(translator, "person", "Dürer")
+    assert href_durer == "../people/durer.xhtml"
+    assert "Albrecht Dürer" in tip_durer
+    assert "Nuremberg" in tip_durer
+
+    href_euler, _, tip_euler = _resolve_apparatus_link(translator, "person", "Euler")
+    assert href_euler == "../people/leonhard-euler.xhtml"
+    assert "Leonhard Euler" in tip_euler
+
+    href_steiner, _, tip_steiner = _resolve_apparatus_link(translator, "cite", "steiner_1833")
+    assert href_steiner == "../concordance/steiner-1833.xhtml"
+    assert "Die geometrischen Constructionen" in tip_steiner
+    assert "&amp;" not in tip_steiner
+
+
+def test_stage_epub_backmatter_ascii_folding_and_concordance(tmp_path: Path) -> None:
+    """_stage_epub_backmatter matches accented :person: targets and stages referenced concordance/ records."""
+    docsrc = tmp_path / "docsrc"
+    book_src = docsrc / "mybook"
+    epub_src = tmp_path / "epub_src"
+    book_src.mkdir(parents=True)
+    (docsrc / "people").mkdir()
+    (docsrc / "concordance").mkdir()
+
+    (book_src / "index.rst").write_text(":layout: book\n\nBook\n====\n\n.. toctree::\n\n   ch1\n", encoding="utf-8")
+    (book_src / "ch1.rst").write_text(
+        "Chapter 1\n=========\n\nSee :person:`Albrecht Dürer <Dürer>` and :cite:`Steiner 1833 <steiner_1833>`.\n",
+        encoding="utf-8",
+    )
+    (docsrc / "people" / "durer.rst").write_text("Albrecht Dürer\n==============\n\nGeometer.\n", encoding="utf-8")
+    (docsrc / "concordance" / "steiner-1833.rst").write_text(
+        ":type: reference\n:citation_key: steiner_1833\n\nSteiner 1833\n============\n\nCited.\n",
+        encoding="utf-8",
+    )
+    (docsrc / "concordance" / "unused-ref.rst").write_text(
+        ":type: reference\n:citation_key: unused_ref\n\nUnused\n======\n\nNot cited.\n",
+        encoding="utf-8",
+    )
+
+    entries = _stage_epub_backmatter(docsrc, book_src, epub_src, "mybook")
+    assert "people/index" in entries
+    assert "concordance/index" in entries
+    assert (epub_src / "people" / "durer.rst").is_file()
+    assert (epub_src / "concordance" / "steiner-1833.rst").is_file()
+    assert not (epub_src / "concordance" / "unused-ref.rst").exists()

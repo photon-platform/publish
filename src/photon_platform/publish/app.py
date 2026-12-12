@@ -62,22 +62,33 @@ def serve(repo, host, port, build_first, no_browser):
 @click.option('--output', '-o', default=None, help='Optional output path for the generated .epub file.')
 @click.option('--strict/--no-strict', default=True, show_default=True, help='Fail non-zero if EPUB 3 validation reports errors.')
 @click.option('--no-epubcheck', is_flag=True, help='Skip external W3C epubcheck even if installed.')
+@click.option('--force', is_flag=True, help='Allow building from an uncommitted working tree (marks provenance -dirty).')
 @click.option('--json', 'as_json', is_flag=True, help='Emit structured JSON build and validation summary.')
-def epub(repo, book, output, strict, no_epubcheck, as_json):
+def epub(repo, book, output, strict, no_epubcheck, force, as_json):
     """Builds and validates an EPUB 3 edition for the book subtree in docsrc/."""
     import json
 
     from .epub_postprocess import check_epub
 
     if as_json:
-        built = publish.build_epub(
-            book=book,
-            output=output,
-            repo=repo,
-            quiet=True,
-            strict=False,
-            use_epubcheck=not no_epubcheck,
-        )
+        try:
+            built = publish.build_epub(
+                book=book,
+                output=output,
+                repo=repo,
+                quiet=True,
+                strict=False,
+                use_epubcheck=not no_epubcheck,
+                force=force,
+            )
+        except RuntimeError as exc:
+            click.echo(
+                json.dumps(
+                    {"ok": False, "repo": repo, "error": str(exc), "built_epubs": [], "validations": []},
+                    indent=2,
+                )
+            )
+            raise SystemExit(1) from exc
         validations = [check_epub(p, use_epubcheck=not no_epubcheck) for p in built]
         ok = len(built) > 0 and all(v["ok"] for v in validations)
         click.echo(
@@ -102,6 +113,7 @@ def epub(repo, book, output, strict, no_epubcheck, as_json):
             repo=repo,
             strict=strict,
             use_epubcheck=not no_epubcheck,
+            force=force,
         )
     except RuntimeError as exc:
         click.echo(f"Error: {exc}", err=True)

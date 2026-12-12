@@ -738,7 +738,20 @@ def _collect_entity_backlinks(
             for (rk, rslug), rlist in sorted(backlink_index.items()):
                 if rk == "cite" and rslug.startswith(prefix):
                     occs.extend(rlist)
-    return [o for o in occs if o.docname != fromdocname]
+
+    # When viewing a book-scoped apparatus record (`<book>/{people,bibliography,concordance,sources}/<slug>`),
+    # scope backlinks strictly to pages inside `<book>/`; top-level rollup records keep all occurrences.
+    parts = fromdocname.split("/")
+    book_scope_prefix = ""
+    if len(parts) >= 3 and parts[1] in {"people", "bibliography", "concordance", "sources"}:
+        book_scope_prefix = f"{parts[0]}/"
+
+    filtered = [
+        o
+        for o in occs
+        if o.docname != fromdocname and (not book_scope_prefix or o.docname.startswith(book_scope_prefix))
+    ]
+    return filtered
 
 
 def _render_library_locator_html(

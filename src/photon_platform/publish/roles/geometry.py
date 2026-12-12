@@ -261,6 +261,8 @@ def _resolve_std_anchor(
     anchor_prefix: str,
     target: str,
     slug: str,
+    *,
+    book_prefix: str = "",
 ) -> tuple[str, str] | None:
     """Resolve an exact Sphinx ``std`` domain ``(docname, node_id)`` when ``domaindata`` is available."""
     domaindata = getattr(env, "domaindata", None)
@@ -276,6 +278,44 @@ def _resolve_std_anchor(
 
     target_norm = (target or "").strip().lower()
     target_keys = {k for k in (slug, _ascii_slug(target)) if k}
+    label_prefixes: list[str] = []
+    if book_prefix:
+        for bp in dict.fromkeys((book_prefix.lower(), _apparatus_slug(book_prefix), _ascii_slug(book_prefix))):
+            if bp:
+                label_prefixes.append(f"{bp}-{anchor_prefix}-")
+    label_prefixes.append(f"{anchor_prefix}-")
+
+    # Prioritize book-scoped explicit label anchors before global objects/rollup labels.
+    for pref in label_prefixes:
+        for label_map_name in ("labels", "anonlabels"):
+            lbl_map = std_data.get(label_map_name)
+            if not isinstance(lbl_map, dict):
+                continue
+            for cand in (slug, _ascii_slug(target)):
+                if not cand:
+                    continue
+                exact_lbl = lbl_map.get(f"{pref}{cand}")
+                if isinstance(exact_lbl, tuple) and len(exact_lbl) >= 2 and (not found_docs or exact_lbl[0] in found_docs):
+                    return str(exact_lbl[0]), str(exact_lbl[1])
+            best_stem = ""
+            best_hit: tuple[str, str] | None = None
+            for lbl_key, lbl_val in lbl_map.items():
+                if not str(lbl_key).startswith(pref) or not isinstance(lbl_val, tuple) or len(lbl_val) < 2:
+                    continue
+                docname, node_id = str(lbl_val[0]), str(lbl_val[1])
+                if found_docs and docname not in found_docs:
+                    continue
+                rest = str(lbl_key).removeprefix(pref)
+                rest_keys = {k for k in (_apparatus_slug(rest), _ascii_slug(rest)) if k}
+                if target_keys & rest_keys:
+                    return docname, node_id
+                if role_type == "cite":
+                    for rk in rest_keys:
+                        if any(tk.startswith(f"{rk}-") for tk in target_keys) and len(rk) > len(best_stem):
+                            best_stem = rk
+                            best_hit = (docname, node_id)
+            if best_hit is not None:
+                return best_hit
 
     if isinstance(std_objects, dict):
         exact = std_objects.get((role_type, target_norm))
@@ -296,25 +336,6 @@ def _resolve_std_anchor(
                 _ascii_slug(stripped_id),
             }
             if target_keys & obj_keys:
-                return docname, node_id
-
-    for label_map_name in ("labels", "anonlabels"):
-        lbl_map = std_data.get(label_map_name)
-        if not isinstance(lbl_map, dict):
-            continue
-        pref = f"{anchor_prefix}-"
-        exact_key = f"{pref}{slug}"
-        exact_lbl = lbl_map.get(exact_key)
-        if isinstance(exact_lbl, tuple) and len(exact_lbl) >= 2 and (not found_docs or exact_lbl[0] in found_docs):
-            return str(exact_lbl[0]), str(exact_lbl[1])
-        for lbl_key, lbl_val in lbl_map.items():
-            if not str(lbl_key).startswith(pref) or not isinstance(lbl_val, tuple) or len(lbl_val) < 2:
-                continue
-            docname, node_id = str(lbl_val[0]), str(lbl_val[1])
-            if found_docs and docname not in found_docs:
-                continue
-            rest = str(lbl_key).removeprefix(pref)
-            if target_keys & {_apparatus_slug(rest), _ascii_slug(rest)}:
                 return docname, node_id
 
     return None
@@ -389,28 +410,34 @@ def _resolve_apparatus_link(
         key_pair = (role_type, target)
         counts[key_pair] = counts.get(key_pair, 0) + 1
         occ_id = f"occ-{role_type}-{slug}-{counts[key_pair]}"
-        return href, occ_id, title_text
+        return href, occ_id, html.unescape(title_text)
 
     target_doc = None
+    std_matched_anchor: str | None = None
     record_dirs = {
         "person": ("people",),
         "cite": ("bibliography", "sources", "concordance"),
         "term": ("glossary",),
     }
     rec_dirs = record_dirs.get(role_type, ())
+    ascii_slug = _ascii_slug(target)
+    slug_cands = list(dict.fromkeys(s for s in (slug, ascii_slug) if s))
     matched_rec_dir = None
     for rdir in rec_dirs:
-        if first_seg and f"{first_seg}/{rdir}/{slug}" in found_docs:
-            target_doc = f"{first_seg}/{rdir}/{slug}"
-            matched_rec_dir = rdir
-            break
-        if f"{rdir}/{slug}" in found_docs:
-            target_doc = f"{rdir}/{slug}"
-            matched_rec_dir = rdir
+        for cand_slug in slug_cands:
+            if first_seg and f"{first_seg}/{rdir}/{cand_slug}" in found_docs:
+                target_doc = f"{first_seg}/{rdir}/{cand_slug}"
+                matched_rec_dir = rdir
+                break
+            if f"{rdir}/{cand_slug}" in found_docs:
+                target_doc = f"{rdir}/{cand_slug}"
+                matched_rec_dir = rdir
+                break
+        if target_doc is not None:
             break
 
     # Prefix match for locus-qualified citations (e.g. `aristotle-anal-post-i-2` -> `bibliography/aristotle-anal-post`)
-    if target_doc is None and role_type == "cite" and slug:
+    if target_doc is None and role_type == "cite" and slug_cands:
         best_stem = ""
         best_doc = None
         best_dir = None
@@ -424,13 +451,64 @@ def _resolve_apparatus_link(
                     stem = dn[len(prefix) :]
                     if "/" in stem or stem == "index":
                         continue
-                    if slug.startswith(f"{stem}-") and len(stem) > len(best_stem):
+                    stem_keys = list(dict.fromkeys(k for k in (stem, _ascii_slug(stem)) if k))
+                    if any(cand.startswith(f"{sk}-") for cand in slug_cands for sk in stem_keys) and len(stem) > len(best_stem):
                         best_stem = stem
                         best_doc = dn
                         best_dir = rdir
         if best_doc is not None:
             target_doc = best_doc
             matched_rec_dir = best_dir
+
+    # Match local record cards by citation_key, id, aliases, or ASCII-folded stem
+    if target_doc is None and env is not None and rec_dirs:
+        publish_cards = getattr(env, "publish_cards", None) or {}
+        target_keys = set(slug_cands)
+        prefixes = (f"{first_seg}/",) if first_seg else ()
+        for rdir in rec_dirs:
+            for cand_pref in (*prefixes, ""):
+                prefix = f"{cand_pref}{rdir}/"
+                for dn, card_obj in publish_cards.items():
+                    if found_docs and dn not in found_docs:
+                        continue
+                    if not dn.startswith(prefix):
+                        continue
+                    stem = dn[len(prefix) :]
+                    if "/" in stem or stem == "index":
+                        continue
+                    c_meta = getattr(card_obj, "meta", {}) or {}
+                    c_bib = getattr(card_obj, "bib", {}) or {}
+                    c_cands = [
+                        stem,
+                        getattr(card_obj, "id", ""),
+                        str(c_bib.get("citation_key") or "") if isinstance(c_bib, dict) else "",
+                        str(c_meta.get("citation_key") or "") if isinstance(c_meta, dict) else "",
+                        str(c_meta.get("aliases") or "") if isinstance(c_meta, dict) else "",
+                    ]
+                    c_keys: set[str] = set()
+                    for raw_k in c_cands:
+                        for part in str(raw_k).split(","):
+                            p_s = part.strip()
+                            if p_s:
+                                c_keys.add(_apparatus_slug(p_s))
+                                c_keys.add(_ascii_slug(p_s))
+                    if target_keys & c_keys:
+                        target_doc = dn
+                        matched_rec_dir = rdir
+                        break
+                if target_doc is not None:
+                    break
+            if target_doc is not None:
+                break
+
+    # Resolve explicit `.. _person-<slug>:` / `.. _cite-<slug>:` anchors before generic fallbacks
+    if target_doc is None and env is not None:
+        std_pre = _resolve_std_anchor(env, role_type, anchor_prefix, target, slug, book_prefix=first_seg)
+        if std_pre is not None and (not found_docs or std_pre[0] in found_docs):
+            target_doc, std_matched_anchor = std_pre
+            doc_parts = target_doc.split("/")
+            if len(doc_parts) >= 2 and doc_parts[-1] != "index" and any(d in rec_dirs for d in doc_parts[:-1]):
+                matched_rec_dir = next(d for d in doc_parts[:-1] if d in rec_dirs)
 
     if target_doc is None:
         fallback_docs = {
@@ -458,6 +536,8 @@ def _resolve_apparatus_link(
             # unless it's a monolithic bibliography/persons/glossary page)
             if matched_rec_dir and target_doc.split("/")[-1] != "index":
                 href = rel_uri
+            elif std_matched_anchor:
+                href = f"{rel_uri}#{std_matched_anchor}"
             else:
                 std_match = _resolve_std_anchor(env, role_type, anchor_prefix, target, slug)
                 if std_match is not None:
@@ -530,7 +610,7 @@ def _resolve_apparatus_link(
                 head = f"{hw} ({trans})" if trans and trans.lower() != hw.lower() else hw
                 title_text = f"{head}: {defn}" if defn else head
 
-    return href, occ_id, title_text
+    return href, occ_id, html.unescape(title_text)
 
 
 def visit_cite_ref_node(self: Any, node: nodes.Element) -> None:
