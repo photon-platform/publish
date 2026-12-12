@@ -1,0 +1,76 @@
+photon_platform.publish.apparatus_assemble
+==========================================
+
+.. py:module:: photon_platform.publish.apparatus_assemble
+
+.. autoapi-nested-parse::
+
+   Source-first apparatus assembler for GEOMETOR Book Codices.
+
+   Implements a three-tier accountability pipeline across repositories:
+
+   1. **Common Source Registry (``resources/``)** — Canonical person, author-cited
+      bibliography, and contemporary/subsequent concordance definitions stored once
+      per repository (with optional per-book overrides in ``resources/<book>/``).
+   2. **Book-Scoped Registers (``docsrc/<book>/{people,bibliography,concordance}/``)** —
+      Self-contained per-book record pages emitted strictly for the entities cited
+      or scoped to that book, giving standalone Web and EPUB 3 editions complete
+      clickable back-matter hubs.
+   3. **Website Top-Level Rollup (``docsrc/{people,bibliography,concordance}/``)** —
+      Union directory across every book in the repository linking into each book's
+      record pages as well as outbound sister GEOMETOR editions.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   photon_platform.publish.apparatus_assemble.CONCORDANCE_SCHEMA_VERSION
+   photon_platform.publish.apparatus_assemble.APPARATUS_DIR_NAMES
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   photon_platform.publish.apparatus_assemble.load_repo_apparatus_registry
+   photon_platform.publish.apparatus_assemble.scan_book_references
+   photon_platform.publish.apparatus_assemble.assemble_book_apparatus
+   photon_platform.publish.apparatus_assemble.assemble_repo_apparatus
+
+
+Module Contents
+---------------
+
+.. py:data:: CONCORDANCE_SCHEMA_VERSION
+   :value: 'geometor.concordance.v2'
+
+
+.. py:data:: APPARATUS_DIR_NAMES
+
+.. py:function:: load_repo_apparatus_registry(repo_root: pathlib.Path, book_slug: str | None = None) -> dict[str, Any]
+
+   Load merged common + optional book-scoped registries under ``resources/``.
+
+   Bibliography entries stay strictly scoped to works cited by the author;
+   concordance entries hold contemporary or subsequent cross-corpus dialogue.
+
+
+.. py:function:: scan_book_references(book_dir: pathlib.Path, registry: dict[str, Any], *, book_slug: str = '') -> dict[str, Any]
+
+   Scan all non-apparatus RST files in ``book_dir`` for reference accountability.
+
+
+.. py:function:: assemble_book_apparatus(repo_root: pathlib.Path | str, book_slug: str, book_title: str = '', *, registry: dict[str, Any] | None = None, write: bool = True) -> dict[str, Any]
+
+   Assemble book-scoped ``people/``, ``bibliography/``, and ``concordance/`` inside ``docsrc/<book>/``.
+
+
+.. py:function:: assemble_repo_apparatus(repo_root: pathlib.Path | str, *, book_slugs: list[str] | None = None, write: bool = True) -> dict[str, Any]
+
+   Assemble book-scoped registers for every book and emit the top-level site union rollup.
+
+

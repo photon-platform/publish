@@ -30,7 +30,7 @@
       "title": "Changelog",
       "url": "https://photon-platform.github.io/publish/changelog.html",
       "kicker": "PHOTON • publish",
-      "description": "fixed: Skip non-core WebP variant and card-thumbnail generation in ImageProcessor during EPUB builds, and emit EPUB-core <img> elements (instead of <picture> + <source type=\"image/webp\">) in visit_picture_node() so raster codices (such as…",
+      "description": "added: Book-Scoped Common Apparatus Assembler (photon_platform.publish.apparatus_assemble) wired into publish assemble for \"schema_version\": \"geometor.concordance.v2\" repositories—compiling per-book people/, authorial bibliography/, and…",
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "Changelog",
@@ -527,6 +527,18 @@
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "photon_platform.publish.app"
     },
+    "modules/api/photon_platform/publish/apparatus_assemble/index": {
+      "id": "modules/api/photon_platform/publish/apparatus_assemble/index",
+      "docname": "modules/api/photon_platform/publish/apparatus_assemble/index",
+      "type": "article",
+      "title": "photon_platform.publish.apparatus_assemble",
+      "url": "https://photon-platform.github.io/publish/modules/api/photon_platform/publish/apparatus_assemble/",
+      "kicker": "PHOTON • publish",
+      "description": "Source-first apparatus assembler for GEOMETOR Book Codices.",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "photon_platform.publish.apparatus_assemble"
+    },
     "modules/api/photon_platform/publish/bibliography/index": {
       "id": "modules/api/photon_platform/publish/bibliography/index",
       "docname": "modules/api/photon_platform/publish/bibliography/index",
@@ -826,6 +838,18 @@
       "description_source": "fallback",
       "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
       "image_alt": "photon_platform.publish.mcp_server"
+    },
+    "modules/api/photon_platform/publish/provenance/index": {
+      "id": "modules/api/photon_platform/publish/provenance/index",
+      "docname": "modules/api/photon_platform/publish/provenance/index",
+      "type": "article",
+      "title": "photon_platform.publish.provenance",
+      "url": "https://photon-platform.github.io/publish/modules/api/photon_platform/publish/provenance/",
+      "kicker": "PHOTON • publish",
+      "description": "Source commit & toolchain provenance helpers for GEOMETOR / PHOTON publications.",
+      "description_source": "fallback",
+      "emblem": "https://photon-platform.github.io/publish/_static/logo.png",
+      "image_alt": "photon_platform.publish.provenance"
     },
     "modules/api/photon_platform/publish/publish/index": {
       "id": "modules/api/photon_platform/publish/publish/index",

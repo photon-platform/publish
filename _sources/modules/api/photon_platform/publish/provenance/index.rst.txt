@@ -1,0 +1,36 @@
+photon_platform.publish.provenance
+==================================
+
+.. py:module:: photon_platform.publish.provenance
+
+.. autoapi-nested-parse::
+
+   Source commit & toolchain provenance helpers for GEOMETOR / PHOTON publications.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   photon_platform.publish.provenance.get_repo_source_provenance
+   photon_platform.publish.provenance.parse_provenance_meta_string
+
+
+Module Contents
+---------------
+
+.. py:function:: get_repo_source_provenance(repo_root: pathlib.Path | str, *, force: bool = False) -> dict[str, Any]
+
+   Collect commit, tag, and package version provenance for ``repo_root``.
+
+   :raises RuntimeError: If ``repo_root`` is inside a git repository with uncommitted
+       changes and ``force`` is False.
+
+
+.. py:function:: parse_provenance_meta_string(raw: str) -> dict[str, str]
+
+   Parse ``geometor:build-provenance`` OPF content back into structured fields.
+
+

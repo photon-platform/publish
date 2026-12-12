@@ -66,7 +66,7 @@ Module Contents
    :value: 'http://www.daisy.org/z3986/2005/ncx/'
 
 
-.. py:function:: finalize_epub(epub_path: str | pathlib.Path) -> dict[str, Any]
+.. py:function:: finalize_epub(epub_path: str | pathlib.Path, *, provenance: dict[str, Any] | None = None) -> dict[str, Any]
 
    Post-process an EPUB 3 archive for strict EPUBCheck / Google Play Books compliance.
 

@@ -60,7 +60,7 @@ Module Contents
    Serves docs/ on the first open port >= 8000 and launches Chrome.
 
 
-.. py:function:: epub(repo, book, output, strict, no_epubcheck, as_json)
+.. py:function:: epub(repo, book, output, strict, no_epubcheck, force, as_json)
 
    Builds and validates an EPUB 3 edition for the book subtree in docsrc/.
 

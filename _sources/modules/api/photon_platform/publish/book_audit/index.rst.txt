@@ -124,6 +124,24 @@ Module Contents
 
 
 
+   .. py:attribute:: unaccounted_persons
+      :type:  list[dict[str, Any]]
+      :value: []
+
+
+
+   .. py:attribute:: unaccounted_cites
+      :type:  list[dict[str, Any]]
+      :value: []
+
+
+
+   .. py:attribute:: truncated_concordance_records
+      :type:  list[str]
+      :value: []
+
+
+
    .. py:property:: issue_count
       :type: int
 
