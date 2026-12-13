@@ -19,6 +19,7 @@ from photon_platform.publish.social_capture import (
     find_chrome_binary,
     render_social_card_html,
 )
+from photon_platform.publish.social_meta import _find_best_emblem_image
 from PIL import Image
 from sphinx.application import Sphinx
 
@@ -244,3 +245,56 @@ def test_html_css_social_card_capture_and_caching(tmp_path: Path) -> None:
     # Unchanged card should skip re-capture when force=False
     written_again = capture_social_card_png(card, out_png, asset_root=tmp_path, force=False, chrome_bin=chrome_bin)
     assert written_again is False
+
+
+def test_social_card_renders_book_subtitle_author_and_geometor_svg_css(tmp_path: Path) -> None:
+    math_svg = tmp_path / "pasch.svg"
+    math_svg.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" class="geometor-svg euclid-graphic" '
+        'viewBox="-4 -4 8 8" data-coord-space="math">'
+        "<style>/* GEOMETOR Canonical Geometric SVG Stylesheet */</style>"
+        '<g data-layer="elements"><circle cx="0" cy="0" r="3" fill="none"/></g>'
+        "</svg>",
+        encoding="utf-8",
+    )
+
+    card = build_social_card_from_params(
+        org_brand="GEOMETOR",
+        repo_slug="hoenen",
+        title="The Noetics of Geometry",
+        overline="De Noetica Geometriae — Origine Theoriae Cognitionis (1954)",
+        author="Petrus Hubertus Jacobus Hoenen, S. J.",
+        subtitle="Transcribed from 299 archival folio scans of the 1954 Rome edition.",
+        emblem_path=math_svg,
+        hero_path=math_svg,
+        site_domain="geometor.github.io/hoenen",
+    )
+    html_doc = render_social_card_html(card, asset_root=tmp_path)
+    assert "De Noetica Geometriae" in html_doc
+    assert "card-subtitle" in html_doc
+    assert "Petrus Hubertus Jacobus Hoenen, S. J." in html_doc
+    assert "card-meta" in html_doc
+    assert "Transcribed from 299 archival folio scans" in html_doc
+    assert '.geometor-svg:not([data-coord-space="pixel"])' in html_doc
+    assert ".svg-controls" in html_doc
+
+
+def test_find_best_emblem_image_prefers_card_image(tmp_path: Path) -> None:
+    docsrc = tmp_path / "docsrc"
+    book = docsrc / "de_noetica_geometriae"
+    figs = docsrc / "_static" / "figures"
+    other = book / "caput-5"
+    figs.mkdir(parents=True)
+    other.mkdir(parents=True)
+
+    preferred = figs / "pasch_triangle.svg"
+    preferred.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">' + ("x" * 950) + "</svg>", encoding="utf-8")
+    fallback = other / "0172.g1.svg"
+    fallback.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">' + ("y" * 950) + "</svg>", encoding="utf-8")
+
+    (book / "index.rst").write_text(
+        ":layout: book\n:card_image: _static/figures/pasch_triangle.svg\n\nTitle\n=====\n",
+        encoding="utf-8",
+    )
+    found = _find_best_emblem_image(docsrc, subtree_slug="de_noetica_geometriae")
+    assert found == preferred

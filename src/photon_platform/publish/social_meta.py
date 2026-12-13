@@ -425,14 +425,14 @@ def _find_best_emblem_image(docsrc_dir: Path, subtree_slug: str | None = None) -
     """Find a representative diagram/plate in `docsrc/<subtree_slug>` (or fallback to `_static/logo.png`)."""
     from .directives.collection import peek_metadata
 
-    # 1. Check explicit :featured_image: on subtree index.rst or root index.rst
+    # 1. Check explicit :card_image: or :featured_image: on subtree index.rst or root index.rst
     for idx_cand in (
         ([docsrc_dir / subtree_slug / "index.rst"] if subtree_slug else [])
         + [docsrc_dir / "index.rst"]
     ):
         if idx_cand.is_file():
             meta = peek_metadata(str(idx_cand))
-            feat = (meta.get("featured_image") or "").strip().lstrip("/")
+            feat = (meta.get("card_image") or meta.get("featured_image") or "").strip().lstrip("/")
             if feat:
                 for base in (idx_cand.parent, docsrc_dir):
                     fp = base / feat
@@ -622,6 +622,7 @@ def generate_social_banner(
     repo_slug: str,
     title: str,
     overline: str = "",
+    author: str = "",
     subtitle: str = "",
     emblem_path: Path | None = None,
     hero_path: Path | None = None,
@@ -650,6 +651,7 @@ def generate_social_banner(
             repo_slug=repo_slug,
             title=_smart_title_case_if_all_caps(title.strip()),
             overline=overline.strip(),
+            author=author.strip(),
             subtitle=subtitle.strip(),
             emblem_path=emblem_path,
             hero_path=hero_path or emblem_path,
@@ -737,6 +739,10 @@ def generate_social_banner(
         draw.text((left_x, cur_y), line, font=font_title, fill=(244, 239, 230, 255))
         bbox = draw.textbbox((0, 0), line, font=font_title)
         cur_y += (bbox[3] - bbox[1]) + 14
+
+    if author.strip():
+        draw.text((left_x, cur_y), author.strip(), font=font_url, fill=(200, 191, 178, 235))
+        cur_y += 28
 
     if subtitle.strip():
         cur_y += 14
@@ -941,7 +947,17 @@ def generate_repo_social_banners(
             continue
         btitle = bmeta.get("book_title") or bmeta.get("nav_title") or sub.name.replace("_", " ").title()
         bauthor = bmeta.get("author") or site_title
-        bsub = bmeta.get("description") or bmeta.get("book_subtitle") or ""
+        bbook_sub = (bmeta.get("book_subtitle") or bmeta.get("subtitle") or "").strip()
+        bdesc = (bmeta.get("description") or bmeta.get("excerpt") or "").strip()
+        clean_bauthor = bauthor if bauthor.lower() != btitle.lower() else ""
+        if bbook_sub and bbook_sub.lower() != btitle.lower():
+            b_overline = bbook_sub
+            b_author_slot = clean_bauthor
+            b_sub_slot = bdesc
+        else:
+            b_overline = clean_bauthor
+            b_author_slot = ""
+            b_sub_slot = bdesc or bbook_sub
         bemblem = _find_best_emblem_image(docsrc, subtree_slug=sub.name)
         book_banner = social_dir / f"{sub.name}.png"
         if generate_social_banner(
@@ -949,8 +965,9 @@ def generate_repo_social_banners(
             org_brand=org_brand,
             repo_slug=repo_slug,
             title=btitle,
-            overline=bauthor if bauthor.lower() != btitle.lower() else "",
-            subtitle=bsub,
+            overline=b_overline,
+            author=b_author_slot,
+            subtitle=b_sub_slot,
             emblem_path=bemblem,
             site_domain=resolved_site_domain,
             force=force,

@@ -54,7 +54,7 @@
          data-topics="{{ topics_str | e }}"
          data-languages="{{ langs_str | e }}"
          data-era="{{ eras_str | e }}"
-         data-search="{{ ((article.title or '') ~ ' ' ~ (article.author or '') ~ ' ' ~ (article.native_title or '') ~ ' ' ~ year_disp ~ ' ' ~ (article.edition_year or '') ~ ' ' ~ (article.era or '') ~ ' ' ~ (article.series or '') ~ ' ' ~ (article.description or article.excerpt or '') ~ ' ' ~ kinds_str ~ ' ' ~ topics_str ~ ' ' ~ langs_str) | striptags | e }}">
+         data-search="{{ ((article.title or '') ~ ' ' ~ (article.subtitle or '') ~ ' ' ~ (article.author or '') ~ ' ' ~ (article.native_title or '') ~ ' ' ~ year_disp ~ ' ' ~ (article.edition_year or '') ~ ' ' ~ (article.era or '') ~ ' ' ~ (article.series or '') ~ ' ' ~ (article.description or article.excerpt or '') ~ ' ' ~ kinds_str ~ ' ' ~ topics_str ~ ' ' ~ langs_str) | striptags | e }}">
   <div class="content card-inner">
 {%- if has_media %}
     <figure class="card-media{% if hero_svg %} excerpt-svg{% endif %}{% if media_style == 'inverted-plate' %} card-media--inverted{% elif media_style == 'dark-plate' %} card-media--dark-plate{% elif media_style == 'matted-plate' %} card-media--matted{% elif media_style in ('color-plate', 'plate') %} card-media--color-plate{% endif %}"{% if article.excerpt_figure_width and not is_hr %} style="width: {{ article.excerpt_figure_width }};"{% endif %}>
@@ -105,7 +105,8 @@
           <h2 class="card-title"><a href="{{ primary_href | e }}"{% if opens_external %} target="_blank" rel="noopener"{% endif %}>{{ article.title | e }}</a></h2>
 {%- if article.native_title and article.native_title != article.title %}
           <p class="card-subtitle collection-directory-native"><em>{{ article.native_title | e }}</em></p>
-{%- elif article.subtitle and article.subtitle != article.title and article.subtitle != article.lifespan %}
+{%- endif %}
+{%- if article.subtitle and article.subtitle != article.title and article.subtitle != article.native_title and article.subtitle != article.lifespan %}
           <p class="card-subtitle"><em>{{ article.subtitle | e }}</em></p>
 {%- endif %}
         </div>

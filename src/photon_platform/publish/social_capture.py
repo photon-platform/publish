@@ -60,6 +60,7 @@ def _load_compiled_theme_css() -> str:
         if latest_scss > css_path.stat().st_mtime:
             needs_compile = True
 
+    css = ""
     if needs_compile:
         with contextlib.suppress(ImportError, OSError, ValueError):
             import sass
@@ -67,11 +68,16 @@ def _load_compiled_theme_css() -> str:
             compiled = sass.compile(filename=str(scss_path), output_style="compressed")
             css_path.parent.mkdir(parents=True, exist_ok=True)
             css_path.write_text(compiled, encoding="utf-8")
-            return compiled
+            css = compiled
 
-    if css_path.is_file():
-        return css_path.read_text(encoding="utf-8", errors="ignore")
-    return ""
+    if not css and css_path.is_file():
+        css = css_path.read_text(encoding="utf-8", errors="ignore")
+
+    geometor_svg_css_path = theme_dir / "static" / "css" / "geometor-svg.css"
+    if geometor_svg_css_path.is_file():
+        geom_css = geometor_svg_css_path.read_text(encoding="utf-8", errors="ignore")
+        css = f"{geom_css}\n{css}" if css else geom_css
+    return css
 
 
 def render_social_card_html(
@@ -208,6 +214,7 @@ def build_social_card_from_params(
     repo_slug: str,
     title: str,
     overline: str = "",
+    author: str = "",
     subtitle: str = "",
     emblem_path: Path | None = None,
     hero_path: Path | None = None,
@@ -229,6 +236,7 @@ def build_social_card_from_params(
         type="social",
         kicker=kicker,
         subtitle=overline,
+        author=author,
         description=subtitle,
         description_html=f"<p>{subtitle}</p>" if subtitle else "",
         emblem=emblem_str,
