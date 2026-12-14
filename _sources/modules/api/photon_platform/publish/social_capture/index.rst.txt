@@ -65,7 +65,7 @@ Module Contents
    Returns `True` if a new PNG was written, `False` if skipped (unchanged cache hit).
 
 
-.. py:function:: build_social_card_from_params(*, org_brand: str, repo_slug: str, title: str, overline: str = '', subtitle: str = '', emblem_path: pathlib.Path | None = None, hero_path: pathlib.Path | None = None, site_domain: str = '') -> photon_platform.publish.cards.Card
+.. py:function:: build_social_card_from_params(*, org_brand: str, repo_slug: str, title: str, overline: str = '', author: str = '', subtitle: str = '', emblem_path: pathlib.Path | None = None, hero_path: pathlib.Path | None = None, site_domain: str = '') -> photon_platform.publish.cards.Card
 
    Build a `Card` payload for `generate_social_banner` / `publish social-banner`.
 

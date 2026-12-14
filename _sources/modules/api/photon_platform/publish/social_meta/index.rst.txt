@@ -68,7 +68,7 @@ Module Contents
    Compute bookmark-friendly `page_browser_title` and OpenGraph/Twitter `<head>` context.
 
 
-.. py:function:: generate_social_banner(output_path: pathlib.Path, *, org_brand: str, repo_slug: str, title: str, overline: str = '', subtitle: str = '', emblem_path: pathlib.Path | None = None, hero_path: pathlib.Path | None = None, site_domain: str = '', force: bool = False) -> bool
+.. py:function:: generate_social_banner(output_path: pathlib.Path, *, org_brand: str, repo_slug: str, title: str, overline: str = '', author: str = '', subtitle: str = '', emblem_path: pathlib.Path | None = None, hero_path: pathlib.Path | None = None, site_domain: str = '', force: bool = False) -> bool
 
    Render a dedicated 1280x640 social sharing PNG banner from the Foundation HTML+CSS card.
 
